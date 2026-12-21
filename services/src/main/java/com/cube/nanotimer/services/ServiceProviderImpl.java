@@ -102,6 +102,7 @@ public class ServiceProviderImpl implements ServiceProvider {
   private List<CachedTime> cachedSolveTimes;
   private Map<Integer, Long> cachedBestAverages = new HashMap<Integer, Long>();
   private Long cachedLifetimeBest;
+  private Long cachedLifetimeWorst;
 
   private final Object cacheSyncHelper = new Object();
 
@@ -316,7 +317,7 @@ public class ServiceProviderImpl implements ServiceProvider {
     recalculateAverages(solveTime.getTimestamp(), solveTime.getSolveType());
 
     loadBestAverages(solveTime.getSolveType().getId());
-    loadLifetimeBest(solveTime.getSolveType().getId());
+    loadLifetimeExtrema(solveTime.getSolveType().getId());
 
     if (recheckPBs) {
       checkNewerPBs(previousBestTime, solveTime);
@@ -441,9 +442,15 @@ public class ServiceProviderImpl implements ServiceProvider {
     int avgPb = newAverageRecords(solveTime, avg5, avg12, avg50, avg100);
     solveTime.setAverageRecords(AverageRecordsStore.sizes(avgPb, currentSolveType.isBlind()));
     syncBestAveragesWithCurrent(avg5, avg12, avg50, avg100);
-    if (isTimeBetter(cachedLifetimeBest, solveTime.getTime()) && cachedSolveTimes.size() >= MIN_TIMES_BEFORE_PB_FLAG) {
-      solveTime.setPb(true);
-      cachedLifetimeBest = solveTime.getTime();
+    long time = solveTime.getTime();
+    if (isTimeBetter(cachedLifetimeBest, time)) {
+      if (cachedSolveTimes.size() >= MIN_TIMES_BEFORE_PB_FLAG) {
+        solveTime.setPb(true);
+      }
+      cachedLifetimeBest = time;
+    }
+    if (time > 0 && (cachedLifetimeWorst == null || time > cachedLifetimeWorst)) {
+      cachedLifetimeWorst = time;
     }
 
     ContentValues values = new ContentValues();
@@ -505,7 +512,7 @@ public class ServiceProviderImpl implements ServiceProvider {
       return null;
     }
     loadBestAverages(solveType.getId());
-    loadLifetimeBest(solveType.getId());
+    loadLifetimeExtrema(solveType.getId());
     return getSolveAverages(solveType);
   }
 
@@ -521,7 +528,6 @@ public class ServiceProviderImpl implements ServiceProvider {
       solveAverages.setAvgOf50(averages[1]);
       solveAverages.setAvgOf100(averages[2]);
       solveAverages.setAvgOfLifetime(getLastSuccessMean(1000, true));
-      solveAverages.setBestOfLifetime(cachedLifetimeBest);
       solveAverages.setAccuracyOf12(getLastAccuracy(12, false));
       solveAverages.setAccuracyOf50(getLastAccuracy(50, false));
       solveAverages.setAccuracyOf100(getLastAccuracy(100, false));
@@ -537,13 +543,13 @@ public class ServiceProviderImpl implements ServiceProvider {
       solveAverages.setBestOf12(cachedBestAverages.get(12));
       solveAverages.setBestOf50(cachedBestAverages.get(50));
       solveAverages.setBestOf100(cachedBestAverages.get(100));
-      solveAverages.setBestOfLifetime(cachedLifetimeBest);
     }
-    // The splits are what the timer screen reads of a solve type timed in steps, but the solve
-    // still has a total, and the history screen states it, so the totals above are filled either way.
+    solveAverages.setBestOfLifetime(cachedLifetimeBest);
+    solveAverages.setWorstOfLifetime(cachedLifetimeWorst);
     if (solveType.hasSteps()) {
       setStepsAverages(solveAverages, solveType);
     }
+    setSmartCubeSplitAverages(solveAverages, solveType);
     return solveAverages;
   }
 
@@ -586,10 +592,50 @@ public class ServiceProviderImpl implements ServiceProvider {
       cursor.close();
     }
 
+    fillSplitAverages(solveAverages, stepsTimes);
+  }
+
+  private void setSmartCubeSplitAverages(SolveAverages averages, SolveType solveType) {
+    String sql = "SELECT h." + DB.COL_TIMEHISTORY_SMARTCUBE_METHOD
+        + ", s." + DB.COL_SMARTCUBE_SOLVESTEP_STEP_INDEX
+        + ", s." + DB.COL_SMARTCUBE_SOLVESTEP_TIME
+        + " FROM " + DB.TABLE_TIMEHISTORY + " h JOIN " + DB.TABLE_SMARTCUBE_SOLVESTEP + " s"
+        + " ON s." + DB.COL_SMARTCUBE_SOLVESTEP_TIMEHISTORY_ID + " = h." + DB.COL_ID
+        + " WHERE h." + DB.COL_TIMEHISTORY_SOLVETYPE_ID + " = ?"
+        + " AND h." + DB.COL_TIMEHISTORY_TIME + " > 0"
+        + " AND h." + DB.COL_TIMEHISTORY_SMARTCUBE_STOPPED_STEP + " IS NULL"
+        + " AND s." + DB.COL_SMARTCUBE_SOLVESTEP_SUB_INDEX + " IS NULL"
+        + " ORDER BY h." + DB.COL_TIMEHISTORY_TIMESTAMP + " DESC, h." + DB.COL_ID + " DESC";
+    Map<CubeMethod, List<List<Long>>> byMethod = new java.util.EnumMap<>(CubeMethod.class);
+    try (Cursor cursor = db.rawQuery(sql, getStringArray(solveType.getId()))) {
+      while (cursor.moveToNext()) {
+        CubeMethod method = CubeMethod.fromCode(cursor.getString(0));
+        if (method == null) {
+          continue;
+        }
+        List<List<Long>> steps = byMethod.get(method);
+        if (steps == null) {
+          steps = new ArrayList<>();
+          byMethod.put(method, steps);
+        }
+        int index = cursor.getInt(1);
+        while (steps.size() <= index) {
+          steps.add(new ArrayList<>());
+        }
+        steps.get(index).add(cursor.getLong(2));
+      }
+    }
+    for (Map.Entry<CubeMethod, List<List<Long>>> entry : byMethod.entrySet()) {
+      SolveAverages splits = new SolveAverages();
+      fillSplitAverages(splits, entry.getValue());
+      averages.setSmartCubeSplits(entry.getKey(), splits);
+    }
+  }
+
+  private void fillSplitAverages(SolveAverages solveAverages, List<List<Long>> stepsTimes) {
     if (stepsTimes.size() > 0) {
       Map<Integer, List<Long>> averages = new HashMap<Integer, List<Long>>();
       long[] stepsSums = new long[stepsTimes.size()];
-      int timesCount = stepsTimes.get(0).size();
       int[] avgsToGet = new int[] { 5, 12, 50, 100 };
       for (int i = 0; i < stepsTimes.size(); i++) {
         List<Long> st = stepsTimes.get(i);
@@ -613,8 +659,9 @@ public class ServiceProviderImpl implements ServiceProvider {
       }
 
       List<Long> lifeAvgs = new ArrayList<Long>();
-      for (long l : stepsSums) {
-        lifeAvgs.add(l / timesCount);
+      for (int i = 0; i < stepsSums.length; i++) {
+        int count = stepsTimes.get(i).size();
+        lifeAvgs.add(count == 0 ? null : stepsSums[i] / count);
       }
       solveAverages.setStepsAvgOfLifetime(lifeAvgs);
     }
@@ -686,7 +733,7 @@ public class ServiceProviderImpl implements ServiceProvider {
 
     recalculateAverages(solveTime.getTimestamp(), solveTime.getSolveType());
     loadBestAverages(solveTime.getSolveType().getId());
-    loadLifetimeBest(solveTime.getSolveType().getId());
+    loadLifetimeExtrema(solveTime.getSolveType().getId());
 
     long previousBest = getBestTimeBefore(solveTime);
     if (isTimeBetter(previousBest, solveTime.getTime())) {
@@ -3423,7 +3470,7 @@ public class ServiceProviderImpl implements ServiceProvider {
       currentSolveType = solveType;
       loadSolveTimes(solveType.getId());
       loadBestAverages(solveType.getId());
-      loadLifetimeBest(solveType.getId());
+      loadLifetimeExtrema(solveType.getId());
     }
   }
 
@@ -3473,10 +3520,12 @@ public class ServiceProviderImpl implements ServiceProvider {
     return cachedBestAverages;
   }
 
-  private Long loadLifetimeBest(int solveTypeId) {
-    cachedLifetimeBest = -2l; // N/A
+  private void loadLifetimeExtrema(int solveTypeId) {
+    cachedLifetimeBest = null;
+    cachedLifetimeWorst = null;
     StringBuilder q = new StringBuilder();
-    q.append("SELECT MIN(").append(DB.COL_TIMEHISTORY_TIME).append(")");
+    q.append("SELECT MIN(").append(DB.COL_TIMEHISTORY_TIME).append("), MAX(")
+      .append(DB.COL_TIMEHISTORY_TIME).append(")");
     q.append(" FROM ").append(DB.TABLE_TIMEHISTORY);
     q.append(" WHERE ").append(DB.COL_TIMEHISTORY_SOLVETYPE_ID).append(" = ?");
     q.append("   AND ").append(DB.COL_TIMEHISTORY_TIME).append(" > 0");
@@ -3484,10 +3533,10 @@ public class ServiceProviderImpl implements ServiceProvider {
     if (cursor != null) {
       if (cursor.moveToFirst()) {
         cachedLifetimeBest = getCursorLong(cursor, 0);
+        cachedLifetimeWorst = getCursorLong(cursor, 1);
       }
       cursor.close();
     }
-    return cachedLifetimeBest;
   }
 
   /**
@@ -3528,7 +3577,8 @@ public class ServiceProviderImpl implements ServiceProvider {
   private void clearCaches() {
     cachedSolveTimes = null;
     cachedBestAverages = new HashMap<Integer, Long>();
-    cachedLifetimeBest = -2l;
+    cachedLifetimeBest = null;
+    cachedLifetimeWorst = null;
   }
 
   /**

@@ -1,10 +1,21 @@
 package com.cube.nanotimer.vo;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 public class SolveAverages {
 
   private SolveTime solveTime;
+  private final Map<CubeMethod, SolveAverages> smartCubeSplits = new EnumMap<>(CubeMethod.class);
+
+  public SolveAverages getSmartCubeSplits(CubeMethod method) {
+    return smartCubeSplits.get(method);
+  }
+
+  public void setSmartCubeSplits(CubeMethod method, SolveAverages splits) {
+    smartCubeSplits.put(method, splits);
+  }
 
   private Long avgOf5;
   private Long avgOf12;
@@ -17,6 +28,7 @@ public class SolveAverages {
   private Long bestOf50;
   private Long bestOf100;
   private Long bestOfLifetime;
+  private Long worstOfLifetime;
 
   private List<Long> stepsAvgOf5;
   private List<Long> stepsAvgOf12;
@@ -171,6 +183,14 @@ public class SolveAverages {
     }
   }
 
+  public Long getWorstOfLifetime() {
+    return worstOfLifetime;
+  }
+
+  public void setWorstOfLifetime(Long worstOfLifetime) {
+    this.worstOfLifetime = worstOfLifetime;
+  }
+
   public List<Long> getStepsAvgOf5() {
     return stepsAvgOf5;
   }
@@ -300,7 +320,8 @@ public class SolveAverages {
     if (bestOfLifetime != null ? !bestOfLifetime.equals(that.bestOfLifetime) : that.bestOfLifetime != null)
       return false;
 
-    return true;
+    return worstOfLifetime != null ? worstOfLifetime.equals(that.worstOfLifetime)
+        : that.worstOfLifetime == null;
   }
 
   @Override
@@ -316,6 +337,7 @@ public class SolveAverages {
     result = 31 * result + (bestOf50 != null ? bestOf50.hashCode() : 0);
     result = 31 * result + (bestOf100 != null ? bestOf100.hashCode() : 0);
     result = 31 * result + (bestOfLifetime != null ? bestOfLifetime.hashCode() : 0);
+    result = 31 * result + (worstOfLifetime != null ? worstOfLifetime.hashCode() : 0);
     result = 31 * result + (stepsAvgOf5 != null ? stepsAvgOf5.hashCode() : 0);
     result = 31 * result + (stepsAvgOf12 != null ? stepsAvgOf12.hashCode() : 0);
     result = 31 * result + (stepsAvgOf50 != null ? stepsAvgOf50.hashCode() : 0);

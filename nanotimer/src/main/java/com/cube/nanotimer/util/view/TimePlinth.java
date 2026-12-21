@@ -4,13 +4,10 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.util.ScaleUtils;
-import com.cube.nanotimer.vo.CubeType;
 
 /**
- * The short rule under the time on the timer screen, in the puzzle's own hue.
+ * The short rule under the time on the timer screen.
  *
  * <p>The one piece of colour the upper screen carries. It stands the digits on something without
  * putting a surface behind them, which is the whole grammar of that screen: a bare mat, and nothing
@@ -42,15 +39,13 @@ public final class TimePlinth {
     }
   }
 
-  /** The hue, which only {@link PuzzleIcons} knows. */
-  public void setCubeType(CubeType cubeType) {
+  public void setColor(int color) {
     if (plinth == null || plinth.getBackground() == null) {
       return;
     }
     // Mutated: the shape is a resource, and its constant state is shared with anything else
     // drawn from it.
-    plinth.getBackground().mutate().setTint(
-        ContextCompat.getColor(plinth.getContext(), PuzzleIcons.colorForCubeType(cubeType)));
+    plinth.getBackground().mutate().setTint(color);
   }
 
   /** Whether the screen is resting. A solve strips the screen down, and this goes with the rest. */

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="main_tab_height">36dp</dimen>
+  <dimen name="timer_averages_bottom">6px</dimen>
+  <dimen name="timer_split_row_padding">0px</dimen>
+</resources>

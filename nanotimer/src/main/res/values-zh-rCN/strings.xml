@@ -14,6 +14,10 @@
   <string name="cube_type">魔方类型</string>
   <string name="solve_type">计时类型</string>
   <string name="history">历史记录</string>
+  <string name="tab_timer">计时</string>
+  <string name="tab_statistics">统计</string>
+  <string name="statistics_charts">走势图</string>
+  <string name="tab_history">记录</string>
   <string name="solves">次复原</string>
   <string name="scramble">打乱</string>
   <string name="scrambleC">打乱：</string>
@@ -98,12 +102,15 @@
   <string name="language">语言</string>
   <string name="settings">设置</string>
   <string name="look_and_feel">外观</string>
+  <string name="timer_light_mode">浅色模式</string>
+  <string name="timer_light_mode_summary">计时和记录页使用暖白底色</string>
+  <string name="timer_release_to_start">松手开始</string>
   <string name="timer_screen">计时界面</string>
   <string name="inspection_mode">观察模式</string>
   <string name="inspection_mode_summary">选择如何开始观察，以及观察结束后如何开始计时</string>
-  <string name="hold_and_release_inspection_mode">按住再松开：<i>按下并松开一次开始观察</i></string>
+  <string name="hold_and_release_inspection_mode">按住再松开：<i>按下开始观察，松手开始计时</i></string>
   <string name="automatic_inspection_mode">自动：<i>观察结束后自动开始计时</i></string>
-  <string name="official_inspection_mode">官方：<i>按住 0.5 秒开始观察，采用官方观察 +2/DNF 规则</i></string>
+  <string name="official_inspection_mode">官方：<i>点一下开始观察，再按住至少 0.5 秒，松手开始计时。采用 +2/DNF 规则。</i></string>
   <string name="inspection_time">观察时间</string>
   <string name="inspection_time_summary">观察倒计时的时长</string>
   <string name="inspection_sounds">观察提示音</string>
@@ -129,10 +136,6 @@
   <string name="timer_font_size_small">小</string>
   <string name="timer_font_size_medium">中</string>
   <string name="timer_font_size_big">大</string>
-  <string name="session_times_display">最近成绩显示方式</string>
-  <string name="session_times_display_summary">在计时界面显示最近 12 次成绩的柱状图或用时</string>
-  <string name="session_display_bars">柱状图</string>
-  <string name="session_display_times">用时</string>
   <string name="state_preview">打乱状态预览</string>
   <string name="state_preview_summary">计时界面打乱公式下方的图示</string>
   <string name="state_preview_cube">3D 魔方</string>
@@ -906,7 +909,6 @@
   <string name="fast_solve_confirmation">用时不到个人最佳 %1$s 的一半。</string>
   <string name="timer_session">本轮</string>
   <string name="personal_best_label">个人最佳</string>
-  <string name="timer_best_value">最佳 %1$s</string>
   <string name="ao5_label">Ao5</string>
   <string name="ao12_label">Ao12</string>
   <string name="ao50_label">Ao50</string>
@@ -914,7 +916,13 @@
   <string name="mo3_label">Mo3</string>
   <string name="mean_label">总平均</string>
 
-  <string name="history_empty">还没有复原记录。点按“开始”计时。</string>
+  <string name="history_statistics">统计图表</string>
+  <string name="history_smart_analysis">智能分析</string>
+  <string name="timer_mean">平均</string>
+  <string name="timer_best">最快</string>
+  <string name="timer_worst">最慢</string>
+  <string name="timer_count">次数</string>
+  <string name="history_empty">还没有复原记录。</string>
   <string name="window_last_n">最近 %1$d 次</string>
   <string name="today">今天</string>
   <string name="yesterday">昨天</string>

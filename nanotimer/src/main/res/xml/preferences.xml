@@ -12,6 +12,12 @@
        android:title="@string/language"/>
 
     <SwitchPreference
+       android:key="timer_light_mode"
+       android:title="@string/timer_light_mode"
+       android:summary="@string/timer_light_mode_summary"
+       android:defaultValue="true"/>
+
+    <SwitchPreference
        android:key="show_time_when_running"
        android:title="@string/show_time_when_running"
        android:summary="@string/show_time_when_running_summary"
@@ -59,15 +65,6 @@
        android:entries="@array/entries_state_preview"
        android:entryValues="@array/entryvalues_state_preview"
        android:dialogTitle="@string/state_preview"
-       android:defaultValue="1"/>
-
-    <ListPreference
-       android:key="session_times_display"
-       android:title="@string/session_times_display"
-       android:summary="@string/session_times_display_summary"
-       android:entries="@array/entries_session_times_display"
-       android:entryValues="@array/entryvalues_session_times_display"
-       android:dialogTitle="@string/session_times_display"
        android:defaultValue="1"/>
 
   </PreferenceCategory>

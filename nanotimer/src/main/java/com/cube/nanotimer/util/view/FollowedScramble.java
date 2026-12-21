@@ -14,15 +14,23 @@ import com.cube.nanotimer.vo.CubeType;
  */
 public class FollowedScramble {
 
+  public record Palette(int pending, int muted, int next, int undo) {}
+
   private final TextView textView;
   private final ScrambleFollowAnimator animator;
   private final HalfTurnHint halfTurnHint;
+  private final Palette palette;
 
   /** @param rerender the owner's render, run once more when a half turn's hint is due */
   public FollowedScramble(TextView textView, Runnable rerender) {
+    this(textView, rerender, null);
+  }
+
+  public FollowedScramble(TextView textView, Runnable rerender, Palette palette) {
     this.textView = textView;
     animator = new ScrambleFollowAnimator(textView);
     halfTurnHint = new HalfTurnHint(textView, rerender);
+    this.palette = palette;
   }
 
   /** The scramble as far as the cube has followed it, or the moves that undo a stray. */
@@ -30,8 +38,11 @@ public class FollowedScramble {
       int orientation) {
     if (progress.isWrong()) {
       animator.reset();
-      textView.setText(ScrambleFormatterService.INSTANCE.formatReverseMoves(
-          textView.getContext().getString(R.string.smart_cube_undo), progress.getReverseMoves()));
+      String header = textView.getContext().getString(R.string.smart_cube_undo);
+      textView.setText(palette == null
+          ? ScrambleFormatterService.INSTANCE.formatReverseMoves(header, progress.getReverseMoves())
+          : ScrambleFormatterService.INSTANCE.formatReverseMoves(header, progress.getReverseMoves(),
+              palette.muted(), palette.undo()));
       return;
     }
     // The animator owns the per-move zoom; it sets the (already coloured) progress text itself.
@@ -39,8 +50,10 @@ public class FollowedScramble {
     int halfLeft = progress.getHalfTurnLeft();
     boolean hint = halfTurnHint.ready(halfLeft == 0 ? null : doneCount + ":" + halfLeft);
     String[] shown = ScrambleFollower.withHalfTurnLeft(scramble, doneCount, hint ? halfLeft : 0);
-    animator.show(ScrambleFormatterService.INSTANCE.formatScrambleWithProgress(
-        shown, cubeType, orientation, doneCount), doneCount);
+    animator.show(palette == null
+        ? ScrambleFormatterService.INSTANCE.formatScrambleWithProgress(shown, cubeType, orientation, doneCount)
+        : ScrambleFormatterService.INSTANCE.formatScrambleWithProgress(shown, cubeType, orientation, doneCount,
+            palette.muted(), palette.next(), palette.pending()), doneCount);
   }
 
   /** Anything but a followed scramble, which ends the follow's animation. */

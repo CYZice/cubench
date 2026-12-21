@@ -22,6 +22,10 @@
   <string name="cube_type">Puzzle type</string>
   <string name="solve_type">Solve type</string>
   <string name="history">History</string>
+  <string name="tab_timer">Timer</string>
+  <string name="tab_statistics">Statistics</string>
+  <string name="statistics_charts">Charts</string>
+  <string name="tab_history">History</string>
   <string name="solves">solves</string>
   <string name="scramble">Scramble</string>
   <string name="scrambleC">Scramble:</string>
@@ -112,12 +116,16 @@
 
   <string name="settings">Settings</string>
   <string name="look_and_feel">Look and feel</string>
+  <string name="timer_light_mode">Light mode</string>
+  <string name="timer_light_mode_summary">Use a warm, light background for Timer and History</string>
+  <string name="timer_compact_average">%1$s: %2$s</string>
+  <string name="timer_release_to_start">Release to start</string>
   <string name="timer_screen">Timer screen</string>
   <string name="inspection_mode">Inspection mode</string>
   <string name="inspection_mode_summary">What starts inspection, and what starts the solve after it</string>
-  <string name="hold_and_release_inspection_mode">Hold and release: <i>Push and release once to start</i></string>
+  <string name="hold_and_release_inspection_mode">Hold and release: <i>Press to inspect, release to start timing</i></string>
   <string name="automatic_inspection_mode">Automatic: <i>Automatic start when inspection is over</i></string>
-  <string name="official_inspection_mode">Official: <i>Push for 0.5s to start, use official +2/DNF inspection rules</i></string>
+  <string name="official_inspection_mode">Official: <i>Tap to inspect, then hold for at least 0.5 seconds and release to start timing. Uses +2/DNF rules.</i></string>
   <string name="inspection_time">Inspection time</string>
   <string name="inspection_time_summary">How long the inspection countdown runs</string>
   <string name="inspection_sounds">Inspection sounds</string>
@@ -143,10 +151,6 @@
   <string name="timer_font_size_small">Small</string>
   <string name="timer_font_size_medium">Medium</string>
   <string name="timer_font_size_big">Big</string>
-  <string name="session_times_display">Show last solves as</string>
-  <string name="session_times_display_summary">Bars or times, for the last 12 on the timer screen</string>
-  <string name="session_display_bars">Bars</string>
-  <string name="session_display_times">Times</string>
   <string name="state_preview">Scramble visualizer</string>
   <string name="state_preview_summary">The picture under the scramble on the timer screen</string>
   <string name="state_preview_cube">3D cube</string>
@@ -950,7 +954,6 @@
   <string name="fast_solve_confirmation">Less than half your personal best of %1$s.</string>
   <string name="timer_session">Session</string>
   <string name="personal_best_label">Personal best</string>
-  <string name="timer_best_value">best %1$s</string>
   <string name="ao5_label">Ao5</string>
   <string name="ao12_label">Ao12</string>
   <string name="ao50_label">Ao50</string>
@@ -959,7 +962,13 @@
   <string name="mean_label">Mean all</string>
 
   <!-- History screen -->
-  <string name="history_empty">No solves yet. Press Start to time one.</string>
+  <string name="history_statistics">Statistics</string>
+  <string name="history_smart_analysis">Smart analysis</string>
+  <string name="timer_mean">Mean</string>
+  <string name="timer_best">Best</string>
+  <string name="timer_worst">Worst</string>
+  <string name="timer_count">Count</string>
+  <string name="history_empty">No solves yet.</string>
   <string name="window_last_n">last %1$d</string>
   <string name="today">Today</string>
   <string name="yesterday">Yesterday</string>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <attr name="timerPaper" format="color"/>
+  <attr name="timerPress" format="color"/>
+  <attr name="timerFocusPaper" format="color"/>
+  <attr name="timerFocusPress" format="color"/>
+  <attr name="timerInk" format="color"/>
+  <attr name="timerMutedInk" format="color"/>
+  <attr name="timerAccentInk" format="color"/>
+  <attr name="timerNextMoveInk" format="color"/>
+  <attr name="timerReadyInk" format="color"/>
+  <attr name="timerWarningInk" format="color"/>
+  <attr name="timerDangerInk" format="color"/>
+  <attr name="timerDivider" format="color"/>
+  <attr name="historyCard" format="reference"/>
+  <attr name="historyInset" format="reference"/>
+  <attr name="historyRecordInk" format="color"/>
+  <color name="timer_light_ink">#272520</color>
+  <color name="timer_light_muted_ink">#666157</color>
+
+  <style name="NanoTimerTimerTheme" parent="NanoTimerTheme">
+    <item name="timerPaper">@color/graybg</item>
+    <item name="timerPress">@color/pushedbg</item>
+    <item name="timerFocusPaper">@color/timer_focus_bg</item>
+    <item name="timerFocusPress">@color/timer_focus_pushedbg</item>
+    <item name="timerInk">@color/white</item>
+    <item name="timerMutedInk">@color/secondary_text</item>
+    <item name="timerAccentInk">@color/lightblue</item>
+    <item name="timerNextMoveInk">#F0C24E</item>
+    <item name="timerReadyInk">@color/green_soft</item>
+    <item name="timerWarningInk">@color/warning</item>
+    <item name="timerDangerInk">@color/danger_text</item>
+    <item name="timerDivider">@color/white_wash_10</item>
+  </style>
+
+  <style name="NanoTimerTimerLightTheme" parent="NanoTimerTimerTheme">
+    <item name="timerPaper">#FAF8F3</item>
+    <item name="timerPress">#ECE5D9</item>
+    <item name="timerFocusPaper">#F7F3EB</item>
+    <item name="timerFocusPress">#ECE5D9</item>
+    <item name="timerInk">@color/timer_light_ink</item>
+    <item name="timerMutedInk">@color/timer_light_muted_ink</item>
+    <item name="timerAccentInk">#9D4C33</item>
+    <item name="timerNextMoveInk">#8A5A15</item>
+    <item name="timerReadyInk">#286642</item>
+    <item name="timerWarningInk">#865511</item>
+    <item name="timerDangerInk">#A83930</item>
+    <item name="timerDivider">#267B6555</item>
+    <item name="colorControlNormal">?attr/timerInk</item>
+    <item name="colorAccent">?attr/timerAccentInk</item>
+    <item name="android:windowBackground">?attr/timerPaper</item>
+    <item name="android:textColorPrimary">@color/timer_light_ink</item>
+    <item name="android:textColorSecondary">@color/timer_light_muted_ink</item>
+  </style>
+
+  <style name="NanoTimerTimerLightPopup" parent="ThemeOverlay.AppCompat.Light">
+    <item name="actionOverflowMenuStyle">@style/Widget.AppCompat.PopupMenu.Overflow</item>
+    <item name="popupMenuStyle">@style/Widget.AppCompat.PopupMenu</item>
+  </style>
+
+  <style name="CubenchHistoryTheme" parent="NanoTimerTimerTheme">
+    <item name="windowActionBar">false</item>
+    <item name="windowNoTitle">true</item>
+    <item name="historyCard">@drawable/analysis_card</item>
+    <item name="historyInset">@drawable/hero_stat_cell</item>
+    <item name="historyRecordInk">@color/new_record</item>
+  </style>
+
+  <style name="CubenchHistoryLightTheme" parent="NanoTimerTimerLightTheme">
+    <item name="windowActionBar">false</item>
+    <item name="windowNoTitle">true</item>
+    <item name="historyCard">@drawable/history_card_light</item>
+    <item name="historyInset">@drawable/history_inset_light</item>
+    <item name="historyRecordInk">?attr/timerAccentInk</item>
+  </style>
+
+  <style name="CubenchMainTab">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">@dimen/main_tab_height</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:background">@drawable/main_tab_background</item>
+    <item name="android:gravity">center</item>
+    <item name="android:fontFamily">@font/roboto_medium</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:textColor">@color/main_tab_ink</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+  </style>
+
+  <style name="TimerAverage">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:fontFamily">@font/roboto_regular</item>
+    <item name="android:textColor">?attr/timerMutedInk</item>
+    <item name="android:textSize">19px</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:includeFontPadding">false</item>
+    <item name="android:lineSpacingExtra">2px</item>
+  </style>
+
+  <array name="timer_light_step_colors">
+    <item>#276479</item>
+    <item>#386947</item>
+    <item>#79601B</item>
+    <item>#A44727</item>
+    <item>#9D3846</item>
+    <item>#884568</item>
+    <item>#5D4A91</item>
+    <item>#325B96</item>
+  </array>
+</resources>

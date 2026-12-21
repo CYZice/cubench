@@ -29,17 +29,16 @@ import com.cube.nanotimer.vo.CubeType;
 import org.json.JSONObject;
 
 /**
- * The scramble drawn as the state it leaves the puzzle in, in the gap above the timer.
+ * The scramble drawn as the state it leaves the puzzle in, in the timer's preview area.
  *
  * <p>The same page the scramble dialog opens on demand ({@code assets/scramble/scramble.html}),
  * mounted instead of opened: the whole Java&rarr;JS surface is still one
- * {@code ntRender(key, scramble, mode, puzzleId, style)} call, and a new scramble is that call
+ * {@code ntRender(key, scramble, mode, puzzleId)} call, and a new scramble is that call
  * again rather than a new page. Bind once, then {@link #show} whenever the scramble changes.
  *
  * <p>The state is drawn <b>as a cube</b> by default, in the three quarter view the connected cube
- * uses in this same box, standing in a pool of shadow the page draws under it. Drawing the object
- * rather than its unfolding also buys legibility: a net stacks three faces down the box and a cube
- * shows two, so a facelet comes out half as large again in the same height.
+ * uses in this same box. A net stacks three faces vertically while a cube shows two, so the
+ * facelets are larger at the same height.
  *
  * <p>The flat net is still there, under {@link Options#getStatePreview()}, along with drawing
  * nothing at all — and it is what Clock and Square-1 get whatever that setting says, cubing.js
@@ -76,9 +75,8 @@ public class ScrambleStatePreview {
    *
    * <p>Sized off the air rather than off the tightest screen. A 1080x2400 phone was carrying 297dp
    * of gap it did nothing with, 128 over the digits and 169 under the picture; this takes that down
-   * to 223 and hands the difference here, which turns a 205 by 154dp net into a 193 by 204dp cube
-   * standing in a pool of shadow. A third taller than the net and no wider, which is as far as it
-   * goes on purpose: the picture is the anchor of the screen, not the subject of it, and a cube
+   * to 223 and hands the difference here, which turns a 205 by 154dp net into a 193 by 204dp cube.
+   * The picture is the anchor of the screen, not the subject of it, and a cube
    * given every pixel the air could spare read as the thing being timed rather than as a note about
    * it. {@link #FOOT_WEIGHT} splits what is left.
    *
@@ -589,9 +587,7 @@ public class ScrambleStatePreview {
    * The one Java&rarr;JS call. Quoted, never concatenated into a JS string literal: a prime move is
    * spelled U', and the apostrophe would close the literal and make a syntax error of the call.
    *
-   * <p>Asks for the cube wherever there is one to ask for, and always in the page's "mat"
-   * dressing: this box sits on the timer's bare mat, which is what that style is for. With no cube
-   * to ask for the mode is still sent, and the page falls through to the flat net on its own.
+   * <p>Asks for the 3D model when the puzzle has one. Otherwise the page draws the flat net.
    *
    * <p>⚠️ <b>Held until the surface has been laid out.</b> The page draws an SVG sized to the
    * viewport it finds, and a WebView that has not been through a layout pass reports 0&times;0: the
@@ -612,7 +608,7 @@ public class ScrambleStatePreview {
     drawnHeight = height;
     webView.evaluateJavascript("window.ntRender(" + JSONObject.quote(key) + ","
         + JSONObject.quote(moves) + ",\"3d\","
-        + (puzzle3d == null ? "null" : JSONObject.quote(puzzle3d)) + ",\"mat\");", null);
+        + (puzzle3d == null ? "null" : JSONObject.quote(puzzle3d)) + ");", null);
     webView.removeCallbacks(renderTimeout);
     webView.postDelayed(renderTimeout, RENDER_TIMEOUT_MS);
   }

@@ -35,7 +35,8 @@ public class SolveStepBar extends LinearLayout {
   /** Past this a legend row would be unreadably narrow, so it wraps onto the next one. */
   private static final int MAX_CELLS_PER_ROW = 4;
 
-  private final int[] colors;
+  private int[] colors;
+  private int timeInk;
   private final List<View> cells = new ArrayList<View>();
   private final LinearLayout legend;
   private final SolveStepBarView bar;
@@ -47,10 +48,17 @@ public class SolveStepBar extends LinearLayout {
     LayoutInflater.from(context).inflate(R.layout.solve_step_bar, this);
 
     colors = SolveStepBars.stepColors(context);
+    timeInk = ContextCompat.getColor(context, R.color.white);
 
     bar = findViewById(R.id.solveStepBarView);
     legend = findViewById(R.id.stepLegend);
     buildLegend(MAX_CELLS_PER_ROW); // a row from the start, so reserved space is the height it will have
+  }
+
+  /** Set a palette before binding a breakdown on a surface with a different background. */
+  public void setPalette(int[] colors, int timeInk) {
+    this.colors = colors;
+    this.timeInk = timeInk;
   }
 
   /**
@@ -116,8 +124,9 @@ public class SolveStepBar extends LinearLayout {
       name.setTextColor(pending || Utils.isTailSegment(step.getName())
           ? ContextCompat.getColor(getContext(), R.color.gray600)
           : colors[entry.getColorSlot() % colors.length]);
-      ((TextView) cells.get(cell).findViewById(R.id.tvStepTime))
-          .setText(pending ? "" : FormatterService.INSTANCE.formatSolveTime(entry.getTotalMs()));
+      TextView time = cells.get(cell).findViewById(R.id.tvStepTime);
+      time.setTextColor(timeInk);
+      time.setText(pending ? "" : FormatterService.INSTANCE.formatSolveTime(entry.getTotalMs()));
     }
   }
 

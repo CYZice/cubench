@@ -130,10 +130,6 @@
   <string name="timer_font_size_small">Pequeno</string>
   <string name="timer_font_size_medium">Médio</string>
   <string name="timer_font_size_big">Grande</string>
-  <string name="session_times_display">Mostrar os últimos tempos como</string>
-  <string name="session_times_display_summary">Barras ou tempos, para os 12 últimos na tela do cronômetro</string>
-  <string name="session_display_bars">Barras</string>
-  <string name="session_display_times">Tempos</string>
   <string name="state_preview">Visualização do scramble</string>
   <string name="state_preview_summary">A imagem abaixo do scramble na tela do cronômetro</string>
   <string name="state_preview_cube">Cubo 3D</string>
@@ -932,10 +928,9 @@
   <string name="fast_solve_confirmation">Menos da metade do seu recorde pessoal de %1$s.</string>
   <string name="timer_session">Sessão</string>
   <string name="personal_best_label">Recorde pessoal</string>
-  <string name="timer_best_value">melhor %1$s</string>
 
   <!-- History screen -->
-  <string name="history_empty">Ainda não há resoluções. Toque em Iniciar para cronometrar uma.</string>
+  <string name="history_empty">Ainda não há resoluções.</string>
   <string name="window_last_n">últimas %1$d</string>
   <string name="today">Hoje</string>
   <string name="yesterday">Ontem</string>

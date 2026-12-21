@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+   android:color="?attr/timerDivider">
+  <item>
+    <shape>
+      <solid android:color="?attr/timerFocusPaper"/>
+      <corners android:radius="10dp"/>
+    </shape>
+  </item>
+</ripple>

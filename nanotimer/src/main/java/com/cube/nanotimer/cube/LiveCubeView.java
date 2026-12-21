@@ -70,6 +70,7 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
   private static final float OBSCURED_ALPHA = 0.35f;
 
   private final View.OnTouchListener touchListener;
+  private final boolean floor;
 
   private ViewStub stub;
   private View cubeLayout;
@@ -95,9 +96,11 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
    * @param touchListener the timer screen's own, forwarded so the cube is not a dead zone —
    *     the timer screen must start or stop on a tap anywhere in it, and a WebView
    *     swallows presses. May be null outside the timer.
+   * @param floor whether the cube is drawn with a ground shadow
    */
-  public LiveCubeView(View.OnTouchListener touchListener) {
+  public LiveCubeView(View.OnTouchListener touchListener, boolean floor) {
     this.touchListener = touchListener;
+    this.floor = floor;
   }
 
   /**
@@ -278,9 +281,9 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
       cube.setGyroFollowing(true);
       // A gyro's yaw drifts and nothing else takes it back out: a GAN loses about 2° per slice.
       cube.setSquaring(true);
-      // It draws in the same gap as the scramble's diagram, on the same bare mat, so it stands in
-      // the same pool of shadow: connecting a cube swaps what is in the box, not what is under it.
-      cube.setFloor(true);
+      if (floor) {
+        cube.setFloor(true);
+      }
       point(); // a state taken before the cube existed still has to reach it
     } catch (Throwable t) {
       // e.g. no WebView implementation installed. Said out loud: swallowed, this is a feature that

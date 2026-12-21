@@ -10,7 +10,7 @@
    android:layout_height="wrap_content"
    android:orientation="horizontal"
    android:gravity="center_vertical"
-   android:background="@color/graybg"
+   android:background="?attr/timerPaper"
    android:clickable="true"
    android:paddingLeft="@dimen/history_bar_inset"
    android:paddingRight="@dimen/history_bar_inset"
@@ -19,6 +19,7 @@
 
   <TextView
      android:id="@+id/tvHistoryGroup"
+     android:textColor="?attr/timerMutedInk"
      style="@style/HistoryGroupLabel"/>
 
   <!-- In the accent, because everything else on this line is a label. Its touch area is grown in
@@ -42,7 +43,7 @@
        android:textAllCaps="true"
        android:letterSpacing="0.1"
        android:singleLine="true"
-       android:textColor="@color/lightblue"/>
+       android:textColor="?attr/timerAccentInk"/>
 
     <ImageView
        android:layout_width="12dp"
@@ -50,7 +51,7 @@
        android:layout_marginLeft="5dp"
        android:layout_marginStart="5dp"
        android:src="@drawable/ic_sort_order"
-       android:tint="@color/lightblue"
+       android:tint="?attr/timerAccentInk"
        android:contentDescription="@null"/>
 
   </LinearLayout>

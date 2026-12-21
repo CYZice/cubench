@@ -19,7 +19,8 @@ import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
  */
 public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListener {
 
-  private final Context context;
+  private final int connectedColor;
+  private final int disconnectedColor;
   private final Runnable onClick;
   private MenuItem item;
   private MenuItem connectedOnlyItem;
@@ -28,8 +29,14 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
   private boolean suppressed;
 
   public SmartCubeChip(Context context, Runnable onClick) {
-    this.context = context;
+    this(onClick, ContextCompat.getColor(context, R.color.lightblue),
+        ContextCompat.getColor(context, R.color.white));
+  }
+
+  public SmartCubeChip(Runnable onClick, int connectedColor, int disconnectedColor) {
     this.onClick = onClick;
+    this.connectedColor = connectedColor;
+    this.disconnectedColor = disconnectedColor;
   }
 
   public void bind(View chip) {
@@ -109,7 +116,7 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
       connectedOnlyItem.setVisible(visible && connected);
     }
 
-    icon.setColorFilter(ContextCompat.getColor(context, connected ? R.color.lightblue : R.color.white));
+    icon.setColorFilter(connected ? connectedColor : disconnectedColor);
     icon.setAlpha(connected ? 1f : 0.5f);
 
     Integer level = SmartCubeManager.INSTANCE.getBattery();

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:layout_width="match_parent"
+   android:layout_height="wrap_content"
+   android:orientation="vertical">
+
+  <LinearLayout
+     android:id="@+id/dayHeader"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:paddingStart="@dimen/space_xs"
+     android:paddingEnd="@dimen/space_xs"
+     android:paddingTop="@dimen/space_m"
+     android:paddingBottom="@dimen/space_xs"
+     android:orientation="horizontal">
+    <TextView android:id="@+id/tvDayLabel"
+       android:textColor="?attr/timerMutedInk"
+       style="@style/HistoryGroupLabel"/>
+  </LinearLayout>
+
+  <View
+     android:id="@+id/rowDivider"
+     android:layout_width="match_parent"
+     android:layout_height="1dp"
+     android:background="?attr/timerDivider"/>
+
+  <LinearLayout
+     android:id="@+id/historyGridCells"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:orientation="horizontal"/>
+
+</LinearLayout>

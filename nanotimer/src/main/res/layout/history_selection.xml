@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:layout_width="match_parent"
+   android:layout_height="match_parent"
+   android:gravity="center_vertical"
+   android:paddingEnd="@dimen/space_s"
+   android:orientation="horizontal">
+
+  <LinearLayout android:id="@+id/cubeTypeRow" style="@style/HistoryFilter">
+    <ImageView
+       android:id="@+id/imgCubeType"
+       android:layout_width="20dp"
+       android:layout_height="20dp"
+       android:layout_marginEnd="7dp"
+       android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/tvCubeType" style="@style/HistoryFilterLabel"
+       android:maxWidth="110dp" android:textStyle="bold"/>
+    <ImageView style="@style/HistoryFilterArrow"/>
+  </LinearLayout>
+
+  <LinearLayout android:id="@+id/solveTypeRow" style="@style/HistoryFilter"
+     android:layout_width="0dp"
+     android:layout_weight="1"
+     android:layout_marginStart="@dimen/space_s">
+    <TextView android:id="@+id/tvSolveType" style="@style/HistoryFilterLabel"
+       android:drawableEnd="@drawable/ic_chevron_down"
+       android:drawablePadding="4dp"
+       android:drawableTint="?attr/timerMutedInk"/>
+  </LinearLayout>
+
+</LinearLayout>

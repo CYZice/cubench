@@ -130,10 +130,6 @@
   <string name="timer_font_size_small">Petite</string>
   <string name="timer_font_size_medium">Moyenne</string>
   <string name="timer_font_size_big">Grande</string>
-  <string name="session_times_display">Afficher les derniers temps en</string>
-  <string name="session_times_display_summary">Barres ou temps, pour les 12 derniers sur l\'écran du chronomètre</string>
-  <string name="session_display_bars">Barres</string>
-  <string name="session_display_times">Temps</string>
   <string name="state_preview">Visualisation du mélange</string>
   <string name="state_preview_summary">L\'image sous le mélange, sur l\'écran du chronomètre</string>
   <string name="state_preview_cube">Cube 3D</string>
@@ -930,10 +926,9 @@
   <string name="fast_solve_confirmation">Moins de la moitié de votre record personnel de %1$s.</string>
   <string name="timer_session">Session</string>
   <string name="personal_best_label">Record perso</string>
-  <string name="timer_best_value">record %1$s</string>
 
   <!-- History screen -->
-  <string name="history_empty">Aucune résolution. Appuyez sur Démarrer pour en chronométrer une.</string>
+  <string name="history_empty">Aucune résolution.</string>
   <string name="window_last_n">%1$d dernières</string>
   <string name="today">Aujourd\'hui</string>
   <string name="yesterday">Hier</string>

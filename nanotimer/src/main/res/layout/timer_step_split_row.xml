@@ -3,10 +3,13 @@
 <!-- One average window: what it is called, each step's average in its own colour under the legend
      cell that names it, and what they add up to. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:paddingTop="@dimen/timer_split_row_padding"
+   android:paddingBottom="@dimen/timer_split_row_padding"
    style="@style/SplitRow">
 
   <TextView
      android:id="@+id/tvSplitKey"
+     android:textColor="?attr/timerMutedInk"
      style="@style/SplitRowKeyPx"/>
 
   <!-- One cell per step, filled by StepSplitsView: how many there are is the solve type's
@@ -20,6 +23,7 @@
 
   <com.cube.nanotimer.util.view.FontFitTextView
      android:id="@+id/tvSplitTotal"
+     android:textColor="?attr/timerInk"
      style="@style/SplitRowValuePx"/>
 
 </LinearLayout>

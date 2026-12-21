@@ -325,7 +325,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
    */
   private boolean createCube() {
     if (mirrorsCube()) {
-      liveCube = new LiveCubeView(null);
+      liveCube = new LiveCubeView(null, true);
       liveCube.bind((ViewStub) findViewById(R.id.stubLiveCube));
       liveCube.start(); // called from a connection replayed in onResume, or after it
       cubeReady = true;

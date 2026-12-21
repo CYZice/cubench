@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:id="@+id/sessionLayout"
+   android:layout_width="match_parent"
+   android:layout_height="wrap_content"
+   android:orientation="vertical"
+   android:paddingStart="28px"
+   android:paddingEnd="28px"
+   android:paddingBottom="@dimen/timer_averages_bottom">
+
+  <TableLayout
+     android:id="@+id/timerSummaryStats"
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content">
+
+    <TableRow>
+      <TextView android:id="@+id/tvTimerShort" style="@style/TimerAverage"
+         android:layout_marginEnd="24px"/>
+      <TextView android:id="@+id/tvTimerMean" style="@style/TimerAverage"/>
+    </TableRow>
+    <TableRow>
+      <TextView android:id="@+id/tvTimerTwelve" style="@style/TimerAverage"
+         android:layout_marginEnd="24px"/>
+      <TextView android:id="@+id/tvTimerBest" style="@style/TimerAverage"/>
+    </TableRow>
+    <TableRow>
+      <TextView android:id="@+id/tvTimerFifty" style="@style/TimerAverage"
+         android:layout_marginEnd="24px"/>
+      <TextView android:id="@+id/tvTimerWorst" style="@style/TimerAverage"/>
+    </TableRow>
+    <TableRow>
+      <TextView android:id="@+id/tvTimerHundred" style="@style/TimerAverage"
+         android:layout_marginEnd="24px"/>
+      <TextView android:id="@+id/tvTimerCount" style="@style/TimerAverage"/>
+    </TableRow>
+
+  </TableLayout>
+
+  <com.cube.nanotimer.gui.widget.StepSplitsView
+     android:id="@+id/stepSplits"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:visibility="gone"/>
+</LinearLayout>

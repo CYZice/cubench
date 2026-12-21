@@ -10,6 +10,10 @@
      app:actionLayout="@layout/smart_cube_chip"
      app:showAsAction="always"/>
 
+  <item android:id="@id/itDrills"
+     android:icon="@drawable/ic_menu_drill"
+     android:title="@string/menu_drills"/>
+
   <!-- No showAsAction on any of these: the solve type picks which one goes to the action bar,
        and TimerActivity promotes it. -->
   <item android:id="@+id/itScrambleView"

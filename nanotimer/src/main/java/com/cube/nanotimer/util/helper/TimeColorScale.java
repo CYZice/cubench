@@ -32,10 +32,15 @@ public class TimeColorScale {
   private long slow;   // slow (red) end
 
   public TimeColorScale(Context context) {
-    colorFast = context.getResources().getColor(R.color.green);
-    colorSlow = context.getResources().getColor(R.color.red);
-    colorNeutral = context.getResources().getColor(R.color.white);
-    colorDnf = context.getResources().getColor(R.color.dnf_time);
+    this(context.getResources().getColor(R.color.green), context.getResources().getColor(R.color.white),
+        context.getResources().getColor(R.color.red), context.getResources().getColor(R.color.dnf_time));
+  }
+
+  public TimeColorScale(int fast, int neutral, int slow, int dnf) {
+    colorFast = fast;
+    colorNeutral = neutral;
+    colorSlow = slow;
+    colorDnf = dnf;
   }
 
   /** Recomputes the anchors from the given times (DNFs ignored), trimming outliers via percentiles. */

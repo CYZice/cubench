@@ -130,10 +130,6 @@
   <string name="timer_font_size_small">Pequeño</string>
   <string name="timer_font_size_medium">Mediano</string>
   <string name="timer_font_size_big">Grande</string>
-  <string name="session_times_display">Mostrar últimos tiempos como</string>
-  <string name="session_times_display_summary">Barras o tiempos, para los últimos 12 en la pantalla del temporizador</string>
-  <string name="session_display_bars">Barras</string>
-  <string name="session_display_times">Tiempos</string>
   <string name="state_preview">Visualización de la mezcla</string>
   <string name="state_preview_summary">La imagen bajo la mezcla en la pantalla del temporizador</string>
   <string name="state_preview_cube">Cubo 3D</string>
@@ -929,10 +925,9 @@
   <string name="fast_solve_confirmation">Menos de la mitad de tu mejor marca de %1$s.</string>
   <string name="timer_session">Sesión</string>
   <string name="personal_best_label">Récord personal</string>
-  <string name="timer_best_value">mejor %1$s</string>
 
   <!-- History screen -->
-  <string name="history_empty">Aún no hay resoluciones. Pulsa Iniciar para cronometrar una.</string>
+  <string name="history_empty">Aún no hay resoluciones.</string>
   <string name="window_last_n">últimas %1$d</string>
   <string name="today">Hoy</string>
   <string name="yesterday">Ayer</string>

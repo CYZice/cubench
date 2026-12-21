@@ -166,7 +166,11 @@ public final class SolveStepBars {
 
   /** One colour per step, in step order, shared by every bar in the app. */
   public static int[] stepColors(Context context) {
-    TypedArray array = context.getResources().obtainTypedArray(R.array.solve_step_colors);
+    return stepColors(context, R.array.solve_step_colors);
+  }
+
+  public static int[] stepColors(Context context, int palette) {
+    TypedArray array = context.getResources().obtainTypedArray(palette);
     int[] colors = new int[array.length()];
     for (int i = 0; i < colors.length; i++) {
       colors[i] = array.getColor(i, 0);

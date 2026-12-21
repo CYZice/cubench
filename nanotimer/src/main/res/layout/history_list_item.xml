@@ -1,117 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<!-- One solve. The time is why the row is read, so it leads; the timestamp only says which solve
-     it was. The day heading above it belongs to the first row of each day, which keeps the list
-     one row per solve and the paging indexes honest. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-   android:layout_width="match_parent"
+   android:layout_width="0dp"
    android:layout_height="wrap_content"
+   android:layout_weight="1"
+   android:minHeight="48dp"
+   android:paddingTop="6dp"
+   android:paddingBottom="6dp"
+   android:gravity="center"
+   android:background="?attr/selectableItemBackground"
+   android:clickable="true"
+   android:focusable="true"
    android:orientation="vertical">
 
   <LinearLayout
-     android:id="@+id/dayHeader"
-     android:layout_width="match_parent"
+     android:layout_width="wrap_content"
      android:layout_height="wrap_content"
-     android:orientation="horizontal"
      android:gravity="center_vertical"
-     android:paddingLeft="@dimen/space_xs"
-     android:paddingRight="@dimen/space_xs"
-     android:paddingTop="@dimen/space_m"
-     android:paddingBottom="@dimen/space_xs"
-     android:visibility="gone">
-
-    <TextView
-       android:id="@+id/tvDayLabel"
-       style="@style/HistoryGroupLabel"/>
-  </LinearLayout>
-
-  <View
-     android:id="@+id/rowDivider"
-     android:layout_width="match_parent"
-     android:layout_height="1dp"
-     android:background="@color/hero_divider"/>
-
-  <!-- The press lands on the solve, not on the day heading above it, so the ripple is on this
-       row and it takes the item's pressed state rather than the whole cell's. -->
-  <LinearLayout
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:orientation="horizontal"
-     android:gravity="center_vertical"
-     android:minHeight="48dp"
-     android:background="@drawable/history_row"
-     android:duplicateParentState="true"
-     android:paddingLeft="@dimen/space_xs"
-     android:paddingRight="@dimen/space_xs"
-     android:paddingTop="@dimen/space_s"
-     android:paddingBottom="@dimen/space_s">
-
-    <!-- Tabular digits and a floor on the width, so the timestamps line up into a column. -->
-    <TextView
-       android:id="@+id/tvTime"
+     android:orientation="horizontal">
+    <TextView android:id="@+id/tvTime"
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
-       android:minWidth="94dp"
-       android:textStyle="bold"
-       android:textSize="24sp"
+       android:fontFamily="@font/roboto_medium"
+       android:includeFontPadding="false"
+       android:textSize="21sp"
        android:fontFeatureSettings="tnum"
        android:singleLine="true"/>
-
-    <!-- The shape of the solve, at row scale: the same bar the timer draws, stripped to the
-         colours. Only for a solve there is a breakdown for, by a cube or by hand. -->
-    <com.cube.nanotimer.util.view.SolveStepBarView
-       android:id="@+id/rowStepBar"
-       android:layout_width="46dp"
-       android:layout_height="9dp"
-       android:layout_marginLeft="@dimen/space_m"
-       android:layout_marginStart="@dimen/space_m"
-       android:visibility="gone"/>
-
-    <TextView
-       android:id="@+id/tvPbChip"
-       android:text="@string/record_label_lifetime"
-       android:layout_marginLeft="@dimen/space_s"
-       android:layout_marginStart="@dimen/space_s"
-       android:textColor="@color/new_record"
-       android:background="@drawable/pb_chip"
-       android:visibility="gone"
-       style="@style/RowChip"/>
-
-    <!-- One chip for all the average PBs of this solve: "Ao5 · Ao12 PB". -->
-    <TextView
-       android:id="@+id/tvAvgPbChip"
-       android:layout_marginLeft="@dimen/space_s"
-       android:layout_marginStart="@dimen/space_s"
-       android:textColor="@color/new_record"
-       android:background="@drawable/pb_chip"
-       android:visibility="gone"
-       style="@style/RowChip"/>
-
-    <ImageView
-       android:id="@+id/imgComment"
-       android:layout_width="15dp"
-       android:layout_height="15dp"
-       android:layout_marginLeft="@dimen/space_s"
-       android:layout_marginStart="@dimen/space_s"
-       android:alpha="0.75"
+    <ImageView android:id="@+id/imgComment"
+       android:layout_width="12dp"
+       android:layout_height="12dp"
+       android:layout_marginStart="3dp"
        android:src="@drawable/comment"
-       android:contentDescription="@null"/>
-
-    <!-- Held to the far edge, so the row is anchored at both ends however few marks it carries. -->
-    <TextView
-       android:id="@+id/tvDate"
-       android:layout_width="0dp"
-       android:layout_height="wrap_content"
-       android:layout_weight="1"
-       android:layout_marginLeft="@dimen/space_s"
-       android:layout_marginStart="@dimen/space_s"
-       android:gravity="end"
-       android:textColor="@color/secondary_text"
-       android:textSize="13.5sp"
-       android:fontFeatureSettings="tnum"
-       android:singleLine="true"
-       android:ellipsize="end"/>
-
+       android:tint="?attr/timerMutedInk"
+       android:importantForAccessibility="no"/>
   </LinearLayout>
 
+  <com.cube.nanotimer.util.view.SolveStepBarView android:id="@+id/rowStepBar"
+     android:layout_width="40dp"
+     android:layout_height="4dp"
+     android:layout_marginTop="3dp"
+     android:visibility="gone"/>
 </LinearLayout>

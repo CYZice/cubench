@@ -10,7 +10,6 @@ import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.ScaleUtils;
 import com.cube.nanotimer.util.view.ScalingLinearLayout;
-import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.vo.SolveAverages;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,14 +29,12 @@ public class StepSplitsView extends LinearLayout {
       R.string.ao5_label, R.string.ao12_label, R.string.ao50_label, R.string.ao100_label,
       R.string.life };
 
-  private final int[] colors;
   private final LinearLayout legend;
   private final List<View> rows = new ArrayList<View>();
 
   public StepSplitsView(Context context, AttributeSet attributes) {
     super(context, attributes);
     setOrientation(VERTICAL);
-    colors = SolveStepBars.stepColors(context);
 
     LayoutInflater inflater = LayoutInflater.from(context);
     inflater.inflate(R.layout.timer_step_splits, this);
@@ -51,7 +48,7 @@ public class StepSplitsView extends LinearLayout {
   }
 
   /** @param stepNames the steps of the solve type, in order, as the user named them */
-  public void setStepNames(String[] stepNames) {
+  public void setStepNames(String[] stepNames, int[] colors) {
     float scale = ScaleUtils.getScale(getContext());
     LayoutInflater inflater = LayoutInflater.from(getContext());
 

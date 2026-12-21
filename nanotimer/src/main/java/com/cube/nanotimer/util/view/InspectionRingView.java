@@ -4,12 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.util.AttributeSet;
 import android.view.View;
-
-import androidx.core.content.ContextCompat;
-
-import com.cube.nanotimer.R;
 
 /**
  * Inspection, drawn as a ring that drains from the top: the arc keeps its head at twelve and its
@@ -57,21 +52,18 @@ public class InspectionRingView extends View {
   private CharSequence label; // overrides the count, for the official mode's "+2"
   private Float centerY; // set by the screen, so the ring and the digits share a centre
 
-  public InspectionRingView(Context context) {
-    this(context, null);
-  }
-
-  public InspectionRingView(Context context, AttributeSet attributes) {
-    super(context, attributes);
+  public InspectionRingView(Context context, int accentColor, int amberColor, int redColor,
+      int trackColor) {
+    super(context);
     setClickable(false);
     setFocusable(false);
 
-    accentColor = ContextCompat.getColor(context, R.color.lightblue);
-    amberColor = ContextCompat.getColor(context, R.color.warning);
-    redColor = ContextCompat.getColor(context, R.color.danger_text);
+    this.accentColor = accentColor;
+    this.amberColor = amberColor;
+    this.redColor = redColor;
 
     trackPaint.setStyle(Paint.Style.STROKE);
-    trackPaint.setColor(ContextCompat.getColor(context, R.color.white_wash_10));
+    trackPaint.setColor(trackColor);
     trackAlpha = trackPaint.getAlpha(); // the track is already faint: it fades from there, not 255
     arcPaint.setStyle(Paint.Style.STROKE);
     arcPaint.setStrokeCap(Paint.Cap.ROUND);

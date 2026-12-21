@@ -6,15 +6,18 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.GravityCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
@@ -30,18 +33,24 @@ import android.widget.AbsListView.OnScrollListener;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
+import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.data.Entry;
+import com.github.mikephil.charting.data.LineData;
+import com.github.mikephil.charting.data.LineDataSet;
+import com.cube.nanotimer.cube.SolveTypeMethod;
+import com.cube.nanotimer.vo.StepStats;
+import com.cube.nanotimer.util.view.StepPalette;
+import com.cube.nanotimer.session.MethodStatistics;
+import com.cube.nanotimer.cube.StepPauses;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.SmartCubeChip;
 import com.cube.nanotimer.cube.SmartCubeGate;
-import com.cube.nanotimer.cube.SolveTypeMethod;
-import com.cube.nanotimer.cube.StepPauses;
 import com.cube.nanotimer.gui.widget.AboutDialog;
 import com.cube.nanotimer.gui.widget.CoachPurchaseSheet;
 import com.cube.nanotimer.gui.widget.ReleaseNotes;
@@ -56,7 +65,6 @@ import com.cube.nanotimer.gui.widget.SelectorListDialog;
 import com.cube.nanotimer.gui.widget.SolveNavigator;
 import com.cube.nanotimer.gui.widget.TimeChangedHandler;
 import com.cube.nanotimer.services.db.DataCallback;
-import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.backup.BackupRestorer;
@@ -77,8 +85,6 @@ import com.cube.nanotimer.util.view.PuzzleIcons;
 import com.cube.nanotimer.util.view.SolveTypeIcons;
 import com.cube.nanotimer.util.view.SolveStepBarView;
 import com.cube.nanotimer.util.view.SolveStepBars;
-import com.cube.nanotimer.util.view.SparklineView;
-import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveAverages;
@@ -86,7 +92,6 @@ import com.cube.nanotimer.vo.SolveHistory;
 import com.cube.nanotimer.vo.SolveTime;
 import com.cube.nanotimer.vo.SolveTimeAverages;
 import com.cube.nanotimer.vo.SolveType;
-import com.cube.nanotimer.vo.StepStats;
 import com.cube.nanotimer.vo.TimesSort;
 
 import java.io.IOException;
@@ -106,18 +111,22 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private TextView tvSolveType;
   private TextView tvSolvesCount;
   private ImageView imgCubeType;
-  private View heroGlyphTile;
-  private ImageView imgSolveTypeKind;
-  private SparklineView sparkline;
-  private View sparklineBlock;
   private View heroStatsRow;
+  private View historyGraphs;
+  private LineChart statisticsTrend;
+  private int trendRequest;
   private View stepBarBlock;
   private SolveStepBarView heroStepBar;
-  /** The step pauses the bar last drew and for which type, so a refresh does not flicker. */
-  private Map<String, Long> heroStepPauses = new HashMap<String, Long>();
+  private Map<String, Long> heroStepPauses = new HashMap<>();
   private long heroPauseSolveTypeId = -1;
+  private int stepBarRequest;
+  private View smartAnalysis;
   private View tvNoSolves;
-  private Button buStart;
+  private boolean lightTheme;
+  private boolean openTimerOnStart;
+  private boolean statisticsSelected;
+  private boolean timerRequested;
+  private boolean timerSelectionReady;
 
   private CubeType curCubeType;
   private SolveType curSolveType;
@@ -138,12 +147,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private boolean refreshingHistory;
 
   private final List<SolveTime> liHistory = new ArrayList<>();
-  // Position of the first solve of each day, to its heading. Rebuilt whenever the list changes,
-  // so binding a row stays a lookup.
-  private final Map<Integer, String> dayHeaders = new HashMap<>();
-  // The heading each row falls under, carried down from the heading above it, so the pinned bar can
-  // name the group at any scroll position without walking back up the list.
-  private final List<String> rowGroups = new ArrayList<>();
+  private final List<HistoryRow> historyRows = new ArrayList<>();
+  private int historyColumns = 3;
+  private int historyGeneration;
   private final Handler timeAgoHandler = new Handler();
   /**
    * The drawer's entries, by their place in {@code R.array.mainscreen_menu_items}. Named because the
@@ -190,18 +196,15 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private SmartCubeChip smartCubeChip;
   private boolean coachInviteCounting;
 
-  private int previousLastItem = 0;
+  private int requestedPageAt = -1;
 
   // History time color gradient (green=fast → white=median → red=slow), recomputed once
   // per data load over the last N solves (N = Options.getColorSampleSize()).
   private TimeColorScale timeColorScale;
   private int recordColor;
-  private int whiteColor;
+  private int timeInk;
   private int[] stepColors;
 
-  private Toast quitMessage;
-  private boolean inQuitMode;
-  private static final long QUIT_MODE_DELAY = 3000;
 
   private static final int ID_CUBETYPE = 1;
   private static final int ID_SOLVETYPE = 2;
@@ -221,20 +224,29 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private static final String[] IMPORTABLE_MIME_TYPES = {
     "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream" };
 
-  /**
-   * How many recent solves the sparkline draws, whatever the color sample size is set to. Shared
-   * with the graph, whose last-solves period is the same window drawn in full.
-   */
+  /** Number of solves in the recent trend window. */
   static final int TREND_SIZE = 50;
 
-  /** How often today's rows re-state how long ago they were, while the screen is just sitting there. */
+  /** Refreshes the date headings when a day rolls over. */
   private static final long TIME_AGO_TICK_MS = 30000;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    lightTheme = MainTabs.isLight(this);
+    setTheme(lightTheme ? R.style.CubenchHistoryLightTheme : R.style.CubenchHistoryTheme);
     super.onCreate(savedInstanceState);
     Utils.updateContextWithPrefsLocale(this); // because ad provider somehow re-initializes the context
+    WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+    bars.setAppearanceLightStatusBars(lightTheme);
+    bars.setAppearanceLightNavigationBars(lightTheme);
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+      int paper = MainTabs.color(this, R.attr.timerPaper);
+      int dark = ContextCompat.getColor(this, R.color.graybg);
+      getWindow().setStatusBarColor(lightTheme && Build.VERSION.SDK_INT < 23 ? dark : paper);
+      getWindow().setNavigationBarColor(lightTheme && Build.VERSION.SDK_INT < 26 ? dark : paper);
+    }
 
+    openTimerOnStart = savedInstanceState == null && Intent.ACTION_MAIN.equals(getIntent().getAction());
     setContentView(R.layout.mainscreen_screen);
     currentOrientation = getResources().getConfiguration().orientation;
 
@@ -243,29 +255,21 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     curCubeType = Utils.getCurrentCubeType(this);
     curSolveType = new SolveType(Utils.getCurrentSolveTypeId(this), "", false, null, curCubeType.getId());
 
+    statisticsSelected = savedInstanceState == null
+        ? getIntent().getBooleanExtra(MainTabs.EXTRA_STATISTICS, false)
+        : savedInstanceState.getBoolean(MainTabs.EXTRA_STATISTICS);
     initViews();
 
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
       public void handleOnBackPressed() {
-        if (inQuitMode) {
-          if (quitMessage != null) {
-            quitMessage.cancel();
-          }
-          setEnabled(false);
-          MainScreenActivity.this.getOnBackPressedDispatcher().onBackPressed();
+        DrawerLayout drawer = findViewById(R.id.drawerLayout);
+        if (drawer.isDrawerVisible(GravityCompat.START)) {
+          closeDrawer();
+        } else if (timerSelectionReady || curSolveType != null) {
+          requestTimer();
         } else {
-          quitMessage = Toast.makeText(MainScreenActivity.this, R.string.backspace_exit, Toast.LENGTH_LONG);
-          quitMessage.show();
-          inQuitMode = true;
-          Handler handler = new Handler();
-          handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-              quitMessage.cancel();
-              inQuitMode = false;
-            }
-          }, QUIT_MODE_DELAY);
+          moveTaskToBack(true);
         }
       }
     });
@@ -274,22 +278,42 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   @Override
   protected void initViews() {
     super.initViews();
-    timeColorScale = new TimeColorScale(this);
-    recordColor = ContextCompat.getColor(this, R.color.new_record);
-    whiteColor = ContextCompat.getColor(this, R.color.white);
-    stepColors = SolveStepBars.stepColors(this);
+    timeInk = MainTabs.color(this, R.attr.timerInk);
+    recordColor = MainTabs.color(this, R.attr.historyRecordInk);
+    timeColorScale = lightTheme
+        ? new TimeColorScale(MainTabs.color(this, R.attr.timerReadyInk), timeInk,
+            MainTabs.color(this, R.attr.timerDangerInk), MainTabs.color(this, R.attr.timerMutedInk))
+        : new TimeColorScale(this);
+    stepColors = SolveStepBars.stepColors(this,
+        lightTheme ? R.array.timer_light_step_colors : R.array.solve_step_colors);
 
     tvCubeType = (TextView) findViewById(R.id.tvCubeType);
     tvSolveType = (TextView) findViewById(R.id.tvSolveType);
     tvSolvesCount = (TextView) findViewById(R.id.tvSolvesCount);
     imgCubeType = (ImageView) findViewById(R.id.imgCubeType);
-    heroGlyphTile = findViewById(R.id.heroGlyphTile);
-    imgSolveTypeKind = (ImageView) findViewById(R.id.imgSolveTypeKind);
-    sparkline = (SparklineView) findViewById(R.id.sparkline);
-    sparklineBlock = findViewById(R.id.sparklineBlock);
-    heroStatsRow = findViewById(R.id.heroStatsRow);
+    heroStatsRow = findViewById(R.id.historyStatsRow);
+    historyGraphs = findViewById(R.id.openHistoryGraphs);
+    statisticsTrend = findViewById(R.id.statisticsTrend);
+    statisticsTrend.setNoDataText(getString(R.string.no_data_found));
+    statisticsTrend.setNoDataTextColor(MainTabs.color(this, R.attr.timerMutedInk));
+    statisticsTrend.getDescription().setEnabled(false);
+    statisticsTrend.getLegend().setEnabled(false);
+    statisticsTrend.getXAxis().setPosition(com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
+    statisticsTrend.getXAxis().setGranularity(1f);
+    statisticsTrend.getXAxis().setDrawGridLines(false);
+    statisticsTrend.getXAxis().setTextColor(timeInk);
+    statisticsTrend.getAxisRight().setEnabled(false);
+    statisticsTrend.getAxisLeft().setTextColor(timeInk);
+    statisticsTrend.setDragEnabled(true);
+    statisticsTrend.setScaleXEnabled(true);
+    statisticsTrend.setScaleYEnabled(false);
+    statisticsTrend.setPinchZoom(true);
+    statisticsTrend.setDoubleTapToZoomEnabled(false);
+    statisticsTrend.setHighlightPerTapEnabled(false);
+    statisticsTrend.setHighlightPerDragEnabled(false);
     stepBarBlock = findViewById(R.id.stepBarBlock);
-    heroStepBar = (SolveStepBarView) findViewById(R.id.heroStepBar);
+    heroStepBar = findViewById(R.id.heroStepBar);
+    smartAnalysis = findViewById(R.id.openSmartAnalysis);
     tvNoSolves = findViewById(R.id.tvNoSolves);
 
     findViewById(R.id.cubeTypeRow).setOnClickListener(new OnClickListener() {
@@ -304,20 +328,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         openSolveTypePicker();
       }
     });
-    sparklineBlock.setOnClickListener(new OnClickListener() {
-      @Override
-      public void onClick(View view) {
-        // The graph opens on the same solves the line just drew: the trend, in full.
-        openGraph(GraphActivity.Period.LAST_SOLVES);
-      }
-    });
-    stepBarBlock.setOnClickListener(new OnClickListener() {
-      @Override
-      public void onClick(View view) {
-        // The screen that owns this bar, opened on the tab that draws it full size.
-        openAnalysis();
-      }
-    });
+    historyGraphs.setOnClickListener(view -> openGraph(GraphActivity.Period.LAST_SOLVES));
+    stepBarBlock.setOnClickListener(view -> openAnalysis());
+    smartAnalysis.setOnClickListener(view -> openAnalysis());
     for (int cell = 0; cell < STAT_CELL_IDS.length; cell++) {
       final int cellIndex = cell;
       findViewById(STAT_CELL_IDS[cell]).setOnClickListener(new OnClickListener() {
@@ -343,35 +356,59 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       }
     });
 
-    smartCubeChip = new SmartCubeChip(this, this::openSmartCubeConnect);
+    smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
+        MainTabs.color(this, R.attr.timerAccentInk), timeInk);
 
-    buStart = findViewById(R.id.buStart);
-//    buStart.setShadowLayer(1, 3f, 3f, getResources().getColor(R.color.black));
-    buStart.setOnClickListener(new OnClickListener() {
-      @Override
-      public void onClick(View view) {
-        buStart.setEnabled(false);
+    findViewById(R.id.drawerLayout).setVisibility(openTimerOnStart ? View.INVISIBLE : View.VISIBLE);
+    selectStatistics(statisticsSelected);
+  }
 
-        Intent i = new Intent(MainScreenActivity.this, TimerActivity.class);
-        i.putExtra("cubeType", curCubeType);
-        i.putExtra("solveType", curSolveType);
-        i.putExtra("solvesCount", solvesCount);
-        startActivity(i);
-      }
-    });
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    selectStatistics(intent.getBooleanExtra(MainTabs.EXTRA_STATISTICS, false));
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle state) {
+    super.onSaveInstanceState(state);
+    state.putBoolean(MainTabs.EXTRA_STATISTICS, statisticsSelected);
+  }
+
+  private void selectStatistics(boolean selected) {
+    statisticsSelected = selected;
+    findViewById(R.id.recordsPane).setVisibility(selected ? View.GONE : View.VISIBLE);
+    findViewById(R.id.statisticsPane).setVisibility(selected ? View.VISIBLE : View.GONE);
+    MainTabs.bind(this, selected ? R.id.tabStatistics : R.id.tabHistory, this::requestTimer,
+        () -> selectStatistics(false), () -> selectStatistics(true));
+    if (selected) {
+      refreshStatisticsTrend();
+      refreshStepBar();
+    }
+  }
+
+  private void requestTimer() {
+    timerRequested = true;
+    openRequestedTimer();
+  }
+
+  private void openRequestedTimer() {
+    if (timerSelectionReady && (openTimerOnStart || timerRequested) && !isFinishing()
+        && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+      openTimerOnStart = false;
+      timerRequested = false;
+      Intent intent = new Intent(this, TimerActivity.class);
+      intent.putExtra("cubeType", curCubeType);
+      intent.putExtra("solveType", curSolveType);
+      intent.putExtra("solvesCount", solvesCount);
+      MainTabs.show(this, intent);
+    }
   }
 
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
     getMenuInflater().inflate(R.menu.mainscreen_menu, menu);
-
-    int drawableIcon;
-    if (App.INSTANCE.isProEnabled()) {
-      drawableIcon = R.drawable.icon_pro;
-    } else {
-      drawableIcon = R.drawable.app_icon_cube;
-    }
-    menu.findItem(R.id.itAppIcon).setIcon(drawableIcon);
 
     // Bound to the item and not only to its view: an action view that is GONE still leaves the item
     // holding its width in the bar, and the gate has to take the whole item away.
@@ -383,10 +420,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   @Override
   public boolean onOptionsItemSelected(MenuItem item) {
-    if (item.getItemId() == R.id.itAppIcon) {
-      DialogUtils.showFragment(this, AboutDialog.newInstance());
-      return true;
-    }
     if (item.getItemId() == R.id.itDrills) {
       startActivity(new Intent(this, DrillSetupActivity.class));
       return true;
@@ -399,53 +432,17 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   private void openCubeTypePicker() {
-    ArrayList<String> names = new ArrayList<>();
-    ArrayList<String> counts = new ArrayList<>();
-    ArrayList<Integer> icons = new ArrayList<>();
-    ArrayList<Integer> colors = new ArrayList<>();
-    for (CubeType cubeType : cubeTypes) {
-      names.add(cubeType.getName());
-      counts.add(formatCount(cubeTypeCounts.get(cubeType.getId())));
-      icons.add(PuzzleIcons.forCubeType(cubeType));
-      colors.add(PuzzleIcons.colorForCubeType(cubeType));
+    if (timerSelectionReady) {
+      DialogUtils.showFragment(this, SolveTypePickers.cubes(this, ID_CUBETYPE,
+          cubeTypes, cubeTypeCounts, curCubeType, this));
     }
-    DialogUtils.showFragment(this, SelectorListDialog
-      .newInstance(ID_CUBETYPE, names, counts, icons, colors, cubeTypes.indexOf(curCubeType), null, 0, this)
-      .setHeader(getString(R.string.cube_type), currentPuzzleName(),
-        PuzzleIcons.forCubeType(curCubeType), PuzzleIcons.colorForCubeType(curCubeType)));
   }
 
   private void openSolveTypePicker() {
-    ArrayList<String> names = new ArrayList<>();
-    ArrayList<String> counts = new ArrayList<>();
-    ArrayList<Integer> icons = new ArrayList<>();
-    ArrayList<Integer> colors = new ArrayList<>();
-    int selectedIndex = -1;
-    for (int i = 0; i < solveTypes.size(); i++) {
-      SolveType solveType = solveTypes.get(i);
-      names.add(Utils.toSolveTypeLocalizedName(this, solveType.getName()));
-      counts.add(formatCount(solveTypeCounts.get(solveType.getId())));
-      icons.add(SolveTypeIcons.forSolveType(solveType));
-      colors.add(SolveTypeIcons.colorForSolveType(solveType));
-      if (curSolveType != null && curSolveType.getId() == solveType.getId()) {
-        selectedIndex = i;
-      }
+    if (timerSelectionReady) {
+      DialogUtils.showFragment(this, SolveTypePickers.types(this, ID_SOLVETYPE,
+          solveTypes, solveTypeCounts, curCubeType, curSolveType, true, this));
     }
-    DialogUtils.showFragment(this, SelectorListDialog
-      .newInstance(ID_SOLVETYPE, names, counts, icons, colors, selectedIndex,
-        getString(R.string.edit_solve_types_dots), R.drawable.ic_action_edit, this)
-      // Plural: the title under it is the puzzle these belong to, not the solve type in use, and
-      // a singular eyebrow read as a label for it.
-      .setHeader(getString(R.string.solve_types), currentPuzzleName(),
-        PuzzleIcons.forCubeType(curCubeType), PuzzleIcons.colorForCubeType(curCubeType)));
-  }
-
-  private String currentPuzzleName() {
-    return curCubeType == null ? "" : curCubeType.getName();
-  }
-
-  private String formatCount(Integer count) {
-    return (count == null || count == 0) ? "" : String.valueOf(count);
   }
 
   /**
@@ -537,10 +534,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     startActivity(i);
   }
 
-  private void openGraph() {
-    openGraph(null);
-  }
-
   /** @param period the period to open on, or null to open on whichever was last used */
   private void openGraph(GraphActivity.Period period) {
     Intent i = new Intent(this, GraphActivity.class);
@@ -554,14 +547,19 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   private void initHistoryList() {
     initHistorySortBar();
-    historyListAdapter = new HistoryListAdapter(this, R.id.lvHistory, liHistory);
-    lvHistory = (ListView) findViewById(R.id.lvHistory);
+    lvHistory = findViewById(R.id.lvHistory);
+    historyRows.clear();
+    historyListAdapter = new HistoryListAdapter();
     lvHistory.setAdapter(historyListAdapter);
-    lvHistory.setOnItemClickListener(new OnItemClickListener() {
-      @Override
-      public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-        DialogUtils.showFragment(MainScreenActivity.this, HistoryDetailDialog.newInstance(
-          liHistory.get(i), curCubeType, MainScreenActivity.this, MainScreenActivity.this));
+    lvHistory.setItemsCanFocus(true);
+    lvHistory.addOnLayoutChangeListener((view, left, top, right, bottom,
+        oldLeft, oldTop, oldRight, oldBottom) -> {
+      int available = right - left - lvHistory.getPaddingLeft() - lvHistory.getPaddingRight();
+      float cellWidth = 100 * getResources().getDisplayMetrics().density;
+      int columns = Math.max(2, Math.min(6, (int) (available / cellWidth)));
+      if (historyColumns != columns) {
+        historyColumns = columns;
+        onHistoryChanged();
       }
     });
     lvHistory.setOnScrollListener(new OnScrollListener() {
@@ -572,33 +570,38 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       @Override
       public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
         showGroupOf(firstVisibleItem);
-        if (view.getId() == R.id.lvHistory && !liHistory.isEmpty() && !refreshingHistory) {
-          int lastVisibleItem = firstVisibleItem + visibleItemCount;
-          if (totalItemCount == lastVisibleItem && lastVisibleItem != previousLastItem) {
-            previousLastItem = lastVisibleItem;
-            long from;
-            if (timesSort.isAverage()) {
-              from = liHistory.size(); // average sorts page by offset
-            } else if (timesSort == TimesSort.TIME) {
-              from = liHistory.get(liHistory.size() - 1).getTime();
-            } else {
-              from = liHistory.get(liHistory.size() - 1).getTimestamp();
-            }
-            App.INSTANCE.getService().getPagedHistory(curSolveType, from, timesSort, new DataCallback<SolveHistory>() {
-              @Override
-              public void onData(final SolveHistory data) {
-                runOnUiThread(new Runnable() {
-                  @Override
-                  public void run() {
-                    setSolvesCount(data.getSolvesCount());
-                    liHistory.addAll(data.getSolveTimes());
-                    onHistoryChanged();
-                  }
-                });
-              }
-            });
-          }
+        if (visibleItemCount > 0 && firstVisibleItem + visibleItemCount >= totalItemCount) {
+          loadNextHistoryPage();
         }
+      }
+    });
+  }
+
+  private void loadNextHistoryPage() {
+    int loaded = liHistory.size();
+    if (refreshingHistory || !timerSelectionReady || loaded == 0
+        || loaded == requestedPageAt || loaded >= solvesCount) {
+      return;
+    }
+    SolveType selection = curSolveType;
+    TimesSort sort = timesSort;
+    int generation = historyGeneration;
+    SolveTime last = liHistory.get(loaded - 1);
+    long from = sort.isAverage() ? loaded
+        : sort == TimesSort.TIME ? last.getTime() : last.getTimestamp();
+    requestedPageAt = loaded;
+    App.INSTANCE.getService().getPagedHistory(selection, from, sort, new DataCallback<SolveHistory>() {
+      @Override
+      public void onData(SolveHistory data) {
+        runOnUiThread(() -> {
+          if (isDestroyed() || generation != historyGeneration
+              || selection != curSolveType || sort != timesSort || liHistory.size() != loaded) {
+            return;
+          }
+          setSolvesCount(data.getSolvesCount());
+          liHistory.addAll(data.getSolveTimes());
+          onHistoryChanged();
+        });
       }
     });
   }
@@ -609,7 +612,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         startActivity(new Intent(this, OptionsActivity.class));
         break;
       case MENU_GRAPHS:
-        openGraph();
+        selectStatistics(true);
         break;
       case MENU_ALGORITHMS:
         startActivity(new Intent(this, LibraryActivity.class));
@@ -645,11 +648,23 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   protected void onResume() {
     super.onResume();
 
-    buStart.setEnabled(true);
+    if (lightTheme != MainTabs.isLight(this)) {
+      recreate();
+      return;
+    }
+    if (!openTimerOnStart) {
+      findViewById(R.id.drawerLayout).setVisibility(View.VISIBLE);
+    }
 
     smartCubeChip.start();
     invalidateOptionsMenu();
 
+    // The timer toolbar may have switched the selection while history was in the background.
+    curCubeType = Utils.getCurrentCubeType(this);
+    int selectedId = Utils.getCurrentSolveTypeId(this);
+    if (curSolveType == null || curSolveType.getId() != selectedId) {
+      curSolveType = new SolveType(selectedId, "", false, null, curCubeType.getId());
+    }
     refreshCubeTypes();
 
     startTimeAgoTicks();
@@ -718,8 +733,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   /**
-   * Today's rows say how long ago they were, so they go stale just by being looked at. Re-stating
-   * them on a beat also picks up the day rolling over, which moves the headings as well.
+   * Date headings can change after midnight even when the record screen stays open.
    */
   private void startTimeAgoTicks() {
     timeAgoHandler.removeCallbacksAndMessages(null);
@@ -727,8 +741,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       @Override
       public void run() {
         if (timesSort == TimesSort.TIMESTAMP && !liHistory.isEmpty()) {
-          rebuildDayHeaders();
-          historyListAdapter.notifyDataSetChanged();
+          onHistoryChanged();
         }
         timeAgoHandler.postDelayed(this, TIME_AGO_TICK_MS);
       }
@@ -757,6 +770,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   private void refreshCubeTypes() {
+    timerSelectionReady = false;
     App.INSTANCE.getService().getCubeTypes(false, new DataCallback<List<CubeType>>() {
       @Override
       public void onData(List<CubeType> data) {
@@ -793,6 +807,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   private void refreshSolveTypes() {
+    timerSelectionReady = false;
     if (curCubeType != null) {
       App.INSTANCE.getService().getSolvesCountPerSolveType(curCubeType, new DataCallback<Map<Integer, Integer>>() {
         @Override
@@ -825,7 +840,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           setCurSolveType(newCurSolveType);
           refreshHero();
           refreshHistory();
-          maybeInviteToCoach();
+          if (!openTimerOnStart) {
+            maybeInviteToCoach();
+          }
         }
       });
     } else {
@@ -843,33 +860,26 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       @Override
       public void run() {
         tvCubeType.setText(curCubeType != null ? curCubeType.getName() : "");
-        // The puzzle wears its own colour here too, so the card and its picker are the same object.
-        int puzzleColor = ContextCompat.getColor(MainScreenActivity.this,
-          PuzzleIcons.colorForCubeType(curCubeType));
+        int puzzleColor = lightTheme ? MainTabs.color(MainScreenActivity.this, R.attr.timerAccentInk)
+          : ContextCompat.getColor(MainScreenActivity.this, PuzzleIcons.colorForCubeType(curCubeType));
         imgCubeType.setImageResource(PuzzleIcons.forCubeType(curCubeType));
         imgCubeType.setColorFilter(puzzleColor, PorterDuff.Mode.SRC_IN);
-        heroGlyphTile.setBackground(glyphTile(puzzleColor));
-        if (curSolveType != null) {
-          tvSolveType.setText(Utils.toSolveTypeLocalizedName(MainScreenActivity.this, curSolveType.getName()));
-          imgSolveTypeKind.setImageResource(SolveTypeIcons.forSolveType(curSolveType));
-          imgSolveTypeKind.setColorFilter(ContextCompat.getColor(MainScreenActivity.this,
-            SolveTypeIcons.colorForSolveType(curSolveType)), PorterDuff.Mode.SRC_IN);
-          imgSolveTypeKind.setVisibility(View.VISIBLE);
-        } else {
-          tvSolveType.setText(R.string.NA);
-          imgSolveTypeKind.setVisibility(View.GONE);
-        }
+        tvSolveType.setText(curSolveType == null ? getString(R.string.NA)
+            : Utils.toSolveTypeLocalizedName(MainScreenActivity.this, curSolveType.getName()));
+        historyGraphs.setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
+        smartAnalysis.setVisibility(SmartCubeGate.ENABLED && AnalysisActivity.canAnalyse(curSolveType)
+            ? View.VISIBLE : View.GONE);
+        heroStatsRow.setVisibility(curSolveType != null && !liHistory.isEmpty() ? View.VISIBLE : View.GONE);
       }
     });
     refreshStatCells();
-    refreshStepBar();
+    if (statisticsSelected) {
+      refreshStepBar();
+    }
   }
 
-  /**
-   * The average solve, split into its steps, in the same bar the Analysis screen draws full size.
-   * Only for a solve type a cube has read: a type with no breakdowns has no steps to split.
-   */
   private void refreshStepBar() {
+    final int request = ++stepBarRequest;
     // The bar is a door into the hub, so it closes wherever the hub does.
     if (!SmartCubeGate.ENABLED || !AnalysisActivity.canAnalyse(curSolveType)) {
       runOnUiThread(new Runnable() {
@@ -892,7 +902,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           runOnUiThread(new Runnable() {
             @Override
             public void run() {
-              if (curSolveType == null || curSolveType.getId() != solveType.getId()) {
+              if (request != stepBarRequest || curSolveType != solveType) {
                 return; // the user moved on while this was loading
               }
               if (heroPauseSolveTypeId != solveType.getId()) {
@@ -909,7 +919,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
               runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                  if (curSolveType == null || curSolveType.getId() != solveType.getId()) {
+                  if (request != stepBarRequest || curSolveType != solveType) {
                     return;
                   }
                   heroPauseSolveTypeId = solveType.getId();
@@ -940,18 +950,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       colors[i] = palette.colorFor(families.get(i).getCode());
     }
     heroStepBar.setSteps(SolveStepBars.averages(families, heroStepPauses), colors);
-  }
-
-  /**
-   * The tile behind the puzzle mark, a wash of that puzzle's colour. Built rather than tinted: a
-   * tint is composited SRC_IN, so it would multiply this alpha by the drawable's own and land at a
-   * sixth of what it asks for. Mutated, since the drawable's constant state is shared.
-   */
-  private Drawable glyphTile(int puzzleColor) {
-    GradientDrawable tile =
-      (GradientDrawable) ContextCompat.getDrawable(this, R.drawable.hero_glyph).mutate();
-    tile.setColor((puzzleColor & 0x00FFFFFF) | 0x2E000000);
-    return tile;
   }
 
   /**
@@ -1047,22 +1045,32 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   public void refreshHistory() {
-    previousLastItem = 0;
+    timerSelectionReady = false;
+    requestedPageAt = -1;
+    final int generation = ++historyGeneration;
     refreshRecentTimes();
-    if (curSolveType != null) {
+    final SolveType selection = curSolveType;
+    final TimesSort sort = timesSort;
+    if (selection != null) {
       refreshingHistory = true;
-      App.INSTANCE.getService().getPagedHistory(curSolveType, timesSort, new DataCallback<SolveHistory>() {
+      App.INSTANCE.getService().getPagedHistory(selection, sort, new DataCallback<SolveHistory>() {
         @Override
         public void onData(final SolveHistory data) {
           runOnUiThread(new Runnable() {
             @Override
             public void run() {
+              if (isDestroyed() || generation != historyGeneration || selection != curSolveType || sort != timesSort
+                  || curCubeType == null || selection.getCubeTypeId() != curCubeType.getId()) {
+                return;
+              }
               setSolvesCount(data.getSolvesCount());
               liHistory.clear();
               liHistory.addAll(data.getSolveTimes());
               onHistoryChanged();
               lvHistory.setSelection(0);
               refreshingHistory = false;
+              timerSelectionReady = true;
+              openRequestedTimer();
             }
           });
         }
@@ -1071,34 +1079,71 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       runOnUiThread(new Runnable() {
         @Override
         public void run() {
+          if (generation != historyGeneration || curSolveType != null) {
+            return;
+          }
           setSolvesCount(0);
           liHistory.clear();
           onHistoryChanged();
+          refreshingHistory = false;
+          openTimerOnStart = false;
+          timerRequested = false;
+          findViewById(R.id.drawerLayout).setVisibility(View.VISIBLE);
         }
       });
     }
   }
 
-  /**
-   * One load of recent times feeds two things: the gradient the rows are colored on, over the
-   * last getColorSampleSize() solves, and the sparkline, over the last {@link #TREND_SIZE}. The
-   * scale only ever sees the sample size the user set, however many the sparkline asked for.
-   */
+  /** Recent solves determine the record list’s fast-to-slow color scale. */
+  private void refreshStatisticsTrend() {
+    int request = ++trendRequest;
+    SolveType selection = curSolveType;
+    statisticsTrend.clear();
+    if (selection == null || selection.getId() <= 0) {
+      return;
+    }
+    App.INSTANCE.getService().getLastSolveTimes(selection, TREND_SIZE,
+        new DataCallback<List<Long>>() {
+          @Override
+          public void onData(List<Long> times) {
+            runOnUiThread(() -> {
+              if (request != trendRequest || curSolveType != selection) {
+                return;
+              }
+              List<Entry> points = new ArrayList<>();
+              for (int i = times.size() - 1; i >= 0; i--) {
+                long time = times.get(i);
+                if (time > 0) {
+                  points.add(new Entry(times.size() - i, time / 1000f));
+                }
+              }
+              if (!points.isEmpty()) {
+                LineDataSet series = new LineDataSet(points, getString(R.string.statistics_charts));
+                int accent = MainTabs.color(MainScreenActivity.this, R.attr.timerAccentInk);
+                series.setColor(accent);
+                series.setCircleColor(accent);
+                series.setCircleRadius(2f);
+                series.setDrawCircleHole(false);
+                series.setDrawValues(false);
+                statisticsTrend.setData(new LineData(series));
+                statisticsTrend.invalidate();
+              }
+            });
+          }
+        });
+  }
+
   private void refreshRecentTimes() {
+    if (statisticsSelected) {
+      refreshStatisticsTrend();
+    }
     if (curSolveType == null) {
       timeColorScale.setTimes(null);
-      runOnUiThread(new Runnable() {
-        @Override
-        public void run() {
-          sparkline.setTimes(null, false);
-          refreshTrendVisibility();
-        }
-      });
       return;
     }
     final int sampleSize = Options.INSTANCE.getColorSampleSize();
     final SolveType solveType = curSolveType;
-    App.INSTANCE.getService().getLastSolveTimes(solveType, Math.max(TREND_SIZE, sampleSize), new DataCallback<List<Long>>() {
+    App.INSTANCE.getService().getLastSolveTimes(solveType, sampleSize, new DataCallback<List<Long>>() {
       @Override
       public void onData(final List<Long> times) {
         runOnUiThread(new Runnable() {
@@ -1107,9 +1152,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
             if (curSolveType == null || curSolveType.getId() != solveType.getId()) {
               return; // the user moved on while this was loading
             }
-            timeColorScale.setTimes(times.subList(0, Math.min(sampleSize, times.size())));
-            sparkline.setTimes(times, true);
-            refreshTrendVisibility();
+            timeColorScale.setTimes(times);
             if (historyListAdapter != null) {
               historyListAdapter.notifyDataSetChanged();
             }
@@ -1158,12 +1201,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
    */
   private void showGroupOf(int firstVisibleItem) {
     // Never hidden over an empty list: an average sort can empty it, and the bar is the way back.
-    String group = rowGroups.isEmpty() ? ""
-        : firstVisibleItem >= 0 && firstVisibleItem < rowGroups.size() ? rowGroups.get(firstVisibleItem) : null;
-    if (group != null) {
-      if (!group.contentEquals(tvHistoryGroup.getText())) {
-        tvHistoryGroup.setText(group);
-      }
+    String group = firstVisibleItem >= 0 && firstVisibleItem < historyRows.size()
+        ? historyRows.get(firstVisibleItem).group : "";
+    if (!group.contentEquals(tvHistoryGroup.getText())) {
+      tvHistoryGroup.setText(group);
     }
     String order = sortLabel(timesSort);
     if (!order.contentEquals(tvHistorySort.getText())) {
@@ -1171,54 +1212,52 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }
   }
 
-  /** Below a handful of solves there is no trend and no average worth a cell, so both go. */
-  private void refreshTrendVisibility() {
-    boolean hasTrend = sparkline.hasEnoughTimes();
-    sparklineBlock.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
-    heroStatsRow.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
-  }
-
   private void onHistoryChanged() {
-    rebuildDayHeaders();
+    rebuildHistoryRows();
     historyListAdapter.notifyDataSetChanged();
     tvNoSolves.setVisibility(liHistory.isEmpty() ? View.VISIBLE : View.GONE);
+    heroStatsRow.setVisibility(liHistory.isEmpty() ? View.GONE : View.VISIBLE);
     showGroupOf(lvHistory.getFirstVisiblePosition());
   }
 
-  /**
-   * Marks the first row of each day with its heading, so the list carries the dates the rows no
-   * longer repeat, and notes the heading every row falls under for the pinned bar above them.
-   * Sorted by time there are no days to group, and the bar says so itself.
-   */
-  private void rebuildDayHeaders() {
-    dayHeaders.clear();
-    rowGroups.clear();
-    if (liHistory.isEmpty()) {
-      return;
-    }
-    if (timesSort != TimesSort.TIMESTAMP) {
-      // No days to name, and the bar says which order this is. The first row keeps an empty heading
-      // all the same: it is the band the bar stands over, and without it the bar covers the row.
-      dayHeaders.put(0, "");
-      for (int i = 0; i < liHistory.size(); i++) {
-        rowGroups.add("");
-      }
-      return;
-    }
+  private void rebuildHistoryRows() {
+    historyRows.clear();
     Calendar calendar = Calendar.getInstance();
     long today = dayStart(calendar, System.currentTimeMillis());
-    calendar.add(Calendar.DAY_OF_YEAR, -1); // not today minus 24h: a day is not always that long
+    calendar.add(Calendar.DAY_OF_YEAR, -1);
     long yesterday = calendar.getTimeInMillis();
-    long previousDay = -1;
-    String group = "";
-    for (int i = 0; i < liHistory.size(); i++) {
-      long day = dayStart(calendar, liHistory.get(i).getTimestamp());
-      if (day != previousDay) {
+    int start = 0;
+    while (start < liHistory.size()) {
+      int end = liHistory.size();
+      String group = "";
+      if (timesSort == TimesSort.TIMESTAMP) {
+        long day = dayStart(calendar, liHistory.get(start).getTimestamp());
         group = dayLabel(day, today, yesterday);
-        dayHeaders.put(i, group);
-        previousDay = day;
+        end = start + 1;
+        while (end < liHistory.size()
+            && dayStart(calendar, liHistory.get(end).getTimestamp()) == day) {
+          end++;
+        }
       }
-      rowGroups.add(group);
+      for (int index = start; index < end; index += historyColumns) {
+        historyRows.add(new HistoryRow(index, Math.min(historyColumns, end - index),
+            group, index == start));
+      }
+      start = end;
+    }
+  }
+
+  private static final class HistoryRow {
+    final int start;
+    final int count;
+    final String group;
+    final boolean hasHeading;
+
+    HistoryRow(int start, int count, String group, boolean hasHeading) {
+      this.start = start;
+      this.count = count;
+      this.group = group;
+      this.hasHeading = hasHeading;
     }
   }
 
@@ -1427,7 +1466,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   private void setSolvesCount(int solvesCount) {
     this.solvesCount = solvesCount;
-    // Nothing rather than "0 solves": the line under the card already says that.
+    // The empty list already says when there are no solves.
     tvSolvesCount.setText(solvesCount == 0 ? "" : solvesCount + " " + getString(R.string.solves));
   }
 
@@ -1650,8 +1689,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         }
 
         boolean shop = menuEntries[position] == MENU_SHOP;
-        icon.setColorFilter(ContextCompat.getColor(MainScreenActivity.this,
-            shop ? R.color.green_soft : R.color.lightblue));
+        icon.setColorFilter(MainTabs.color(MainScreenActivity.this,
+            shop ? R.attr.timerReadyInk : R.attr.timerAccentInk));
         view.findViewById(R.id.menuGlyphTile).setBackgroundResource(
             shop ? R.drawable.menu_glyph_shop : R.drawable.hero_glyph);
         if (shop) {
@@ -1659,7 +1698,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         }
 
         TextView tvName = (TextView) view.findViewById(R.id.tvText);
-        tvName.setTextColor(ContextCompat.getColor(MainScreenActivity.this, R.color.white));
+        tvName.setTextColor(timeInk);
         tvName.setText(objects[position]);
 
         // Dimmed rather than left out, so the section does not change shape with the solve type.
@@ -1669,6 +1708,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         view.findViewById(R.id.menuGlyphTile).setAlpha(alpha);
         view.findViewById(R.id.tvMenuPremium).setAlpha(alpha);
         TextView tvSubtext = (TextView) view.findViewById(R.id.tvSubtext);
+        tvSubtext.setTextColor(MainTabs.color(MainScreenActivity.this, R.attr.timerMutedInk));
         // A dimmed row says why; otherwise the beta says it is free, to a newcomer only.
         boolean free = tag == CoachBetaLook.Drawer.BETA_FREE;
         tvSubtext.setVisibility(unavailable || free || shop ? View.VISIBLE : View.GONE);
@@ -1685,8 +1725,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       if (view == null) {
         view = inflater.inflate(R.layout.menu_section_header, parent, false);
       }
-      ((TextView) view.findViewById(R.id.tvMenuSection))
-          .setText(position < objects.length ? objects[position] : "");
+      TextView label = view.findViewById(R.id.tvMenuSection);
+      label.setTextColor(MainTabs.color(MainScreenActivity.this, R.attr.timerMutedInk));
+      label.setText(position < objects.length ? objects[position] : "");
       return view;
     }
   }
@@ -1713,74 +1754,95 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }
   }
 
-  private class HistoryListAdapter extends ArrayAdapter<SolveTime> {
-    private LayoutInflater inflater;
+  private class HistoryListAdapter extends BaseAdapter {
+    private final LayoutInflater inflater = getLayoutInflater();
 
-    public HistoryListAdapter(Context context, int textViewResourceId, List<SolveTime> objects) {
-      super(context, textViewResourceId, objects);
-      inflater = (LayoutInflater) getContext().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
+    @Override
+    public int getCount() {
+      return historyRows.size();
+    }
+
+    @Override
+    public HistoryRow getItem(int position) {
+      return historyRows.get(position);
+    }
+
+    @Override
+    public long getItemId(int position) {
+      return liHistory.get(getItem(position).start).getId();
+    }
+
+    @Override
+    public boolean areAllItemsEnabled() {
+      return false; // individual cells are the click targets
+    }
+
+    @Override
+    public boolean isEnabled(int position) {
+      return false;
     }
 
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
-      View view = convertView;
-      if (view == null) {
-        view = inflater.inflate(R.layout.history_list_item, parent, false);
-      }
+      View row = convertView == null
+          ? inflater.inflate(R.layout.history_grid_row, parent, false) : convertView;
+      HistoryRow group = getItem(position);
+      row.findViewById(R.id.dayHeader).setVisibility(group.hasHeading ? View.VISIBLE : View.GONE);
+      ((TextView) row.findViewById(R.id.tvDayLabel)).setText(group.group);
+      row.findViewById(R.id.rowDivider).setVisibility(group.hasHeading ? View.GONE : View.VISIBLE);
 
-      if (position >= 0 && position < liHistory.size()) {
-        String dayHeader = dayHeaders.get(position);
-        View header = view.findViewById(R.id.dayHeader);
-        if (dayHeader != null) {
-          ((TextView) view.findViewById(R.id.tvDayLabel)).setText(dayHeader);
-          header.setVisibility(View.VISIBLE);
-        } else {
-          header.setVisibility(View.GONE);
-        }
-        // A heading already separates its day from the one above, and nothing sits above the first
-        // row, so those two rows draw no line of their own.
-        view.findViewById(R.id.rowDivider)
-          .setVisibility(dayHeader != null || position == 0 ? View.INVISIBLE : View.VISIBLE);
-
-        SolveTime st = liHistory.get(position);
-        if (st != null) {
-          // A day already has its date in its heading, so the row need only say when in the day it
-          // was, and for a recent one how long ago. Sorted by time there are no days to group, so
-          // the row states the date too, to the minute: the seconds do not fit beside a PB chip.
-          ((TextView) view.findViewById(R.id.tvDate)).setText(
-            timesSort != TimesSort.TIMESTAMP ? FormatterService.INSTANCE.formatDateTimeToMinute(st.getTimestamp())
-              : FormatterService.INSTANCE.formatSolveMoment(st.getTimestamp(), System.currentTimeMillis()));
-
-          TextView tvTime = (TextView) view.findViewById(R.id.tvTime);
-          Long average = sortedAverage(st);
-          if (average != null) {
-            // Average sort: show the average ending at this solve, in the record colour if it was a PB.
-            tvTime.setText(FormatterService.INSTANCE.formatSolveTime(average));
-            tvTime.setTextColor(st.getAverageRecords().contains(shownSize(timesSort)) ? recordColor : whiteColor);
-          } else {
-            tvTime.setText(FormatterService.INSTANCE.formatRowSolveTime(st));
-            // A record wears the record colour, which the gradient never produces; everything else
-            // is colored green→white→red (fast→median→slow), and DNFs stay gray. Set on every bind
-            // so recycled rows never keep a stale color.
-            tvTime.setTextColor(st.isPb() ? recordColor : timeColorScale.colorFor(st));
-          }
-          view.findViewById(R.id.tvPbChip).setVisibility(st.isPb() && average == null ? View.VISIBLE : View.GONE);
-          TextView tvAvgPb = (TextView) view.findViewById(R.id.tvAvgPbChip);
-          tvAvgPb.setVisibility(st.getAverageRecords().isEmpty() ? View.GONE : View.VISIBLE);
-          tvAvgPb.setText(averageRecordsLabel(st.getAverageRecords()));
-
-          boolean commented = st.getComment() != null && !st.getComment().trim().isEmpty();
-          view.findViewById(R.id.imgComment).setVisibility(commented ? View.VISIBLE : View.GONE);
-
-          // A solve that was broken down draws its shape beside its time; one the cube read but
-          // could not break down draws a plain block, which still marks it as the cube's.
-          SolveStepBarView stepBar = (SolveStepBarView) view.findViewById(R.id.rowStepBar);
-          boolean painted = SolveStepBars.paintRow(stepBar, st, stepColors);
-          stepBar.setVisibility(painted ? View.VISIBLE : View.GONE);
+      ViewGroup cells = row.findViewById(R.id.historyGridCells);
+      if (cells.getChildCount() != historyColumns) {
+        cells.removeAllViews();
+        for (int i = 0; i < historyColumns; i++) {
+          inflater.inflate(R.layout.history_list_item, cells, true);
         }
       }
-      return view;
+      for (int i = 0; i < historyColumns; i++) {
+        View cell = cells.getChildAt(i);
+        cell.setVisibility(i < group.count ? View.VISIBLE : View.INVISIBLE);
+        if (i < group.count) {
+          bindCell(cell, liHistory.get(group.start + i));
+        }
+      }
+      return row;
+    }
+
+    private void bindCell(View cell, SolveTime solve) {
+      TextView time = cell.findViewById(R.id.tvTime);
+      Long average = sortedAverage(solve);
+      boolean singleRecord = average == null && solve.isPb();
+      boolean averageRecord = average != null && solve.getAverageRecords().contains(shownSize(timesSort));
+      time.setText(average == null ? FormatterService.INSTANCE.formatRowSolveTime(solve)
+          : FormatterService.INSTANCE.formatSolveTime(average));
+      time.setTextColor(average == null ? (singleRecord ? recordColor : timeColorScale.colorFor(solve))
+          : (averageRecord ? recordColor : timeInk));
+
+      boolean commented = solve.getComment() != null && !solve.getComment().trim().isEmpty();
+      cell.findViewById(R.id.imgComment).setVisibility(commented ? View.VISIBLE : View.GONE);
+      SolveStepBarView bar = cell.findViewById(R.id.rowStepBar);
+      bar.setVisibility((solve.hasSteps() || solve.hasSmartcubeBreakdown())
+          && SolveStepBars.paintRow(bar, solve, stepColors) ? View.VISIBLE : View.GONE);
+
+      String records = averageRecordsLabel(solve.getAverageRecords());
+      String description = time.getText() + ", "
+          + FormatterService.INSTANCE.formatDateTimeToMinute(solve.getTimestamp());
+      if (singleRecord) {
+        description += ", " + getString(R.string.record_label_lifetime);
+      }
+      if (!records.isEmpty()) {
+        description += ", " + records;
+      }
+      if (commented) {
+        description += ", " + getString(R.string.comment);
+      }
+      cell.setContentDescription(description);
+      cell.setOnClickListener(view -> {
+        if (timerSelectionReady && !refreshingHistory) {
+          DialogUtils.showFragment(MainScreenActivity.this, HistoryDetailDialog.newInstance(
+              solve, curCubeType, MainScreenActivity.this, MainScreenActivity.this));
+        }
+      });
     }
   }
-
 }

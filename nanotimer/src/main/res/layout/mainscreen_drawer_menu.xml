@@ -4,7 +4,7 @@
    android:fitsSystemWindows="true"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:background="@drawable/drawer_panel"
+   android:background="?attr/timerPaper"
    android:animateLayoutChanges="true">
 
   <!-- The drawer covers the bar that carries the mark and the wordmark, so while it is open it
@@ -22,14 +22,14 @@
     <FrameLayout
        android:layout_width="32dp"
        android:layout_height="32dp"
-       android:background="@drawable/hero_glyph">
+       android:background="?attr/historyInset">
 
       <ImageView
          android:layout_width="19dp"
          android:layout_height="19dp"
          android:layout_gravity="center"
          android:src="@drawable/ic_puzzle_3x3"
-         android:tint="@color/lightblue"
+         android:tint="?attr/timerAccentInk"
          android:contentDescription="@null"/>
     </FrameLayout>
 
@@ -50,7 +50,7 @@
        android:gravity="end"
        android:textSize="11sp"
        android:letterSpacing="0.06"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:singleLine="true"/>
 
   </LinearLayout>
@@ -58,7 +58,7 @@
   <View
      android:layout_width="match_parent"
      android:layout_height="1dp"
-     android:background="@color/hero_divider"/>
+     android:background="?attr/timerDivider"/>
 
   <ListView
      android:id="@+id/lvMenuItems"

@@ -7,55 +7,9 @@
    android:id="@+id/identityStrip"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:paddingRight="8px">
+   android:paddingEnd="6dp">
 
-  <!-- Stacked, and hugging the left: side by side the two names compete for a width the menu
-       buttons have already taken most of, and this way the bar needs the wider, not the sum.
-
-       Both names drop their font padding. Two lines of it need more than a 48dp bar on any phone
-       wider than ~390dp, and the overflow is taken off the lower name's descenders. -->
-  <LinearLayout
-     android:id="@+id/identityRow"
-     android:layout_width="wrap_content"
-     android:layout_height="wrap_content"
-     android:layout_gravity="center_vertical"
-     android:orientation="horizontal"
-     android:gravity="center_vertical">
-
-    <ImageView
-       android:id="@+id/imgIdentityPuzzle"
-       android:layout_width="30px"
-       android:layout_height="30px"
-       android:contentDescription="@null"/>
-
-    <LinearLayout
-       android:layout_width="wrap_content"
-       android:layout_height="wrap_content"
-       android:layout_marginLeft="12px"
-       android:layout_marginStart="12px"
-       android:orientation="vertical">
-
-      <TextView
-         android:id="@+id/tvIdentityPuzzle"
-         android:layout_width="wrap_content"
-         android:layout_height="wrap_content"
-         android:textSize="26px"
-         android:textStyle="bold"
-         android:includeFontPadding="false"
-         android:textColor="@color/white"
-         android:singleLine="true"
-         android:ellipsize="end"/>
-
-      <TextView
-         android:id="@+id/tvIdentitySolveType"
-         android:layout_width="wrap_content"
-         android:layout_height="wrap_content"
-         android:textSize="19px"
-         android:includeFontPadding="false"
-         android:singleLine="true"
-         android:ellipsize="end"/>
-    </LinearLayout>
-  </LinearLayout>
+  <include android:id="@+id/identityRow" layout="@layout/history_selection"/>
 
   <com.cube.nanotimer.util.view.FontFitTextView
      android:id="@+id/tvBanner"
@@ -64,10 +18,10 @@
      android:layout_gravity="center_vertical"
      android:gravity="center"
      android:maxLines="1"
-     android:textSize="29px"
+     android:textSize="24sp"
      android:textStyle="bold"
      android:fontFeatureSettings="tnum"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:visibility="invisible"/>
 
 </FrameLayout>

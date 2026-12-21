@@ -26,8 +26,8 @@ import com.cube.nanotimer.Options;
  */
 public class DigitalTextView extends AppCompatTextView {
 
-  /** How large the fraction is drawn against the seconds, and how much of the colour it keeps. */
-  private static final float FRACTION_SIZE = 0.62f;
+  /** How large the fraction is drawn against the seconds, and how much ink it keeps while running. */
+  private static final float FRACTION_SIZE = 0.67f;
   private static final float FRACTION_ALPHA = 0.55f;
 
   /** How far the digits may be shrunk to fit. Below this they are a nuisance to read, and a time
@@ -74,7 +74,7 @@ public class DigitalTextView extends AppCompatTextView {
   }
 
   /**
-   * Draws the hundredths smaller and dimmer than the seconds, or stops.
+   * Dims the fraction while the timer is running, and restores full contrast when it stops.
    *
    * <p>For the screen while a solve runs, where the last two digits are a blur nobody reads and at
    * full weight they are the loudest thing on it. The seconds keep their size and their colour, so
@@ -90,7 +90,7 @@ public class DigitalTextView extends AppCompatTextView {
   @Override
   public void setText(CharSequence text, BufferType type) {
     plain = (text == null) ? "" : text;
-    super.setText(styled(plain), quietFraction ? BufferType.SPANNABLE : type);
+    super.setText(styled(plain), type);
   }
 
   // Both overloads: the fraction is drawn as a share of whatever colour the digits are wearing, so
@@ -118,7 +118,7 @@ public class DigitalTextView extends AppCompatTextView {
 
   /** The fraction is whatever follows the last separator; a DNF has none and is left alone. */
   private CharSequence styled(CharSequence text) {
-    if (!quietFraction || text == null) {
+    if (text == null) {
       return text;
     }
     int dot = -1;
@@ -128,17 +128,23 @@ public class DigitalTextView extends AppCompatTextView {
         break;
       }
     }
-    if (dot < 0 || dot == text.length() - 1) {
+    if (dot < 0) {
       return text;
+    }
+    int fractionEnd = dot + 1;
+    while (fractionEnd < text.length() && Character.isDigit(text.charAt(fractionEnd))) {
+      fractionEnd++;
     }
     int color = getCurrentTextColor();
     SpannableString out = new SpannableString(text);
-    out.setSpan(new RelativeSizeSpan(FRACTION_SIZE), dot + 1, text.length(),
+    out.setSpan(new RelativeSizeSpan(FRACTION_SIZE), dot + 1, fractionEnd,
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    out.setSpan(new ForegroundColorSpan(Color.argb(
-            Math.round(Color.alpha(color) * FRACTION_ALPHA),
-            Color.red(color), Color.green(color), Color.blue(color))),
-        dot + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    if (quietFraction) {
+      out.setSpan(new ForegroundColorSpan(Color.argb(
+              Math.round(Color.alpha(color) * FRACTION_ALPHA),
+              Color.red(color), Color.green(color), Color.blue(color))),
+          dot + 1, fractionEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
     return out;
   }
 

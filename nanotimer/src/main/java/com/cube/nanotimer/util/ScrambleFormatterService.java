@@ -73,12 +73,16 @@ public enum ScrambleFormatterService {
    */
   public Spannable formatScrambleWithProgress(String[] scramble, CubeType cubeType, int orientation,
                                               int doneCount) {
+    return formatScrambleWithProgress(scramble, cubeType, orientation, doneCount,
+        getColor(R.color.gray600), getColor(R.color.cube_yellow), null);
+  }
+
+  public Spannable formatScrambleWithProgress(String[] scramble, CubeType cubeType, int orientation,
+      int doneCount, int doneColor, int currentColor, Integer pendingInk) {
     String s = formatScramble(scramble, cubeType, orientation);
-    Spannable base = colorFormattedScramble(s, cubeType); // source of the pending column colors
+    Spannable base = pendingInk == null ? colorFormattedScramble(s, cubeType) : null;
     Spannable span = new SpannableString(s);
-    int doneColor = getColor(R.color.gray600);
-    int currentColor = getColor(R.color.cube_yellow);
-    int pendingColor = getColor(R.color.white);
+    int pendingColor = pendingInk == null ? getColor(R.color.white) : pendingInk;
 
     List<int[]> tokens = moveTokenRanges(s);
     for (int tokenIndex = 0; tokenIndex < tokens.size(); tokenIndex++) {
@@ -91,9 +95,11 @@ public enum ScrambleFormatterService {
       } else if (tokenIndex == doneCount) {
         color = currentColor;
         bold = true;
-      } else {
+      } else if (base != null) {
         ForegroundColorSpan[] columnColor = base.getSpans(start, start + 1, ForegroundColorSpan.class);
         color = columnColor.length > 0 ? columnColor[0].getForegroundColor() : pendingColor;
+      } else {
+        color = pendingColor;
       }
       span.setSpan(new ForegroundColorSpan(color), start, end, Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
       if (bold) {
@@ -130,14 +136,18 @@ public enum ScrambleFormatterService {
 
   /** Build the "undo your wrong moves" prompt shown when the follow goes off the scramble. */
   public Spannable formatReverseMoves(String header, String reverseMoves) {
+    return formatReverseMoves(header, reverseMoves, getColor(R.color.gray400), getColor(R.color.red));
+  }
+
+  public Spannable formatReverseMoves(String header, String reverseMoves, int headerInk, int movesInk) {
     reverseMoves = capReverseMoves(reverseMoves);
     String text = header + "\n" + reverseMoves;
     Spannable span = new SpannableString(text);
     int movesStart = header.length() + 1;
-    span.setSpan(new ForegroundColorSpan(getColor(R.color.gray400)), 0, header.length(),
+    span.setSpan(new ForegroundColorSpan(headerInk), 0, header.length(),
         Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
     span.setSpan(new RelativeSizeSpan(0.85f), 0, header.length(), Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
-    span.setSpan(new ForegroundColorSpan(getColor(R.color.red)), movesStart, text.length(),
+    span.setSpan(new ForegroundColorSpan(movesInk), movesStart, text.length(),
         Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
     span.setSpan(new StyleSpan(Typeface.BOLD), movesStart, text.length(),
         Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
@@ -239,7 +249,7 @@ public enum ScrambleFormatterService {
    * @param orientation optional parameter to indicate the screen orientation to adjust the scramble
    * @return the formatted scramble
    */
-  private String formatScramble(String[] scramble, CubeType cubeType, Integer orientation) {
+  public String formatScramble(String[] scramble, CubeType cubeType, Integer orientation) {
     int maxMoveLength = 1;
     for (String m : scramble) {
       if (m.length() > maxMoveLength) {

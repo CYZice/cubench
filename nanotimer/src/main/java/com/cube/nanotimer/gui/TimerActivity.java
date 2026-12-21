@@ -2,10 +2,11 @@ package com.cube.nanotimer.gui;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +17,9 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.MenuItemCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.Menu;
@@ -26,21 +30,17 @@ import android.view.View.OnTouchListener;
 import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
 import android.view.ViewStub;
-import android.view.animation.Animation;
 import android.view.animation.OvershootInterpolator;
-import android.view.animation.Transformation;
 import android.animation.ValueAnimator;
 import android.widget.ImageView;
-import android.widget.TableLayout;
-import android.widget.TableRow;
 import android.widget.TextView;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.Options.BigCubesNotation;
 import com.cube.nanotimer.Options.InspectionMode;
-import com.cube.nanotimer.Options.SessionTimesDisplay;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.SoundManager;
+import com.cube.nanotimer.cube.SmartCubeGate;
 import com.cube.nanotimer.cube.CaseBotches;
 import com.cube.nanotimer.cube.LiveCubeView;
 import com.cube.nanotimer.cube.ScrambleFollower;
@@ -77,7 +77,6 @@ import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
 import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.RankVerdict;
-import com.cube.nanotimer.util.ScaleUtils;
 import com.cube.nanotimer.util.ScrambleFormatterService;
 import com.cube.nanotimer.util.ScrambleViewNotation;
 import com.cube.nanotimer.util.YesNoListener;
@@ -85,7 +84,6 @@ import com.cube.nanotimer.util.coach.CoachPlanWorker;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.ScreenUtils;
-import com.cube.nanotimer.util.helper.TimeColorScale;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.DigitalTextView;
 import com.cube.nanotimer.util.view.EnterAnimation;
@@ -94,13 +92,15 @@ import com.cube.nanotimer.util.view.FocusTransition;
 import com.cube.nanotimer.util.view.InspectionRingView;
 import com.cube.nanotimer.util.view.ParticleView;
 import com.cube.nanotimer.util.view.PuzzleIcons;
-import com.cube.nanotimer.util.view.ScalingLinearLayout;
 import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.ScrambleStatePreview;
-import com.cube.nanotimer.util.view.SessionBarsView;
 import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.util.view.SolveTypeIcons;
-import com.cube.nanotimer.util.view.TimePlinth;
+import com.cube.nanotimer.smartcube.step.StepDetector;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
+import com.cube.nanotimer.smartcube.step.RouxStepDetector;
+import com.cube.nanotimer.smartcube.step.LblStepDetector;
+import com.cube.nanotimer.smartcube.step.BlindStepDetector;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.ScrambleType;
@@ -115,6 +115,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -125,7 +126,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private TextView tvTimer;
   private TextView tvScramble;
   private View scrambleLoading; // the spinner that stands in for a scramble not generated yet
-  private TextView tvSolvesCount;
   private TextView tvBanner;
   private View identityRow;
   private View identityStrip;
@@ -134,17 +134,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private View scrambleBox;
   private View sessionLayout;
   private FocusDot focusDot;
-  private TimePlinth timePlinth;
   private View focusPool; // the light the number stands in while the room is dark
-  private TableLayout sessionTimesLayout;
-  private SessionBarsView sessionBars;
   private TextView tvVerdictChip;
-
-  /** The statistics cell each record belongs to, by {@link RecordInfo#priority}. */
-  private static final int[] RECORD_TILE_BY_PRIORITY = {
-    R.id.footerPbCell, R.id.statTileOne, R.id.statTileOne,
-    R.id.statTileTwo, R.id.statTileThree, R.id.statTileFour,
-  };
 
   private CubeType cubeType;
   private SolveType solveType;
@@ -166,6 +157,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private CharSequence shownStats;
   private boolean discardWhenSaved; // discard confirmed while the solve was still being saved
   private boolean recordPending; // the stopped solve is still waiting on the cube before it is saved
+  private int pendingWrites;
   private String autoPenaltyReason; // why the cube marked the last solve, null when it did not
   private ValueAnimator solveFlourish; // the finish flash, kept so a late verdict can call it off
   private boolean skipRecordPanel; // suppress the record panel on the next refresh (a discard-bound stop, or a delete)
@@ -179,14 +171,10 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private int currentOrientation;
   private List<Long> stepsTimes = new ArrayList<Long>();
   private long stepStartTs;
-  private List<Animation> animations = new ArrayList<Animation>();
   private boolean hasNewSession;
   private SolveAverageCallback solveAverageCallback = new SolveAverageCallback();
 
-  private int solvesCount; // session solves count (or history solves count if no session exists)
   private int historySolvesCount;
-  private ColorStateList defaultTextColor;
-  private ColorStateList secondaryTextColor;
   private ColorStateList defaultTimerTextColor;
   private static final int MIN_TIMES_FOR_RECORD_NOTIFICATION = 12;
   private static final double FAST_SOLVE_RATIO = 0.5; // a time under this share of the PB is asked about
@@ -205,7 +193,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private boolean showMenu = true;
   private SmartCubeChip smartCubeChip;
   private LiveCubeView liveCube;
-  private ScrambleStatePreview statePreview; // the scramble's own state, in the gap under it
+  private ScrambleStatePreview statePreview; // the target state below the timer in portrait
   // The gap changes hands as a cube comes and goes. Added in onResume, which replays the current
   // connection at once, so the gap is settled before anything is drawn in it.
   private final CubeConnectionListener statePreviewOwner = c -> refreshStatePreviewOwner();
@@ -213,7 +201,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private SmartCubeSolveController solveController;
   private SolveStepBar solveStepBar;
   private View stepBreakdown; // the bar and its stats as one block, so a solve can move both
-  private StepSplitsView stepSplits; // the averages block of a solve type timed in steps
+  private StepSplitsView stepSplits;
+  private CubeMethod splitColumnsMethod;
   private TextView tvSolveStats; // "N moves · X.X TPS" shown under the bar after a smart-cube solve
   private ParticleView particleView; // full-screen confetti overlay, fired on a personal best
   private InspectionRingView inspectionRing; // full-screen overlay, drawn only while inspecting
@@ -234,8 +223,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private boolean soundsEnabled;
   private boolean keepScreenOnWhenTimerOff;
 
-  private int groundColor = R.color.graybg; // the ground at rest; a running solve drops it a shade
-  private int pushedGroundColor = R.color.pushedbg; // the same ground with a finger on it
+  private boolean lightTimer;
+  private int groundColor;
+  private int pushedGroundColor;
   private int groundAbove = 0; // what the bar and the status bar were last given, 0 when unpainted
   private boolean surfacePressed; // and whether there is one on it
 
@@ -254,7 +244,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    lightTimer = MainTabs.isLight(this);
+    setTheme(lightTimer ? R.style.NanoTimerTimerLightTheme : R.style.NanoTimerTimerTheme);
     super.onCreate(savedInstanceState);
+    WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+    bars.setAppearanceLightStatusBars(lightTimer);
+    bars.setAppearanceLightNavigationBars(lightTimer);
     setContentView(R.layout.timer_screen);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     currentOrientation = getResources().getConfiguration().orientation;
@@ -269,56 +264,26 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     cubeSession = new CubeSession();
     App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
 
-    smartCubeChip = new SmartCubeChip(this, this::openSmartCubeConnect);
+    smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
+        timerColor(R.attr.timerAccentInk), timerColor(R.attr.timerInk));
     // On the timer the chip is only worth a place in the bar when there is a cube behind it. The
     // history screen keeps it greyed instead, as the way in to pairing one.
     smartCubeChip.setHideWhenDisconnected(true);
     solveController = new SmartCubeSolveController(new SolveControllerListener());
-    liveCube = new LiveCubeView(layoutTouchListener);
+    liveCube = new LiveCubeView(layoutTouchListener, false);
     statePreview = new ScrambleStatePreview(this, layoutTouchListener);
     initActionBar();
 
-    inspectionTime = Options.INSTANCE.getInspectionTime();
-    inspectionMode = Options.INSTANCE.getInspectionMode();
-    soundsEnabled = Options.INSTANCE.isInspectionSoundsEnabled();
-    keepScreenOnWhenTimerOff = Options.INSTANCE.isKeepTimerScreenOnWhenTimerOff();
+    readTimerOptions();
 
     addOverlays();
     initViews();
 
-    // Sampled from a statistics value, which is the colour a plain (non-record) one is drawn in.
-    defaultTextColor = ((TextView) findViewById(R.id.tvAvgOfFive)).getTextColors();
-    secondaryTextColor = ((TextView) findViewById(R.id.tvBestOfFive)).getTextColors();
     defaultTimerTextColor = tvTimer.getTextColors();
     resetTimer();
     setDefaultBannerText();
 
-    if (!solveType.hasSteps()) {
-      App.INSTANCE.getService().getSessionTimes(solveType, new DataCallback<SessionTimes>() {
-        @Override
-        public void onData(SessionTimes data) {
-          cubeSession = new CubeSession(data.getTimes(), data.getDnfTimes());
-          refreshSessionFields();
-        }
-      });
-      App.INSTANCE.getService().getSessionStart(solveType, new DataCallback<Long>() {
-        @Override
-        public void onData(Long data) {
-          hasNewSession = (data != null && data > 0);
-        }
-      });
-      App.INSTANCE.getService().getSolvesCount(solveType, new DataCallback<Integer>() {
-        @Override
-        public void onData(final Integer data) {
-          runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-              setSolvesCount(data);
-            }
-          });
-        }
-      });
-    }
+    refreshSession();
 
     generateScramble();
 
@@ -336,9 +301,88 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
             timer.cancel();
             timer.purge();
           }
-          setEnabled(false);
-          TimerActivity.this.getOnBackPressedDispatcher().onBackPressed();
+          moveTaskToBack(true);
         }
+      }
+    });
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    if (cubeType != intent.getSerializableExtra("cubeType")
+        || !solveType.equals(intent.getSerializableExtra("solveType"))
+        || lightTimer != MainTabs.isLight(this)) {
+      recreate();
+      return;
+    }
+    historySolvesCount = intent.getIntExtra("solvesCount", 0);
+    App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
+    refreshSession();
+    refreshLastSolveFromHistory();
+  }
+
+  private void readTimerOptions() {
+    inspectionTime = Options.INSTANCE.getInspectionTime();
+    inspectionMode = Options.INSTANCE.getInspectionMode();
+    soundsEnabled = Options.INSTANCE.isInspectionSoundsEnabled();
+    keepScreenOnWhenTimerOff = Options.INSTANCE.isKeepTimerScreenOnWhenTimerOff();
+  }
+
+  private void refreshSession() {
+    if (solveType.hasSteps()) {
+      return;
+    }
+    App.INSTANCE.getService().getSessionTimes(solveType, new DataCallback<SessionTimes>() {
+      @Override
+      public void onData(SessionTimes data) {
+        runOnUiThread(() -> cubeSession = new CubeSession(data.getTimes(), data.getDnfTimes()));
+      }
+    });
+    App.INSTANCE.getService().getSessionStart(solveType, new DataCallback<Long>() {
+      @Override
+      public void onData(Long data) {
+        runOnUiThread(() -> {
+          hasNewSession = data != null && data > 0;
+          supportInvalidateOptionsMenu();
+        });
+      }
+    });
+  }
+
+  private void refreshLastSolveFromHistory() {
+    final SolveTime shown = lastSolveTime;
+    if (shown == null) {
+      return;
+    }
+    App.INSTANCE.getService().getSolveTime(shown.getId(), new DataCallback<SolveTime>() {
+      @Override
+      public void onData(SolveTime saved) {
+        runOnUiThread(() -> {
+          if (lastSolveTime != shown || timerState != TimerState.STOPPED || recordPending) {
+            return;
+          }
+          if (saved == null) {
+            setLastSolveTime(null);
+            resetTimer();
+            hideStepBreakdown();
+            clearVerdict();
+          } else if (saved.getTime() != shown.getTime() || saved.isPlusTwo() != shown.isPlusTwo()
+              || saved.isDNF() != shown.isDNF()) {
+            // The lookup returns the editable fields, not the recorded moves or splits.
+            shown.setTime(saved.getTime());
+            shown.setPlusTwo(saved.isPlusTwo(), false);
+            shown.setTimeBeforeDnf(saved.getTimeBeforeDnf());
+            tvTimer.setText(FormatterService.INSTANCE.formatMarkedSolveTime(shown));
+            setTimerTextColor(shown.getTime());
+            clearVerdict();
+          }
+          if (saved != null) {
+            shown.setComment(saved.getComment());
+            supportInvalidateOptionsMenu();
+          }
+        });
       }
     });
   }
@@ -346,15 +390,17 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   @Override
   protected void onResume() {
     super.onResume();
+    readTimerOptions();
+    if (timerState == TimerState.STOPPED) {
+      setKeepScreenOn(keepScreenOnWhenTimerOff);
+    }
     smartCubeChip.start();
     solveController.start();
     liveCube.start();
     statePreview.start();
     SmartCubeManager.INSTANCE.addConnectionListener(statePreviewOwner);
     askCubeQuestions();
-    applySessionStripChoice(); // both this and the coloring below may have changed in the settings
     renderStatePreview(); // and so may what the picture under the scramble is drawn as
-    refreshSessionFields();
   }
 
   @Override
@@ -448,7 +494,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         }
         break;
       default:
-        followedScramble.showText(ScrambleFormatterService.INSTANCE.formatToColoredScramble(
+        followedScramble.showText(ScrambleFormatterService.INSTANCE.formatScramble(
             currentScramble, cubeType, currentOrientation));
         break;
     }
@@ -462,18 +508,18 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private void initActionBar() {
     groundAbove = 0; // a fresh bar and root wear the theme's colour until they are told otherwise
     ActionBar actionBar = getSupportActionBar();
-    actionBar.setDisplayHomeAsUpEnabled(true);
+    actionBar.setDisplayHomeAsUpEnabled(!showMenu);
     actionBar.setTitle("");
     actionBar.setDisplayShowCustomEnabled(true);
     View strip = getLayoutInflater().inflate(R.layout.timer_identity_strip, null);
     actionBar.setCustomView(strip,
         new ActionBar.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-    // The strip is authored in px like the rest of the timer, but the bar sits outside the
-    // ScalingLinearLayout that would have scaled it.
-    ScalingLinearLayout.scaleLateSubtree(strip, ScaleUtils.getScale(this));
 
     Toolbar decorToolbar = findToolbar(getWindow().getDecorView());
     if (decorToolbar != null) {
+      if (lightTimer) {
+        decorToolbar.setPopupTheme(R.style.NanoTimerTimerLightPopup);
+      }
       decorToolbar.setOnTouchListener(layoutTouchListener);
       // The platform holds a title 16dp clear of the navigation button. The strip is a good deal
       // wider than a title, and on a long puzzle name that gap is what ellipsizes it.
@@ -512,7 +558,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     addContentView(focusPool, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     particleView = new ParticleView(this); // the personal-best confetti
     addContentView(particleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-    inspectionRing = new InspectionRingView(this);
+    inspectionRing = new InspectionRingView(this, timerColor(R.attr.timerAccentInk),
+        timerColor(R.attr.timerWarningInk), timerColor(R.attr.timerDangerInk),
+        timerColor(R.attr.timerDivider));
     addContentView(inspectionRing, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     focusTransition = new FocusTransition(inspectionRing); // a rotation brings a new ring with it
   }
@@ -521,7 +569,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     tvTimer = (TextView) findViewById(R.id.tvTimer);
     tvScramble = (TextView) findViewById(R.id.tvScramble);
     scrambleLoading = findViewById(R.id.scrambleLoading);
-    tvSolvesCount = (TextView) findViewById(R.id.tvSolvesCount);
     tvBanner = (TextView) findViewById(R.id.tvBanner);
     identityRow = findViewById(R.id.identityRow);
     identityStrip = findViewById(R.id.identityStrip);
@@ -532,17 +579,19 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       focusDot.hide();
     }
     focusDot = new FocusDot(findViewById(R.id.focusDot));
-    focusDot.setColor(getResources().getColor(identityColor()));
-    timePlinth = new TimePlinth(findViewById(R.id.timePlinth), tvTimer);
-    timePlinth.setCubeType(cubeType);
-    sessionTimesLayout = (TableLayout) findViewById(R.id.sessionTimesLayout);
-    sessionBars = (SessionBarsView) findViewById(R.id.sessionBars);
+    int accent = lightTimer ? timerColor(R.attr.timerAccentInk) : getResources().getColor(identityColor());
+    focusDot.setColor(accent);
     tvVerdictChip = (TextView) findViewById(R.id.tvVerdictChip);
     solveStepBar = (SolveStepBar) findViewById(R.id.solveStepBar);
+    int[] stepColors = SolveStepBars.stepColors(this,
+        lightTimer ? R.array.timer_light_step_colors : R.array.solve_step_colors);
+    solveStepBar.setPalette(stepColors, timerColor(R.attr.timerInk));
     stepBreakdown = findViewById(R.id.stepBreakdown);
     stepSplits = (StepSplitsView) findViewById(R.id.stepSplits);
-    tvSolveStats = (TextView) findViewById(R.id.tvSolveStats); // absent in landscape, so always null-check
-    followedScramble = new FollowedScramble(tvScramble, this::renderScramble);
+    tvSolveStats = (TextView) findViewById(R.id.tvSolveStats);
+    followedScramble = new FollowedScramble(tvScramble, this::renderScramble,
+        new FollowedScramble.Palette(timerColor(R.attr.timerInk), timerColor(R.attr.timerMutedInk),
+            timerColor(R.attr.timerNextMoveInk), timerColor(R.attr.timerDangerInk)));
 
     if (currentOrientation == Configuration.ORIENTATION_PORTRAIT && cubeType == CubeType.SEVEN_BY_SEVEN
         && tvTimer instanceof DigitalTextView) {
@@ -554,12 +603,19 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       tvScramble.setTextSize(TypedValue.COMPLEX_UNIT_PX, scrambleTextSize);
     }
 
-
-    setUpStatisticsBlocks();
+    splitColumnsMethod = null;
+    if (solveType.hasSteps()) {
+      solveStepBar.prepareLegend(solveType.getSteps().length);
+    }
+    renderCompactAverages();
     fillIdentityStrip();
+    findViewById(R.id.cubeTypeRow).setOnClickListener(view -> openCubePicker());
+    findViewById(R.id.solveTypeRow).setOnClickListener(view -> openSolveTypePicker());
 
     layout = (ViewGroup) findViewById(R.id.mainLayout);
     layout.setOnTouchListener(layoutTouchListener);
+    MainTabs.bind(this, R.id.tabTimer, null, () -> openHistory(false), () -> openHistory(true));
+    updateHistoryTab();
 
     // The cube takes the same listener the action bar does, so it is not a dead zone either.
     liveCube.bind((ViewStub) findViewById(R.id.stubLiveCube));
@@ -597,12 +653,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     // The ring carries the count while inspecting, and the dot stands in for a solve timed blind.
     timerFocused = on;
-    refreshTimePlinth();
+    findViewById(R.id.mainTabBar).setVisibility(on ? View.INVISIBLE : View.VISIBLE);
     refreshStatePreviewSuppression(); // a panel like the rest, and it stands down with them
     refreshStatePreviewOwner(); // and so does the cube, which draws in the same gap
     tvTimer.setVisibility(on && (standIn || inspecting) ? View.INVISIBLE : View.VISIBLE);
-    groundColor = on ? R.color.timer_focus_bg : R.color.graybg;
-    pushedGroundColor = on ? R.color.timer_focus_pushedbg : R.color.pushedbg;
+    groundColor = timerColor(on ? R.attr.timerFocusPaper : R.attr.timerPaper);
+    pushedGroundColor = timerColor(on ? R.attr.timerFocusPress : R.attr.timerPress);
     applyGround();
     if (on && standIn) {
       focusDot.show();
@@ -622,6 +678,110 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       focusTransition.digitsRest(tvTimer);
     }
     centreOnSurface(on);
+  }
+
+  private void openHistory(boolean statistics) {
+    if (canSwitchTimerPage()) {
+      MainTabs.show(this, new Intent(this, MainScreenActivity.class)
+          .putExtra(MainTabs.EXTRA_STATISTICS, statistics));
+    }
+  }
+
+  private boolean canSwitchTimerPage() {
+    return timerState == TimerState.STOPPED && !surfacePressed && !recordPending && pendingWrites == 0;
+  }
+
+  private void openCubePicker() {
+    if (!canSwitchTimerPage()) {
+      return;
+    }
+    App.INSTANCE.getService().getCubeTypes(false, new DataCallback<List<CubeType>>() {
+      @Override
+      public void onData(List<CubeType> puzzles) {
+        App.INSTANCE.getService().getSolvesCountPerCubeType(new DataCallback<Map<Integer, Integer>>() {
+          @Override
+          public void onData(Map<Integer, Integer> counts) {
+            runOnUiThread(() -> {
+              if (canShowTypePicker() && getSupportFragmentManager().findFragmentByTag("dialog") == null) {
+                DialogUtils.showFragment(TimerActivity.this, SolveTypePickers.cubes(TimerActivity.this,
+                    0, puzzles, counts, cubeType, (id, position) -> {
+                      if (position >= 0 && puzzles.get(position) != cubeType) {
+                        changePuzzle(puzzles.get(position));
+                      }
+                    }));
+              }
+            });
+          }
+        });
+      }
+    });
+  }
+
+  private void openSolveTypePicker() {
+    if (!canSwitchTimerPage()) {
+      return;
+    }
+    App.INSTANCE.getService().getSolveTypes(cubeType, new DataCallback<List<SolveType>>() {
+      @Override
+      public void onData(List<SolveType> types) {
+        App.INSTANCE.getService().getSolvesCountPerSolveType(cubeType, new DataCallback<Map<Integer, Integer>>() {
+          @Override
+          public void onData(Map<Integer, Integer> counts) {
+            runOnUiThread(() -> {
+              if (canShowTypePicker() && getSupportFragmentManager().findFragmentByTag("dialog") == null) {
+                DialogUtils.showFragment(TimerActivity.this, SolveTypePickers.types(TimerActivity.this,
+                    0, types, counts, cubeType, solveType, false, (id, position) -> {
+                      if (position >= 0 && types.get(position).getId() != solveType.getId()) {
+                        SolveType selection = types.get(position);
+                        changeTimerSelection(cubeType, selection, counts);
+                      }
+                    }));
+              }
+            });
+          }
+        });
+      }
+    });
+  }
+
+  private boolean canShowTypePicker() {
+    return canSwitchTimerPage() && getLifecycle().getCurrentState().isAtLeast(
+        androidx.lifecycle.Lifecycle.State.RESUMED) && !getSupportFragmentManager().isStateSaved();
+  }
+
+  private void changePuzzle(CubeType puzzle) {
+    App.INSTANCE.getService().getSolveTypes(puzzle, new DataCallback<List<SolveType>>() {
+      @Override
+      public void onData(List<SolveType> types) {
+        if (!types.isEmpty()) {
+          App.INSTANCE.getService().getSolvesCountPerSolveType(puzzle, new DataCallback<Map<Integer, Integer>>() {
+            @Override
+            public void onData(Map<Integer, Integer> counts) {
+              runOnUiThread(() -> changeTimerSelection(puzzle, types.get(0), counts));
+            }
+          });
+        }
+      }
+    });
+  }
+
+  private void changeTimerSelection(CubeType puzzle, SolveType selection, Map<Integer, Integer> counts) {
+    if (!canShowTypePicker()) {
+      return;
+    }
+    Utils.setCurrentCubeType(this, puzzle);
+    Utils.setCurrentSolveType(this, selection);
+    Intent intent = new Intent(getIntent());
+    intent.putExtra("cubeType", puzzle);
+    intent.putExtra("solveType", selection);
+    Integer count = counts.get(selection.getId());
+    intent.putExtra("solvesCount", count == null ? 0 : count);
+    setIntent(intent);
+    recreate();
+  }
+
+  private void updateHistoryTab() {
+    findViewById(R.id.tabHistory).setEnabled(!recordPending && pendingWrites == 0);
   }
 
   /**
@@ -738,8 +898,14 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   // since in the hold and release mode the whole inspection is one press.
   private void applyGround() {
     int color = surfacePressed ? pushedGroundColor : groundColor;
-    layout.setBackgroundResource(color);
+    layout.setBackgroundColor(color);
     applyGroundAbove(color);
+  }
+
+  private int timerColor(int attribute) {
+    TypedValue color = new TypedValue();
+    getTheme().resolveAttribute(attribute, color, true);
+    return color.data;
   }
 
   /**
@@ -751,23 +917,23 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * is the root, which sits outside the inset padding; below that the bars are the system's own and
    * only the window colours will move them.
    */
-  private void applyGroundAbove(int colorRes) {
-    if (colorRes == groundAbove) {
+  private void applyGroundAbove(int color) {
+    if (color == groundAbove) {
       return; // a press sets the ground on every down and up; the window only wants the changes
     }
-    groundAbove = colorRes;
-    int color = ContextCompat.getColor(this, colorRes);
+    groundAbove = color;
     ActionBar actionBar = getSupportActionBar();
     if (actionBar != null) {
       actionBar.setBackgroundDrawable(new ColorDrawable(color));
     }
-    View root = findViewById(R.id.scalingRootLayout);
+    View root = findViewById(R.id.timerScreenRoot);
     if (root != null) {
-      root.setBackgroundResource(colorRes);
+      root.setBackgroundColor(color);
     }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-      getWindow().setStatusBarColor(color);
-      getWindow().setNavigationBarColor(color);
+      int dark = ContextCompat.getColor(this, R.color.graybg);
+      getWindow().setStatusBarColor(lightTimer && Build.VERSION.SDK_INT < 23 ? dark : color);
+      getWindow().setNavigationBarColor(lightTimer && Build.VERSION.SDK_INT < 26 ? dark : color);
     }
   }
 
@@ -783,50 +949,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private int identityColor() {
     int color = SolveTypeIcons.colorForSolveType(solveType);
     return color == R.color.solvetype_plain ? PuzzleIcons.colorForCubeType(cubeType) : color;
-  }
-
-  /**
-   * Picks which statistics blocks this solve type uses, and what each cell is called. Every
-   * variant draws the same surfaces: a cell always holds a window, its value, and one secondary
-   * value whose meaning the solve type sets (the best normally, the success rate when blind).
-   */
-  private void setUpStatisticsBlocks() {
-    boolean steps = solveType.hasSteps();
-    boolean blind = solveType.isBlind();
-
-    findViewById(R.id.sessionHeader).setVisibility(steps ? View.GONE : View.VISIBLE);
-    applySessionStripChoice();
-    findViewById(R.id.statTilesLayout).setVisibility(steps ? View.GONE : View.VISIBLE);
-    stepSplits.setVisibility(steps ? View.VISIBLE : View.GONE);
-    // A stepped solve type reads its averages as splits, which is the whole footer said better.
-    findViewById(R.id.statFooterRow).setVisibility(steps ? View.GONE : View.VISIBLE);
-    // A hairline only earns its place between two blocks that are both there.
-    findViewById(R.id.statTilesRule).setVisibility(steps ? View.GONE : View.VISIBLE);
-    findViewById(R.id.statFooterRule).setVisibility(steps ? View.GONE : View.VISIBLE);
-
-    // The first cell counts a blind attempt in threes, and everything else in fives.
-    findViewById(R.id.tvAvgOfFive).setVisibility(blind ? View.GONE : View.VISIBLE);
-    findViewById(R.id.tvBestOfFive).setVisibility(blind ? View.GONE : View.VISIBLE);
-    findViewById(R.id.tvMeanOfThree).setVisibility(blind ? View.VISIBLE : View.GONE);
-    findViewById(R.id.tvBestMeanOfThree).setVisibility(blind ? View.VISIBLE : View.GONE);
-
-    ((TextView) findViewById(R.id.tvStatKeyOne)).setText(blind ? R.string.mo3_label : R.string.ao5_label);
-    ((TextView) findViewById(R.id.tvStatKeyTwo)).setText(R.string.ao12_label);
-    ((TextView) findViewById(R.id.tvStatKeyThree)).setText(R.string.ao50_label);
-    ((TextView) findViewById(R.id.tvStatKeyFour)).setText(R.string.ao100_label);
-
-    if (steps) {
-      solveStepBar.prepareLegend(solveType.getSteps().length); // the bar will draw these steps
-      stepSplits.setStepNames(stepNames());
-    }
-  }
-
-  /** Which of the two session strips is on. A solve type with steps takes neither. */
-  private void applySessionStripChoice() {
-    boolean steps = solveType.hasSteps();
-    boolean bars = Options.INSTANCE.getSessionTimesDisplay() == SessionTimesDisplay.BARS;
-    sessionTimesLayout.setVisibility(!steps && !bars ? View.VISIBLE : View.GONE);
-    sessionBars.setVisibility(!steps && bars ? View.VISIBLE : View.GONE);
   }
 
   private Float getCubeTypeScrambleTextSize() {
@@ -881,14 +1003,15 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   /** Names the puzzle and the solve type, each in its own colour, as the rest of the app does. */
   private void fillIdentityStrip() {
-    ImageView mark = (ImageView) findViewById(R.id.imgIdentityPuzzle);
+    ImageView mark = (ImageView) findViewById(R.id.imgCubeType);
     mark.setImageResource(PuzzleIcons.forCubeType(cubeType));
-    mark.setColorFilter(getResources().getColor(PuzzleIcons.colorForCubeType(cubeType)));
+    mark.setColorFilter(lightTimer ? timerColor(R.attr.timerAccentInk)
+        : getResources().getColor(PuzzleIcons.colorForCubeType(cubeType)));
 
-    ((TextView) findViewById(R.id.tvIdentityPuzzle)).setText(cubeType.getName());
+    ((TextView) findViewById(R.id.tvCubeType)).setText(cubeType.getName());
 
-    TextView name = (TextView) findViewById(R.id.tvIdentitySolveType);
-    name.setTextColor(getResources().getColor(SolveTypeIcons.colorForSolveType(solveType)));
+    TextView name = (TextView) findViewById(R.id.tvSolveType);
+    name.setTextColor(timerColor(R.attr.timerMutedInk));
     name.setText(Utils.toSolveTypeLocalizedName(this, solveType.getName()));
   }
 
@@ -950,8 +1073,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       ((MenuBuilder) menu).setOptionalIconsVisible(true);
     }
     for (int i = 0; i < menu.size(); i++) {
-      menu.getItem(i).setVisible(showMenu);
+      MenuItem item = menu.getItem(i);
+      item.setVisible(showMenu);
+      if (lightTimer && item.getIcon() != null) {
+        MenuItemCompat.setIconTintList(item, ColorStateList.valueOf(timerColor(R.attr.timerInk)));
+      }
     }
+    menu.findItem(R.id.itDrills).setVisible(showMenu && SmartCubeGate.ENABLED);
     if (solveType.hasSteps()) {
       menu.findItem(R.id.itSessionDetails).setVisible(false);
       menu.findItem(R.id.itNewSession).setVisible(false);
@@ -1008,8 +1136,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
       // The navigation slot stays live through a run, as a cross: phones without a back button
       // still need a way to abandon a solve.
-      getSupportActionBar().setHomeAsUpIndicator(
-          show ? null : ContextCompat.getDrawable(this, R.drawable.ic_cancel_solve));
+      Drawable cancel = show ? null : ContextCompat.getDrawable(this, R.drawable.ic_cancel_solve);
+      if (cancel != null) {
+        cancel.mutate().setTint(timerColor(R.attr.timerInk));
+      }
+      getSupportActionBar().setHomeAsUpIndicator(cancel);
+      getSupportActionBar().setDisplayHomeAsUpEnabled(!show);
 
       // The menu items go with it (the loop in onCreateOptionsMenu), so the rest of the bar is
       // empty during a run and stays a tap target rather than a row of dead controls.
@@ -1108,11 +1240,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     forgetRecordsOfDeletedSolve();
     CaseBotches.record(lastSolveTime);
-    App.INSTANCE.getService().deleteTime(lastSolveTime, solveAverageCallback);
+    App.INSTANCE.getService().deleteTime(lastSolveTime, trackWrite());
     cubeSession.deleteLast();
     historySolvesCount--;
-    setSolvesCount(solvesCount - 1);
-    refreshSessionFields();
     resetTimer();
     hideStepBreakdown(); // the breakdown belonged to the solve that is now gone
   }
@@ -1190,6 +1320,11 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     if (timerState == TimerState.STOPPED) {
       switch (item.getItemId()) {
+        case R.id.itDrills:
+          if (canSwitchTimerPage()) {
+            startActivity(new Intent(this, DrillSetupActivity.class));
+          }
+          return true;
         case R.id.itPlusTwo:
           if (lastSolveTime == null) {
             DialogUtils.showShortInfoMessage(this, R.string.no_solve_for_action);
@@ -1201,7 +1336,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
             tvTimer.setText(FormatterService.INSTANCE.formatMarkedSolveTime(lastSolveTime));
             setTimerTextColor(lastSolveTime.getTime());
             cubeSession.setLastAsPlusTwo(isPlusTwo);
-            refreshSessionFields();
           }
           break;
         case R.id.itDNF:
@@ -1226,8 +1360,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
             public void onYes() {
               App.INSTANCE.getService().startNewSession(solveType, System.currentTimeMillis(), null);
               cubeSession.clearSession();
-              setSolvesCount(0);
-              refreshSessionFields();
               if (!hasNewSession) {
                 hasNewSession = true;
               }
@@ -1283,7 +1415,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     save(lastSolveTime);
     tvTimer.setText(FormatterService.INSTANCE.formatMarkedSolveTime(lastSolveTime));
     setTimerTextColor(lastSolveTime.getTime());
-    refreshSessionFields();
     supportInvalidateOptionsMenu(); // the menu item now offers the other direction
   }
 
@@ -1296,7 +1427,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         tvTimer.setText(FormatterService.INSTANCE.formatMarkedSolveTime(solveTime));
         setTimerTextColor(solveTime.getTime());
         cubeSession.setLastTime(solveTime.getTime(), solveTime.getTimeBeforeDnf());
-        refreshSessionFields();
         App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
       }
     });
@@ -1318,8 +1448,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         forgetRecordsOfDeletedSolve();
         cubeSession.deleteLast();
         historySolvesCount--;
-        setSolvesCount(solvesCount - 1);
-        refreshSessionFields();
         resetTimer();
         hideStepBreakdown(); // the breakdown belonged to the solve that is now gone
         App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
@@ -1361,10 +1489,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         tvTimer.setText(timerText);
       }
       renderScramble();
-      setSolvesCount(solvesCount);
       restoreStepBreakdown();
 
-      refreshSessionFields();
       if (solveAverages != null) {
         refreshAvgFields(false, false);
       }
@@ -1411,64 +1537,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return true;
     }
     return super.onKeyUp(keyCode, event);
-  }
-
-  // The last twelve, each ranked among the twelve: green fastest, white the middle, red slowest.
-  // Relative to what is on screen rather than to the wider history, so the grid reads as a session.
-  private void refreshSessionFields() {
-    runOnUiThread(new Runnable() {
-      @Override
-      public void run() {
-        clearSessionTextViews();
-        refreshSolvesCountLabel();
-        List<Long> sessionTimes = (cubeSession == null) ? Collections.<Long>emptyList() : cubeSession.getTimes();
-        if (sessionTimes.isEmpty()) {
-          sessionBars.setTimes(sessionTimes, new int[0], null);
-          return;
-        }
-        TimeColorScale scale = new TimeColorScale(TimerActivity.this);
-        scale.setTimes(sessionTimes, false);
-        showSessionTimes(sessionTimes, scaleColors(sessionTimes, scale));
-      }
-    });
-  }
-
-  /** The two strips draw the same times in the same colours; only ever one of them is on. */
-  private void showSessionTimes(List<Long> sessionTimes, int[] colors) {
-    for (int i = 0; i < sessionTimes.size(); i++) {
-      GUIUtils.setSessionTimeCellColor(getSessionTextView(i), sessionTimes.get(i), colors[i]);
-    }
-    sessionBars.setTimes(sessionTimes, colors, cubeSession.getDnfTimes());
-  }
-
-  // Gradient coloring (green=fast → white=median → red=slow) against the given scale.
-  private int[] scaleColors(List<Long> sessionTimes, TimeColorScale scale) {
-    int[] colors = new int[sessionTimes.size()];
-    for (int i = 0; i < colors.length; i++) {
-      long time = sessionTimes.get(i);
-      colors[i] = scale.colorFor(time, time < 0);
-    }
-    return colors;
-  }
-
-  private void clearSessionTextViews() {
-    for (int i = 0; i < sessionTimesLayout.getChildCount(); i++) {
-      TableRow tableRow = (TableRow) sessionTimesLayout.getChildAt(i);
-      for (int j = 0; j < tableRow.getChildCount(); j++) {
-        TextView tr = (TextView) tableRow.getChildAt(j);
-        tr.setText("");
-      }
-    }
-  }
-
-  private TextView getSessionTextView(int index) {
-    int elementsCountPerLine = ((TableRow) sessionTimesLayout.getChildAt(0)).getChildCount();
-
-    TableRow tableRow = (TableRow) sessionTimesLayout.getChildAt(index / elementsCountPerLine);
-    return (TextView) tableRow.getChildAt(index % elementsCountPerLine);
-
-//    View v = sessionTimesLayout.getChildAt(i); // for GridView
-//    return (TextView) v;
   }
 
   private void startTimer() {
@@ -1539,6 +1607,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // later, since a slice ending the solve is only confirmed once the gyro has settled past it.
     final long timeToSave = time;
     recordPending = true;
+    updateHistoryTab();
     solveController.onTimerStopped(() -> recordStoppedSolve(solveDuration, timeToSave, save));
   }
 
@@ -1546,17 +1615,18 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * The half of a stop that needs the cube's reading of the solve, so it can run a moment late.
    * The new scramble is generated here too: applying it resets the trackers this reads.
    *
-   * @param solveDurationMs what the timer measured, before any penalty
+   * @param solveDuration what the timer measured, before any penalty
    * @param timeToSave what gets stored, penalty included
    */
-  private void recordStoppedSolve(long solveDurationMs, long timeToSave, boolean save) {
+  private void recordStoppedSolve(long solveDuration, long timeToSave, boolean save) {
     recordPending = false;
-    showStepBreakdown(solveDurationMs);
+    captureSolveDetails(solveDuration);
     if (save) {
       saveTime(timeToSave, autoPenalty());
     } else {
       CaseBotches.record(newSolveTime(timeToSave)); // abandoned unsaved: its case may still have gone wrong
     }
+    updateHistoryTab();
     generateScramble();
   }
 
@@ -1586,7 +1656,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     tvTimer.setScaleY(1.18f);
     tvTimer.animate().scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(new OvershootInterpolator());
 
-    final int accent = getResources().getColor(R.color.lightblue);
+    final int accent = timerColor(R.attr.timerAccentInk);
     final int endColor = defaultTimerTextColor.getDefaultColor();
     solveFlourish = ValueAnimator.ofFloat(0f, 1f);
     solveFlourish.setDuration(500);
@@ -1617,7 +1687,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     timerState = TimerState.INSPECTING; // set before the screen stands down: the focus state reads it
     timerStarted();
     resetTimerText();
-    clearAvgRecordStyle();
+    prevSolveAverages = null;
     cancelTimer();
     timer = new Timer();
     TimerTask timerTask = new TimerTask() {
@@ -1768,8 +1838,23 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   /** Stores a solve, new or marked again: either can change what the next coach plan waits for. */
   private void save(SolveTime solveTime) {
-    App.INSTANCE.getService().saveTime(solveTime, solveAverageCallback);
+    App.INSTANCE.getService().saveTime(solveTime, trackWrite());
     CoachPlanWorker.onSolveSaved(this, solveType);
+  }
+
+  private DataCallback<SolveAverages> trackWrite() {
+    pendingWrites++;
+    updateHistoryTab();
+    return new DataCallback<SolveAverages>() {
+      @Override
+      public void onData(SolveAverages data) {
+        runOnUiThread(() -> {
+          pendingWrites--;
+          solveAverageCallback.onData(data);
+          updateHistoryTab();
+        });
+      }
+    };
   }
 
   /**
@@ -1803,17 +1888,14 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         cubeSession.setLastAsDNF();
       }
       historySolvesCount++;
-      setSolvesCount(solvesCount + 1);
-      refreshSessionFields();
     }
   }
 
 
-  // Keeps the timer text grayed out for a DNF (time == -1), matching how DNFs are
-  // shown everywhere else; any other value uses the default timer color.
+  // Keep a DNF distinct from a valid result without changing the recorded time.
   private void setTimerTextColor(long time) {
     if (time < 0) {
-      tvTimer.setTextColor(getResources().getColor(R.color.dnf_time));
+      tvTimer.setTextColor(timerColor(R.attr.timerDangerInk));
     } else {
       tvTimer.setTextColor(defaultTimerTextColor);
     }
@@ -1905,10 +1987,10 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
               if (holdToStartTs > 0) {
                 long remainingHoldTime = Math.max(0, HOLD_TO_START_MIN_DURATION - (System.currentTimeMillis() - holdToStartTs));
                 showBanner(String.format("%.1f", ((float) remainingHoldTime / 1000)),
-                    getResources().getColor(R.color.white));
+                    timerColor(R.attr.timerInk));
                 if (remainingHoldTime == 0) {
                   stopHoldToStartTimer();
-                  showBanner(getString(R.string.ready), getResources().getColor(R.color.green));
+                  showBanner(getString(R.string.timer_release_to_start), timerColor(R.attr.timerReadyInk));
                 }
               }
             }
@@ -2028,17 +2110,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         ? Options.INSTANCE.getLastLayerFace() : "U";
   }
 
-  /**
-   * The diagram stands down for a solve, with the panels around it. Not for the step bar any more:
-   * the two are stacked in the gap rather than laid over each other, so a finished solve's
-   * breakdown no longer costs the next scramble its picture.
-   */
+  /** Hide the scramble diagram along with the surrounding content during a solve. */
   private void refreshStatePreviewSuppression() {
     statePreview.setSuppressed(timerFocused);
   }
 
   /**
-   * Who the gap under the scramble belongs to: the live cube while one is driving the solve, the
+   * Who the cube region belongs to: the live cube while one is driving the solve, the
    * diagram otherwise. Never both — side by side neither was large enough to read, and a cube that
    * enforces the scramble move by move leaves the picture of it nothing to say.
    *
@@ -2050,6 +2128,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     statePreview.setReplaced(cubeHasGap);
     // The cube stands down for a solve like the panels around it, and whenever the gap is not its.
     liveCube.setSuppressed(timerFocused || !cubeHasGap);
+    renderCompactAverages();
   }
 
   /**
@@ -2092,8 +2171,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         ? cube.getModelName() : cube.getModelName() + " (" + name + ")";
   }
 
-  /** @param solveDurationMs what the timer measured, before any penalty: a +2 is not solving time */
-  private void showStepBreakdown(long solveDurationMs) {
+  private void captureSolveDetails(long solveDuration) {
     lastSolveSteps = SolveStepConverter.toSolveSteps(solveController.getStepTimes());
     lastSolveMethod = solveController.getMethod();
     lastSolveStoppedStep = solveController.getStoppedStep();
@@ -2101,23 +2179,20 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     lastSolveGyroTrack = solveController.getGyroTrack();
     lastSolveCube = describeCube(SmartCubeManager.INSTANCE.getConnectedDevice());
     if (solveType.hasSteps()) {
-      showManualStepBreakdown(solveDurationMs);
+      showManualStepBreakdown();
       return;
     }
-    if (lastSolveSteps.isEmpty()) { // no cube drove it, or its milestones fitted no method
+    if (lastSolveSteps.isEmpty()) {
       hideStepBreakdown();
       return;
     }
-    // The tail is drawn but never stored, so lastSolveSteps stays the form that gets saved.
-    List<SolveStep> barSteps = SolveBreakdown.withTail(lastSolveSteps, lastSolveStoppedStep,
-        solveDurationMs, lastSolveMoves, lastSolveMethod);
-    // The stats read the whole thing, gap included, so the move count is the same number the detail
-    // sheet shows — only the bar leaves it out.
-    SolveSolution solution = SolveSolution.from(lastSolveMoves, barSteps, lastSolveMethod);
-    List<SolveStep> shown = SolveBreakdown.withoutTail(barSteps);
-    drawStepBar(shown, null, shown.size(), SolveStepBars.paledPauses(solution, barSteps,
-        lastSolveMethod));
-    solveStepBar.animateIn(); // a small sweep-in, so a finished cube solve feels less abrupt
+    List<SolveStep> breakdown = SolveBreakdown.withTail(lastSolveSteps, lastSolveStoppedStep,
+        solveDuration, lastSolveMoves, lastSolveMethod);
+    SolveSolution solution = SolveSolution.from(lastSolveMoves, breakdown, lastSolveMethod);
+    List<SolveStep> shown = SolveBreakdown.withoutTail(breakdown);
+    drawStepBar(shown, null, shown.size(),
+        SolveStepBars.paledPauses(solution, breakdown, lastSolveMethod));
+    solveStepBar.animateIn();
     showSolveStats(solution);
   }
 
@@ -2126,7 +2201,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * names they were given. The method's own steps are still recorded, but they say nothing this
    * screen is about — the user's split replaces them wherever the solve is shown.
    */
-  private void showManualStepBreakdown(long solveDurationMs) {
+  private void showManualStepBreakdown() {
     List<SolveStep> steps = SolveBreakdown.fromStepTimes(stepsTimes.toArray(new Long[0]));
     if (steps.isEmpty()) { // the solve ended before a step was taken
       hideStepBreakdown();
@@ -2147,18 +2222,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     return names;
   }
 
-  // Reveals the solve's move count and turn rate under the bar; hidden when the solve carries no moves.
-  // Read even in landscape, where there is no line to show it in, so rotating into portrait finds
-  // this solve's stats there rather than the last portrait one's.
+  // Reveals the solve's move count and total turn rate under the bar when moves were recorded.
   private void showSolveStats(SolveSolution solution) {
     shownStats = solution.isEmpty() ? null : solveStats(solution);
-    if (tvSolveStats == null) {
-      return;
-    }
     if (shownStats == null) {
       // The rule the resting screen reserves this line by. INVISIBLE whatever the solve type, one
       // no cube ever counts gained a blank line the moment a solve landed, shifting the block.
-      tvSolveStats.setVisibility(canBreakDownSolves() ? View.INVISIBLE : View.GONE);
+      tvSolveStats.setVisibility(solveType.hasSteps() && solveController.isCubeDriven() ? View.INVISIBLE : View.GONE);
       return;
     }
     tvSolveStats.setText(shownStats);
@@ -2195,7 +2265,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     shownPauses = pauses;
     solveStepBar.setSteps(steps, stepNames, doneCount, pauses);
     solveStepBar.setVisibility(View.VISIBLE);
-    refreshTimePlinth();
     // The legend can wrap to another row, so where the block is parked has to be read again.
     stepBreakdown.post(parkBreakdown);
   }
@@ -2218,8 +2287,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     solveStepBar.setSteps(shownSteps, shownStepNames, shownDoneCount, shownPauses);
     solveStepBar.setVisibility(View.VISIBLE);
-    refreshTimePlinth();
-    if (tvSolveStats != null && shownStats != null) { // absent in landscape
+    if (shownStats != null) {
       tvSolveStats.setText(shownStats);
       tvSolveStats.setVisibility(View.VISIBLE);
     }
@@ -2231,17 +2299,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     shownPauses = Collections.emptyList();
     shownStats = null;
     solveStepBar.setVisibility(breakdownRidesInGap() ? View.INVISIBLE : View.GONE);
-    refreshTimePlinth();
-    if (tvSolveStats != null) {
-      tvSolveStats.animate().cancel();
-      // Only a cube ever fills this line, so only a cube's solve type keeps room for it: a solve
-      // type timed by tapping would hold a blank line out of the diagram's share for nothing.
-      int visibility = canBreakDownSolves() ? View.INVISIBLE : View.GONE;
-      if (visibility == View.INVISIBLE && tvSolveStats.length() == 0) {
-        tvSolveStats.setText(" "); // reserve one line so a finished solve never nudges the bar
-      }
-      tvSolveStats.setVisibility(visibility);
+    tvSolveStats.animate().cancel();
+    // Only a cube counts moves. Leave the line out on ordinary taps and before smart results.
+    boolean reserveStats = solveType.hasSteps() && solveController.isCubeDriven();
+    if (reserveStats && tvSolveStats.length() == 0) {
+      tvSolveStats.setText(" ");
     }
+    tvSolveStats.setVisibility(reserveStats ? View.INVISIBLE : View.GONE);
   }
 
   /** Keep the bar's height reserved where it rides in the gap, so a solve never shifts the layout. */
@@ -2251,25 +2315,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
   }
 
-  private boolean canBreakDownSolves() {
-    return solveController.isCubeDriven();
-  }
-
-  // The step bar is pulled up into the digits' descent, so it stands in the rule's own few pixels
-  // and is the rule wherever one is drawn. A screen holding the bar's place without a solve in it
-  // (INVISIBLE) has nothing there, so the rule is its; never while a solve runs.
-  private void refreshTimePlinth() {
-    timePlinth.setShown(!timerFocused && solveStepBar.getVisibility() != View.VISIBLE);
-  }
-
   /**
-   * Whether this solve type puts a breakdown in the gap under the scramble at all: a cube counting
-   * the steps, or the user tapping them. The bar then holds its place whether or not there is a
-   * solve behind it, so the picture above it is drawn at one size and a finished solve moves
-   * nothing.
+   * Custom steps reserve a legend for tap-by-tap progress. The smart cube's summary instead
+   * occupies space only once a completed solve has a breakdown.
    */
   private boolean breakdownRidesInGap() {
-    return canBreakDownSolves() || solveType.hasSteps();
+    return solveType.hasSteps();
   }
 
   /**
@@ -2284,7 +2335,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void clearVerdict() {
     tvVerdictChip.setVisibility(View.INVISIBLE);
-    clearRecordCells();
   }
 
   private void timerStopped() {
@@ -2297,90 +2347,33 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     layout.setKeepScreenOn(keepOn);
   }
 
-  private void setSolvesCount(int solvesCount) {
-    this.solvesCount = Math.max(0, solvesCount);
-    refreshSolvesCountLabel();
-  }
-
-  /**
-   * The bars name only their two ends, so beside them the header names the window they are rather
-   * than the session's own size. Said once quietly: it is read on the first session and known after that.
-   */
-  private void refreshSolvesCountLabel() {
-    int shown = (cubeSession == null) ? 0 : cubeSession.getTimes().size();
-    if (sessionBars.getVisibility() == View.VISIBLE && shown > 0) {
-      tvSolvesCount.setText(getString(R.string.window_last_n, shown));
-    } else {
-      tvSolvesCount.setText(solvesCount + " " + getString(R.string.solves));
-    }
-  }
-
   /**
    * @param showNotifications false while a deletion or a discard is settling, so nothing is announced
    * @param forNewSolve true only when a solve has just landed, which is when the verdict speaks
    */
   private void refreshAvgFields(boolean showNotifications, boolean forNewSolve) {
-    for (Animation a : animations) {
-      a.cancel();
-    }
-    animations = new ArrayList<Animation>();
-
-    final List<RecordInfo> records = new ArrayList<RecordInfo>();
-
-    if (solveType.hasSteps()) {
-      stepSplits.setAverages(solveAverages);
-    } else if (solveType.isBlind()) {
-      refreshAvgField(R.id.tvMeanOfThree, solveAverages.getMeanOf3(), getString(R.string.NA));
-      RecordInfo bestMo3 = refreshAvgFieldWithRecord(R.id.tvBestMeanOfThree, solveAverages.getBestOf3(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOf3() : null), getString(R.string.NA), showNotifications, "Mo3", 1, false);
-      collectRecord(records, bestMo3);
-      labelAsBest(R.id.tvBestMeanOfThree, solveAverages.getBestOf3(), bestMo3 == null);
-      collectRecord(records, refreshAvgFieldWithRecord(R.id.tvLifetimeBest, solveAverages.getBestOfLifetime(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOfLifetime() : null), getString(R.string.NA), showNotifications, getString(R.string.record_label_lifetime), 0, true));
-
-      refreshAvgField(R.id.tvLifetimeAvg, solveAverages.getAvgOfLifetime(), getString(R.string.NA));
-      refreshAvgField(R.id.tvAvgOfTwelve, solveAverages.getAvgOf12(), "-");
-      refreshAvgField(R.id.tvAvgOfFifty, solveAverages.getAvgOf50(), "-");
-      refreshAvgField(R.id.tvAvgOfHundred, solveAverages.getAvgOf100(), "-");
-      ((TextView) findViewById(R.id.tvBestOfTwelve)).setText(
-          FormatterService.INSTANCE.formatPercentage(solveAverages.getAccuracyOf12(), "-"));
-      ((TextView) findViewById(R.id.tvBestOfFifty)).setText(
-          FormatterService.INSTANCE.formatPercentage(solveAverages.getAccuracyOf50(), "-"));
-      ((TextView) findViewById(R.id.tvBestOfHundred)).setText(
-          FormatterService.INSTANCE.formatPercentage(solveAverages.getAccuracyOf100(), "-"));
-    } else {
-      refreshAvgField(R.id.tvAvgOfFive, solveAverages.getAvgOf5(), "-");
-      refreshAvgField(R.id.tvAvgOfTwelve, solveAverages.getAvgOf12(), "-");
-      refreshAvgField(R.id.tvAvgOfFifty, solveAverages.getAvgOf50(), "-");
-      refreshAvgField(R.id.tvAvgOfHundred, solveAverages.getAvgOf100(), "-");
-      refreshAvgField(R.id.tvLifetimeAvg, solveAverages.getAvgOfLifetime(), getString(R.string.NA));
-
-      RecordInfo best5 = refreshAvgFieldWithRecord(R.id.tvBestOfFive, solveAverages.getBestOf5(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOf5() : null), "-", showNotifications, "Ao5", 2, false);
-      RecordInfo best12 = refreshAvgFieldWithRecord(R.id.tvBestOfTwelve, solveAverages.getBestOf12(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOf12() : null), "-", showNotifications, "Ao12", 3, false);
-      RecordInfo best50 = refreshAvgFieldWithRecord(R.id.tvBestOfFifty, solveAverages.getBestOf50(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOf50() : null), "-", showNotifications, "Ao50", 4, false);
-      RecordInfo best100 = refreshAvgFieldWithRecord(R.id.tvBestOfHundred, solveAverages.getBestOf100(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOf100() : null), "-", showNotifications, "Ao100", 5, false);
-      collectRecord(records, best5);
-      collectRecord(records, best12);
-      collectRecord(records, best50);
-      collectRecord(records, best100);
-      collectRecord(records, refreshAvgFieldWithRecord(R.id.tvLifetimeBest, solveAverages.getBestOfLifetime(),
-          (prevSolveAverages != null ? prevSolveAverages.getBestOfLifetime() : null), getString(R.string.NA), showNotifications, getString(R.string.record_label_lifetime), 0, true));
-
-      // The secondary line of a cell says what it is, since on its own a bare time reads as another average.
-      labelAsBest(R.id.tvBestOfFive, solveAverages.getBestOf5(), best5 == null);
-      labelAsBest(R.id.tvBestOfTwelve, solveAverages.getBestOf12(), best12 == null);
-      labelAsBest(R.id.tvBestOfFifty, solveAverages.getBestOf50(), best50 == null);
-      labelAsBest(R.id.tvBestOfHundred, solveAverages.getBestOf100(), best100 == null);
-    }
-
-    // The bars are measured against the same Ao12 the cell beside them shows.
-    sessionBars.setAverage(solveType.hasSteps() ? null : solveAverages.getAvgOf12());
+    renderCompactAverages();
 
     if (showNotifications && forNewSolve) {
+      List<RecordInfo> records = new ArrayList<>();
+      if (!solveType.hasSteps()) {
+        recordIfImproved(records, getString(R.string.record_label_lifetime), 0,
+            solveAverages.getBestOfLifetime(),
+            prevSolveAverages == null ? null : prevSolveAverages.getBestOfLifetime());
+        if (solveType.isBlind()) {
+          recordIfImproved(records, getString(R.string.mo3_label), 1, solveAverages.getBestOf3(),
+              prevSolveAverages == null ? null : prevSolveAverages.getBestOf3());
+        } else {
+          recordIfImproved(records, getString(R.string.ao5_label), 2, solveAverages.getBestOf5(),
+              prevSolveAverages == null ? null : prevSolveAverages.getBestOf5());
+          recordIfImproved(records, getString(R.string.ao12_label), 3, solveAverages.getBestOf12(),
+              prevSolveAverages == null ? null : prevSolveAverages.getBestOf12());
+          recordIfImproved(records, getString(R.string.ao50_label), 4, solveAverages.getBestOf50(),
+              prevSolveAverages == null ? null : prevSolveAverages.getBestOf50());
+          recordIfImproved(records, getString(R.string.ao100_label), 5, solveAverages.getBestOf100(),
+              prevSolveAverages == null ? null : prevSolveAverages.getBestOf100());
+        }
+      }
       List<RecordInfo> toNotify = filterRecordsForNotification(records);
       showVerdict(toNotify);
       celebratePbIfAny(toNotify);
@@ -2420,110 +2413,74 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
   }
 
-  private String formatAvgField(Long f, String defaultValue) {
-    return FormatterService.INSTANCE.formatSolveTime(f, defaultValue);
-  }
-
-  /**
-   * Names a cell's secondary value as the best one, leaving an absent value as its placeholder.
-   *
-   * @param plain false while this value is being shown as a new record, which owns its styling
-   */
-  private void labelAsBest(int fieldId, Long value, boolean plain) {
-    TextView tv = (TextView) findViewById(fieldId);
-    if (value != null && value > 0) {
-      tv.setText(getString(R.string.timer_best_value, FormatterService.INSTANCE.formatSolveTime(value)));
-    }
-    if (plain) {
-      tv.setTextColor(secondaryTextColor);
-      GUIUtils.setWeight(tv, Typeface.NORMAL);
-    }
-  }
-
-  private void refreshAvgField(int fieldId, Long value, String defaultValue) {
-    TextView tv = (TextView) findViewById(fieldId);
-    tv.setText(formatAvgField(value, defaultValue));
-    tv.setTextColor(defaultTextColor);
-    GUIUtils.setWeight(tv, Typeface.BOLD);
-  }
-
-  private void clearAvgRecordStyle() {
-    prevSolveAverages = null;
-    List<TextView> tvs = new ArrayList<TextView>();
-    tvs.add((TextView) findViewById(R.id.tvBestOfFive));
-    tvs.add((TextView) findViewById(R.id.tvBestOfTwelve));
-    tvs.add((TextView) findViewById(R.id.tvBestOfFifty));
-    tvs.add((TextView) findViewById(R.id.tvBestOfHundred));
-    tvs.add((TextView) findViewById(R.id.tvLifetimeBest));
-    for (TextView tv : tvs) {
-      tv.setTextColor(defaultTextColor);
-      GUIUtils.setWeight(tv, Typeface.BOLD);
-    }
-    if (animations != null) {
-      for (Animation a : animations) {
-        a.cancel();
+  private void renderCompactAverages() {
+    SolveAverages stats = solveAverages == null ? new SolveAverages() : solveAverages;
+    boolean smartCube = solveController.isCubeDriven();
+    findViewById(R.id.timerSummaryStats).setVisibility(smartCube ? View.GONE : View.VISIBLE);
+    stepSplits.setVisibility(smartCube ? View.VISIBLE : View.GONE);
+    if (smartCube) {
+      CubeMethod method = SolveTypeMethod.of(solveType);
+      if (splitColumnsMethod != method) {
+        stepSplits.setStepNames(smartCubePhaseNames(method), SolveStepBars.stepColors(this,
+            lightTimer ? R.array.timer_light_step_colors : R.array.solve_step_colors));
+        splitColumnsMethod = method;
       }
+      SolveAverages splits = stats.getSmartCubeSplits(method);
+      stepSplits.setAverages(splits == null ? new SolveAverages() : splits);
+      return;
+    }
+    boolean blind = solveType.isBlind();
+    setTimerStat(R.id.tvTimerShort, blind ? R.string.mo3_label : R.string.ao5_label,
+        blind ? stats.getMeanOf3() : stats.getAvgOf5());
+    setTimerStat(R.id.tvTimerTwelve, R.string.ao12_label, stats.getAvgOf12());
+    setTimerStat(R.id.tvTimerFifty, R.string.ao50_label, stats.getAvgOf50());
+    setTimerStat(R.id.tvTimerHundred, R.string.ao100_label, stats.getAvgOf100());
+    setTimerStat(R.id.tvTimerMean, R.string.timer_mean, stats.getAvgOfLifetime());
+    setTimerStat(R.id.tvTimerBest, R.string.timer_best, stats.getBestOfLifetime());
+    setTimerStat(R.id.tvTimerWorst, R.string.timer_worst, stats.getWorstOfLifetime());
+    ((TextView) findViewById(R.id.tvTimerCount)).setText(getString(R.string.timer_compact_average,
+        getString(R.string.timer_count), String.valueOf(historySolvesCount)));
+  }
+
+  private String[] smartCubePhaseNames(CubeMethod method) {
+    StepDetector detector;
+    switch (method) {
+      case BLIND:
+        detector = new BlindStepDetector();
+        break;
+      case ROUX:
+        detector = new RouxStepDetector();
+        break;
+      case LBL:
+        detector = new LblStepDetector();
+        break;
+      default:
+        detector = new CFOPStepDetector();
+    }
+    String[] names = new String[detector.stepCount()];
+    for (int i = 0; i < names.length; i++) {
+      names[i] = detector.stepName(i).toUpperCase(java.util.Locale.ROOT);
+    }
+    return names;
+  }
+
+  private void setTimerStat(int viewId, int label, Long value) {
+    ((TextView) findViewById(viewId)).setText(formatCompactAverage(label, value));
+  }
+
+  private String formatCompactAverage(int label, Long value) {
+    return getString(R.string.timer_compact_average, getString(label),
+        FormatterService.INSTANCE.formatSolveTime(value, "—"));
+  }
+
+  private void recordIfImproved(List<RecordInfo> records, String label, int priority,
+      Long value, Long previousValue) {
+    if (historySolvesCount > MIN_TIMES_FOR_RECORD_NOTIFICATION && previousValue != null
+        && value != null && value < previousValue) {
+      records.add(new RecordInfo(label, value, previousValue, priority, priority == 0));
     }
   }
 
-  // Refreshes a "best of" field, animating it (and, for the PB, showing the banner) on a new
-  // record. Returns a RecordInfo for the summary toast, or null when no record was set.
-  private RecordInfo refreshAvgFieldWithRecord(int fieldId, Long value, Long previousValue, String defaultValue,
-                                               boolean showNotifications,
-                                               String recordLabel, int priority, boolean isPB) {
-    refreshAvgField(fieldId, value, defaultValue);
-    if (historySolvesCount > MIN_TIMES_FOR_RECORD_NOTIFICATION && previousValue != null && value != null && value < previousValue && !solveType.hasSteps()) {
-      final int recordColor = getResources().getColor(R.color.new_record);
-      final TextView tv = (TextView) findViewById(fieldId);
-      GUIUtils.setWeight(tv, Typeface.BOLD);
-
-      if (showNotifications) {
-        final int defaultColor = defaultTextColor.getDefaultColor();
-
-        // animate text view color
-        Animation a = new Animation() {
-          private int animationTimes = 3;
-          private int animationStepsCounts = (animationTimes * 2) - 1;
-          private int stepDurationMs = 1000 / animationStepsCounts;
-
-          @Override
-          protected void applyTransformation(float interpolatedTime, Transformation t) {
-            int interpolatedTimeMs = (int) (interpolatedTime * 1000);
-            int curStep = interpolatedTimeMs / stepDurationMs;
-            int timeInStepMs = interpolatedTimeMs % stepDurationMs;
-            float stepProgression = (float) timeInStepMs / stepDurationMs; // the +1 is to avoid division by 0
-            if (curStep % 2 == 0) { // default to yellow
-              tv.setTextColor(GUIUtils.getColorCodeBetween(defaultColor, recordColor, stepProgression));
-            } else { // yellow to default
-              tv.setTextColor(GUIUtils.getColorCodeBetween(recordColor, defaultColor, stepProgression));
-            }
-          }
-        };
-        a.setDuration(5000);
-        tv.startAnimation(a);
-        animations.add(a);
-      } else {
-        tv.setTextColor(recordColor);
-      }
-      return new RecordInfo(recordLabel, value, previousValue, priority, isPB);
-    }
-    return null;
-  }
-
-  private void collectRecord(List<RecordInfo> records, RecordInfo record) {
-    if (record != null) {
-      records.add(record);
-    }
-  }
-
-  /**
-   * What the solve was worth, said once and only when there is something to say: a record, a place
-   * in the all-time top ten, or the best or worst of the window the bars draw. A delta on every
-   * solve would be noise whatever the number, and the bars below already carry the "beat your
-   * recent times" job.
-   *
-   * <p>Records also light the cell that holds them, which is how the other three are announced.
-   */
   private void showVerdict(List<RecordInfo> records) {
     Collections.sort(records, new Comparator<RecordInfo>() {
       @Override
@@ -2531,30 +2488,25 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         return Integer.compare(a.priority, b.priority);
       }
     });
-    for (RecordInfo r : records) {
-      highlightRecordCell(r.priority);
-    }
-    // A mark the app made itself takes the chip ahead of any record: the record is announced by its
-    // own lit cell as well, while a penalty nobody was told the reason for is one nobody can weigh.
+    // Explain an automatic mark before announcing a record.
     if (autoPenaltyReason != null && lastSolveTime != null
         && (lastSolveTime.isDNF() || lastSolveTime.isPlusTwo())) {
-      showVerdictChip(autoPenaltyReason, R.color.danger_text);
+      showVerdictChip(autoPenaltyReason, timerColor(R.attr.timerDangerInk));
       return;
     }
     RecordInfo best = records.isEmpty() ? null : records.get(0);
     if (best != null && best.isPB) { // gold is for a lifetime best alone, or it stops meaning anything
-      showVerdictChip(getString(R.string.verdict_personal_best, recordBeat(best), recordPrevious(best)), R.color.new_record);
-      tvTimer.setTextColor(getResources().getColor(R.color.new_record));
+      showVerdictChip(getString(R.string.verdict_personal_best, recordBeat(best), recordPrevious(best)), timerColor(R.attr.timerWarningInk));
+      tvTimer.setTextColor(timerColor(R.attr.timerWarningInk));
       return;
     }
-    // Ahead of an average record, which its lit cell announces anyway: the solve details put the
-    // rank first too, and the two have to agree.
+    // Use the same rank-first ordering as the solve details.
     if (solveAverages != null && RankVerdict.isNotable(solveAverages.getRank(), solveAverages.getRankedCount())) {
-      showVerdictChip(RankVerdict.text(this, solveAverages.getRank()), R.color.lightblue);
+      showVerdictChip(RankVerdict.text(this, solveAverages.getRank()), timerColor(R.attr.timerAccentInk));
       return;
     }
     if (best != null) {
-      showVerdictChip(getString(R.string.verdict_record, best.label, recordBeat(best), recordPrevious(best)), R.color.green_soft);
+      showVerdictChip(getString(R.string.verdict_record, best.label, recordBeat(best), recordPrevious(best)), timerColor(R.attr.timerReadyInk));
       return;
     }
     // The timer itself reads DNF, so a chip saying it again is the same word twice. It returns
@@ -2564,11 +2516,11 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return;
     }
     if (isWindowExtreme(true)) {
-      showVerdictChip(getString(R.string.verdict_window_best, windowSize()) + againstAverage(), R.color.green_soft);
+      showVerdictChip(getString(R.string.verdict_window_best, windowSize()) + againstAverage(), timerColor(R.attr.timerReadyInk));
       return;
     }
     if (isWindowExtreme(false)) {
-      showVerdictChip(getString(R.string.verdict_window_worst, windowSize()) + againstAverage(), R.color.danger_text);
+      showVerdictChip(getString(R.string.verdict_window_worst, windowSize()) + againstAverage(), timerColor(R.attr.timerDangerInk));
       return;
     }
     tvVerdictChip.setVisibility(View.INVISIBLE);
@@ -2583,7 +2535,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   /**
-   * Whether the solve just finished is the best of the window the bars draw, or the worst of it.
+   * Whether the solve just finished is the best or worst of the recent window.
    * Under five successes the window is asked nothing: among three or four times almost every solve
    * is an extreme, and a chip that fires that often is not news. Nor is a solve type timed in steps,
    * whose session is never loaded, so what it holds is only this sitting.
@@ -2614,32 +2566,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         delta < 0 ? R.string.verdict_under_average : R.string.verdict_over_average, amount);
   }
 
-  private void showVerdictChip(CharSequence text, int colorRes) {
-    int color = getResources().getColor(colorRes);
+  private void showVerdictChip(CharSequence text, int color) {
     tvVerdictChip.setText(text);
     tvVerdictChip.setTextColor(color);
     tvVerdictChip.setBackgroundTintList(ColorStateList.valueOf(color));
     tvVerdictChip.setVisibility(View.VISIBLE);
     EnterAnimation.stagger(tvVerdictChip); // it arrives with the screen rather than appearing in it
-  }
-
-  private void highlightRecordCell(int priority) {
-    if (priority < 0 || priority >= RECORD_TILE_BY_PRIORITY.length) {
-      return;
-    }
-    View cell = findViewById(RECORD_TILE_BY_PRIORITY[priority]);
-    if (cell != null) {
-      cell.setBackgroundResource(R.drawable.stat_tile_record);
-    }
-  }
-
-  private void clearRecordCells() {
-    for (int cellId : RECORD_TILE_BY_PRIORITY) {
-      View cell = findViewById(cellId);
-      if (cell != null) {
-        cell.setBackgroundResource(0); // back to the card's own surface
-      }
-    }
   }
 
   private static class RecordInfo {

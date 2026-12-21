@@ -32,7 +32,6 @@ public enum Options {
   public enum ClockNotation { UUdU_x_x, UUdd_ux_dx, URx_DRx_DLx }
   public enum RecordNotificationMode { ANY, PB_ONLY, NEVER }
   public enum CrossNeutrality { SPECIFIC, DUAL, FULL }
-  public enum SessionTimesDisplay { BARS, TIMES }
   public enum TimerFontSize { SMALL, MEDIUM, LARGE }
   /** What the timer screen draws under the scramble: the cube, the flat net, or nothing. */
   public enum StatePreview { CUBE, NET, NONE }
@@ -60,7 +59,6 @@ public enum Options {
   public static final String KEEP_TIMER_SCREEN_ON_KEY = "keep_timer_screen_on";
   public static final String HIGH_PRECISION_TIMER_KEY = "high_precision_timer";
   public static final String COLOR_SAMPLE_SIZE_KEY = "color_sample_size";
-  public static final String SESSION_TIMES_DISPLAY_KEY = "session_times_display";
   public static final String STATE_PREVIEW_KEY = "state_preview";
   public static final String BIG_CUBES_NOTATION_KEY = "big_cubes_notation";
   public static final String CLOCK_NOTATION_SYSTEM_KEY = "clock_notation";
@@ -256,11 +254,6 @@ public enum Options {
   public int getColorSampleSize() {
     Integer defaultValue = context.getResources().getInteger(R.integer.color_sample_size);
     return sharedPreferences.getInt(COLOR_SAMPLE_SIZE_KEY, defaultValue);
-  }
-
-  public SessionTimesDisplay getSessionTimesDisplay() {
-    int mode = Integer.parseInt(sharedPreferences.getString(SESSION_TIMES_DISPLAY_KEY, "-1"));
-    return mode == 2 ? SessionTimesDisplay.TIMES : SessionTimesDisplay.BARS;
   }
 
   public StatePreview getStatePreview() {

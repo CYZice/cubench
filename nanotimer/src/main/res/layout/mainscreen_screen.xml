@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- The history screen is a launchpad: one card says what you are about to solve and how it has
-     been going, and Start is docked under it all, where the thumb already is and where it sat
-     before the card existed. The history between them is supporting content, not the point. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:id="@+id/mainLayout"
    android:fitsSystemWindows="true"
+   android:background="?attr/timerPaper"
    android:layout_height="match_parent"
    android:layout_width="match_parent"
    android:orientation="vertical">
@@ -19,7 +17,7 @@
        android:layout_width="match_parent"
        android:layout_height="match_parent"
        android:orientation="vertical"
-       android:background="@color/graybg">
+       android:background="?attr/timerPaper">
 
       <!-- Directly in the column, with no AppBarLayout: that was there for an elevation shadow, and
            a flat bar on the screen's own ground has nothing to cast one over. -->
@@ -27,255 +25,26 @@
          android:id="@+id/toolbar"
          android:layout_width="match_parent"
          android:layout_height="@dimen/app_bar_height"
-         android:background="@color/app_bar">
+         android:background="?attr/timerPaper">
 
-        <include layout="@layout/app_wordmark"/>
+        <include layout="@layout/history_selection"/>
       </androidx.appcompat.widget.Toolbar>
 
-      <FrameLayout
-         android:id="@+id/heroCard"
+      <include layout="@layout/main_tab_bar"/>
+
+      <ScrollView
+         android:id="@+id/statisticsPane"
          android:layout_width="match_parent"
-         android:layout_height="wrap_content"
-         android:layout_marginTop="@dimen/space_xs"
-         android:layout_marginBottom="@dimen/space_s"
-         android:layout_marginLeft="@dimen/space_m"
-         android:layout_marginRight="@dimen/space_m"
-         android:background="@drawable/analysis_card">
+         android:layout_height="0dp"
+         android:layout_weight="1"
+         android:visibility="gone">
 
-        <LinearLayout
-           android:layout_width="match_parent"
-           android:layout_height="wrap_content"
-           android:orientation="vertical"
-           android:padding="@dimen/space_s">
+        <include layout="@layout/history_overview"/>
 
-          <!-- The cube type is the title of the card, and its own tap target. -->
-          <LinearLayout
-             android:id="@+id/cubeTypeRow"
-             android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:orientation="horizontal"
-             android:gravity="center_vertical"
-             android:minHeight="46dp"
-             android:paddingLeft="@dimen/space_xs"
-             android:paddingRight="@dimen/space_s"
-             android:background="@drawable/hero_selector_row"
-             android:clickable="true"
-             android:focusable="true">
-
-            <FrameLayout
-               android:id="@+id/heroGlyphTile"
-               android:layout_width="34dp"
-               android:layout_height="34dp"
-               android:background="@drawable/hero_glyph">
-              <ImageView
-                 android:id="@+id/imgCubeType"
-                 android:layout_width="20dp"
-                 android:layout_height="20dp"
-                 android:layout_gravity="center"
-                 android:src="@drawable/ic_puzzle_3x3"
-                 android:tint="@color/lightblue"
-                 android:contentDescription="@null"/>
-            </FrameLayout>
-
-            <TextView
-               android:id="@+id/tvCubeType"
-               android:layout_width="0dp"
-               android:layout_height="wrap_content"
-               android:layout_weight="1"
-               android:layout_marginLeft="@dimen/space_m"
-               android:layout_marginStart="@dimen/space_m"
-               android:textSize="21sp"
-               android:textStyle="bold"
-               android:letterSpacing="-0.01"
-               android:textColor="@color/white"
-               android:singleLine="true"
-               android:ellipsize="end"/>
-
-            <ImageView
-               android:layout_width="18dp"
-               android:layout_height="18dp"
-               android:src="@drawable/ic_chevron_down"
-               android:contentDescription="@null"/>
-          </LinearLayout>
-
-          <!-- The solve type, with the solves it holds: the count belongs to this pair, not to the
-               puzzle above it. -->
-          <LinearLayout
-             android:id="@+id/solveTypeRow"
-             android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:orientation="horizontal"
-             android:gravity="center_vertical"
-             android:minHeight="44dp"
-             android:layout_marginTop="@dimen/space_xs"
-             android:paddingLeft="@dimen/space_m"
-             android:paddingRight="@dimen/space_m"
-             android:background="@drawable/hero_selector_pill"
-             android:clickable="true"
-             android:focusable="true">
-
-            <ImageView
-               android:id="@+id/imgSolveTypeKind"
-               android:layout_width="17dp"
-               android:layout_height="17dp"
-               android:layout_marginRight="@dimen/space_s"
-               android:layout_marginEnd="@dimen/space_s"
-               android:tint="@color/lightblue"
-               android:contentDescription="@null"/>
-
-            <TextView
-               android:id="@+id/tvSolveType"
-               android:layout_width="0dp"
-               android:layout_height="wrap_content"
-               android:layout_weight="1"
-               android:textSize="16sp"
-               android:textStyle="bold"
-               android:textColor="@color/white"
-               android:singleLine="true"
-               android:ellipsize="end"/>
-
-            <TextView
-               android:id="@+id/tvSolvesCount"
-               android:layout_width="wrap_content"
-               android:layout_height="wrap_content"
-               android:layout_marginLeft="@dimen/space_s"
-               android:layout_marginStart="@dimen/space_s"
-               android:textSize="13sp"
-               android:textColor="@color/secondary_text"
-               android:fontFeatureSettings="tnum"
-               android:singleLine="true"/>
-
-            <ImageView
-               android:layout_width="18dp"
-               android:layout_height="18dp"
-               android:layout_marginLeft="@dimen/space_s"
-               android:layout_marginStart="@dimen/space_s"
-               android:src="@drawable/ic_chevron_down"
-               android:contentDescription="@null"/>
-          </LinearLayout>
-
-          <!-- The shape of the last 50 solves. Tapping it opens the graph it previews, and the
-               chevron is what says it can be. -->
-          <LinearLayout
-             android:id="@+id/sparklineBlock"
-             android:orientation="horizontal"
-             android:gravity="center_vertical"
-             android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:layout_marginTop="@dimen/space_s"
-             android:paddingLeft="@dimen/space_xs"
-             android:paddingRight="@dimen/space_xs"
-             android:background="@drawable/hero_sparkline"
-             android:clickable="true"
-             android:focusable="true">
-
-            <com.cube.nanotimer.util.view.SparklineView
-               android:id="@+id/sparkline"
-               android:layout_width="0dp"
-               android:layout_weight="1"
-               android:layout_height="46dp"/>
-            <ImageView
-               android:layout_width="16dp"
-               android:layout_height="16dp"
-               android:layout_marginLeft="@dimen/space_xs"
-               android:layout_marginStart="@dimen/space_xs"
-               android:src="@drawable/ic_chevron_right"
-               android:contentDescription="@null"/>
-          </LinearLayout>
-
-          <!-- Three windows, three cells, each showing the statistic it was last set to. Tapping
-               one opens the picker; the choice is kept per kind of solve type. -->
-          <LinearLayout
-             android:id="@+id/heroStatsRow"
-             android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:orientation="horizontal"
-             android:layout_marginTop="@dimen/space_s">
-
-            <LinearLayout
-               android:id="@+id/statCellOne"
-               android:layout_width="0dp"
-               android:layout_height="wrap_content"
-               android:layout_weight="1"
-               android:layout_marginRight="3dp"
-               android:orientation="vertical"
-               android:background="@drawable/hero_stat_cell"
-               android:paddingTop="7dp"
-               android:paddingBottom="7dp">
-              <!-- The key shrinks rather than clips: a third of the row is narrow enough that
-                   "Personal best" in caps runs past it in some languages. -->
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyOne" style="@style/HeroStatKey"/>
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueOne" style="@style/HeroStatValue"/>
-            </LinearLayout>
-
-            <LinearLayout
-               android:id="@+id/statCellTwo"
-               android:layout_width="0dp"
-               android:layout_height="wrap_content"
-               android:layout_weight="1"
-               android:layout_marginLeft="3dp"
-               android:layout_marginRight="3dp"
-               android:orientation="vertical"
-               android:background="@drawable/hero_stat_cell"
-               android:paddingTop="7dp"
-               android:paddingBottom="7dp">
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyTwo" style="@style/HeroStatKey"/>
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueTwo" style="@style/HeroStatValue"/>
-            </LinearLayout>
-
-            <LinearLayout
-               android:id="@+id/statCellThree"
-               android:layout_width="0dp"
-               android:layout_height="wrap_content"
-               android:layout_weight="1"
-               android:layout_marginLeft="3dp"
-               android:orientation="vertical"
-               android:background="@drawable/hero_stat_cell"
-               android:paddingTop="7dp"
-               android:paddingBottom="7dp">
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyThree" style="@style/HeroStatKey"/>
-              <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueThree" style="@style/HeroStatValue"/>
-            </LinearLayout>
-          </LinearLayout>
-
-          <!-- Where the average solve's time goes, in the same bar the Analysis screen draws.
-               Tapping it opens that screen, which is the rest of the answer, and the chevron is
-               what says it can be. -->
-          <LinearLayout
-             android:id="@+id/stepBarBlock"
-             android:orientation="horizontal"
-             android:gravity="center_vertical"
-             android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:layout_marginTop="@dimen/space_s"
-             android:paddingLeft="@dimen/space_xs"
-             android:paddingRight="@dimen/space_xs"
-             android:paddingTop="5dp"
-             android:paddingBottom="5dp"
-             android:background="@drawable/hero_sparkline"
-             android:clickable="true"
-             android:focusable="true"
-             android:visibility="gone">
-
-            <com.cube.nanotimer.util.view.SolveStepBarView
-               android:id="@+id/heroStepBar"
-               android:layout_width="0dp"
-               android:layout_weight="1"
-               android:layout_height="14dp"/>
-            <ImageView
-               android:layout_width="16dp"
-               android:layout_height="16dp"
-               android:layout_marginLeft="@dimen/space_xs"
-               android:layout_marginStart="@dimen/space_xs"
-               android:src="@drawable/ic_chevron_right"
-               android:contentDescription="@null"/>
-          </LinearLayout>
-
-        </LinearLayout>
-
-      </FrameLayout>
+      </ScrollView>
 
       <FrameLayout
+         android:id="@+id/recordsPane"
          android:layout_width="match_parent"
          android:layout_height="0dp"
          android:layout_weight="1">
@@ -308,19 +77,10 @@
            android:gravity="center"
            android:text="@string/history_empty"
            android:textSize="15sp"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:visibility="gone"/>
 
       </FrameLayout>
-
-      <androidx.appcompat.widget.AppCompatButton
-         android:id="@+id/buStart"
-         android:text="@string/start"
-         android:layout_marginLeft="@dimen/space_m"
-         android:layout_marginRight="@dimen/space_m"
-         android:layout_marginTop="@dimen/space_s"
-         android:layout_marginBottom="@dimen/space_s"
-         style="@style/HeroStartButton"/>
 
     </LinearLayout>
 

@@ -41,7 +41,6 @@
        android:screenOrientation="user"
        android:configChanges="orientation|screenSize|keyboard|keyboardHidden"
        android:theme="@style/NanoTimerThemeNoActionBar"
-       android:launchMode="singleTask"
        android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

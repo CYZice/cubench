@@ -2,6 +2,7 @@ package com.cube.nanotimer.util.view;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -12,8 +13,6 @@ import android.provider.Settings;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
-
-import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.R;
 
@@ -41,9 +40,6 @@ public class SparklineView extends View {
   private static final float DRAW_MS = 520f;
   /** How far the line has to stay below the caption, in dp, for the caption to be drawn. */
   private static final float CAPTION_CLEARANCE = 2f;
-
-  /** Quiet enough to be read only when looked for. */
-  private static final int CAPTION_ALPHA = 140;
 
   private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -86,7 +82,9 @@ public class SparklineView extends View {
     recordRadius = 3.5f * density;
     verticalPadding = 5f * density;
 
-    accentColor = ContextCompat.getColor(context, R.color.lightblue);
+    TypedArray palette = context.obtainStyledAttributes(
+        new int[] {R.attr.timerAccentInk, R.attr.historyRecordInk, R.attr.timerMutedInk});
+    accentColor = palette.getColor(0, 0);
     linePaint.setStyle(Paint.Style.STROKE);
     linePaint.setStrokeWidth(2f * density);
     linePaint.setStrokeCap(Paint.Cap.ROUND);
@@ -99,9 +97,10 @@ public class SparklineView extends View {
     dotPaint.setColor(accentColor);
 
     recordPaint.setStyle(Paint.Style.FILL);
-    recordPaint.setColor(ContextCompat.getColor(context, R.color.new_record));
+    recordPaint.setColor(palette.getColor(1, 0));
 
-    captionPaint.setColor(ContextCompat.getColor(context, R.color.secondary_text));
+    captionPaint.setColor(palette.getColor(2, 0));
+    palette.recycle();
     captionPaint.setTextSize(10f * getResources().getDisplayMetrics().scaledDensity);
   }
 
@@ -297,7 +296,7 @@ public class SparklineView extends View {
     }
 
     if (captionShown) {
-      captionPaint.setAlpha((int) (CAPTION_ALPHA * progress));
+      captionPaint.setAlpha((int) (255 * progress));
       canvas.drawText(caption, captionX, captionY, captionPaint);
     }
   }

@@ -18,7 +18,8 @@ import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.gui.widget.GraphHelpDialog;
 import com.cube.nanotimer.services.db.DataCallback;
-import com.cube.nanotimer.session.TimesStatistics;
+import com.cube.nanotimer.gui.widget.HistoryDetailDialog;
+import com.cube.nanotimer.gui.widget.TimeChangedHandler;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.chart.ChartData;
 import com.cube.nanotimer.util.chart.ChartLineData;
@@ -48,17 +49,21 @@ import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.ValueFormatter;
+import com.github.mikephil.charting.highlight.Highlight;
+import com.github.mikephil.charting.listener.BarLineChartTouchListener;
+import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import com.github.mikephil.charting.interfaces.datasets.ILineDataSet;
 import androidx.core.content.ContextCompat;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class GraphActivity extends NanoTimerActivity {
+public class GraphActivity extends NanoTimerActivity implements TimeChangedHandler {
 
   private static final long DAY_MS = 24 * 60 * 60 * 1000L;
   private static final long HALF_YEAR_MS = 182 * DAY_MS;
@@ -72,7 +77,7 @@ public class GraphActivity extends NanoTimerActivity {
 
   private CubeType cubeType;
   private SolveType solveType;
-  private List<ChartLineData> chartData = new ArrayList<>();
+  private int graphRequest;
   private List<Long> pointTimestamps = new ArrayList<>();
   private List<String> bucketLabels = new ArrayList<>();
 
@@ -136,6 +141,7 @@ public class GraphActivity extends NanoTimerActivity {
         int year = calendar.get(Calendar.YEAR);
         int month = calendar.get(Calendar.MONTH);
         int day = calendar.get(Calendar.DATE);
+        calendar.clear();
         calendar.set(year, month, day, 0, 0, 0);
         return calendar.getTimeInMillis();
       }
@@ -230,7 +236,7 @@ public class GraphActivity extends NanoTimerActivity {
         editor.putBoolean("smooth", smooth);
         editor.apply();
         ViewSegments.style(buSmooth, smooth);
-        getData();
+        getData(false);
       }
     });
 
@@ -262,7 +268,9 @@ public class GraphActivity extends NanoTimerActivity {
     // Soften axis presentation: no hard axis lines, only a faint Y grid over the plot.
     XAxis xAxis = chart.getXAxis();
     xAxis.setPosition(XAxis.XAxisPosition.BOTTOM); // time runs along the foot of the plot, as on the bars
-    xAxis.setSpaceMin(1);
+    xAxis.setGranularity(1f); // ticks are solve/day indices, never fractions of the same record
+    xAxis.setSpaceMin(0.1f);
+    xAxis.setSpaceMax(0.1f);
     xAxis.setTextColor(getResourceColor(R.color.secondary_text));
     xAxis.setTextSize(11);
     xAxis.setDrawAxisLine(false);
@@ -281,6 +289,23 @@ public class GraphActivity extends NanoTimerActivity {
     chart.getAxisRight().setEnabled(false);
 
     setUpLegend(chart.getLegend());
+    chart.setPinchZoom(true);
+    chart.setHighlightPerDragEnabled(false);
+    chart.setMaxHighlightDistance(24f);
+    chart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
+      @Override
+      public void onValueSelected(Entry entry, Highlight highlight) {
+        chart.highlightValue(null, false);
+        if (entry.getData() instanceof SolveTime) {
+          DialogUtils.showFragment(GraphActivity.this, HistoryDetailDialog.newInstance(
+              (SolveTime) entry.getData(), cubeType, GraphActivity.this));
+        }
+      }
+
+      @Override
+      public void onNothingSelected() {
+      }
+    });
 
     barChart = (BarChart) findViewById(R.id.barChart);
     setupBarChart();
@@ -318,7 +343,7 @@ public class GraphActivity extends NanoTimerActivity {
           if (graphTypePos != index) {
             setGraphType(index);
             rememberGraphType();
-            getData();
+            getData(true);
           }
         }
       });
@@ -462,7 +487,7 @@ public class GraphActivity extends NanoTimerActivity {
         Editor editor = prefs.edit();
         editor.putInt(prefsKey, pos);
         editor.apply();
-        getData();
+        getData(true);
       }
 
       @Override
@@ -472,8 +497,17 @@ public class GraphActivity extends NanoTimerActivity {
     return spinner;
   }
 
-  private void getData() {
+  private void getData(boolean resetViewport) {
+    int request = ++graphRequest;
     GraphType selectedGraphType = getSelectedGraphType();
+    Period period = getSelectedPeriod();
+    boolean smoothing = smooth;
+    // A drag can still be moving the shared chart while the next graph is loading.
+    if (chart.getOnTouchListener() instanceof BarLineChartTouchListener) {
+      ((BarLineChartTouchListener) chart.getOnTouchListener()).stopDeceleration();
+    }
+    chart.clear();
+    barChart.clear();
 
     boolean bars = (selectedGraphType == GraphType.DISTRIBUTION);
     chart.setVisibility(bars ? View.GONE : View.VISIBLE);
@@ -492,93 +526,52 @@ public class GraphActivity extends NanoTimerActivity {
       yAxis.resetAxisMinimum();
     }
 
-    if (selectedGraphType == GraphType.PROGRESSION) {
-      getProgressionData();
-    } else if (selectedGraphType == GraphType.FREQUENCY) {
-      getFrequencyData();
-    } else if (selectedGraphType == GraphType.DISTRIBUTION) {
-      getDistributionData();
-    }
-  }
-
-  private void getProgressionData() {
-    Period period = getSelectedPeriod();
-    DataCallback<SolveHistory> callback = new DataCallback<SolveHistory>() {
-      @Override
-      public void onData(final SolveHistory data) {
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            chartData.clear();
-
-            List<ChartData> timesLineData = parseData(getChartTimesFromSolveHistory(data));
-            ChartLineData chartLineData = new ChartLineData(timesLineData, getString(R.string.times), defaultColor);
-            chartLineData.setxOffset(0);
-            chartLineData.setLineWidth(2.5f);
-            chartLineData.setCircleSize(4f);
-            chartData.add(chartLineData);
-
-            int average = 5;
-            List<ChartData> averageLineData = getAverageOf(timesLineData, average);
-            chartLineData = new ChartLineData(averageLineData, getString(R.string.ao5), R.color.graph_ao5);
-            chartLineData.setxOffset(average - 1);
-            chartLineData.setLineWidth(1f);
-            chartLineData.setCircleSize(2f);
-            chartData.add(chartLineData);
-
-            average = 12;
-            averageLineData = getAverageOf(timesLineData, average);
-            chartLineData = new ChartLineData(averageLineData, getString(R.string.ao12), R.color.graph_ao12);
-            chartLineData.setxOffset(average - 1);
-            chartLineData.setLineWidth(1f);
-            chartLineData.setCircleSize(2f);
-            chartData.add(chartLineData);
-
-            refreshData();
-          }
-        });
-      }
-    };
-    if (period.isBySolves()) {
-      App.INSTANCE.getService().getLastSolves(solveType, period.getSolves(), callback);
-    } else {
-      App.INSTANCE.getService().getHistory(solveType, period.getPeriodStart(), callback);
-    }
-  }
-
-  // A count of solves says nothing about how many were done on a day, so the frequency graph reads
-  // a by-solves period as the whole history, which is what its zero period start already means.
-  private void getFrequencyData() {
-    App.INSTANCE.getService().getFrequencyData(solveType, getSelectedPeriod().getPeriodStart(), new DataCallback<List<FrequencyData>>() {
-      @Override
-      public void onData(final List<FrequencyData> frequencyData) {
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            chartData.clear();
-            chartData.add(new ChartLineData(parseData(getChartDataFromFrequency(frequencyData)), getString(R.string.chart_type_frequency), defaultColor));
-            refreshData();
-          }
-        });
-      }
-    });
-  }
-
-  // Reads the same solves the progression graph does, a count of solves included: how many solves
-  // landed in a bucket is a fair question of the last 50 as much as of a stretch of time.
-  private void getDistributionData() {
-    Period period = getSelectedPeriod();
-    DataCallback<SolveHistory> callback = new DataCallback<SolveHistory>() {
-      @Override
-      public void onData(final SolveHistory data) {
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            List<Long> times = new ArrayList<>();
-            for (SolveTime solveTime : data.getSolveTimes()) {
-              times.add(solveTime.getTime()); // DNFs carry -1 and are dropped by the bucketing
+    if (counts) {
+      App.INSTANCE.getService().getFrequencyData(solveType,
+          period.isBySolves() ? 0 : period.getPeriodStart(), period.getSolves(),
+          new DataCallback<List<FrequencyData>>() {
+            @Override
+            public void onData(List<FrequencyData> frequencyData) {
+              List<ChartData> points = new ArrayList<>();
+              for (FrequencyData day : frequencyData) {
+                points.add(new ChartData(day.getSolvesCount(), day.getDay()));
+              }
+              List<ChartData> shown = smoothing ? ChartUtils.getSmoothedChartTimes(points) : points;
+              runOnUiThread(() -> {
+                if (isCurrentRequest(request)) {
+                  refreshData(Collections.singletonList(new ChartLineData(shown,
+                      getString(R.string.chart_type_frequency), defaultColor)),
+                      Collections.emptyList(), resetViewport);
+                }
+              });
             }
-            refreshDistributionData(TimeDistribution.of(times));
+          });
+      return;
+    }
+
+    DataCallback<SolveHistory> callback = new DataCallback<SolveHistory>() {
+      @Override
+      public void onData(SolveHistory history) {
+        List<SolveTime> solves = history.getSolveTimes();
+        if (bars) {
+          List<Long> times = new ArrayList<>();
+          for (SolveTime solve : solves) {
+            times.add(solve.getTime()); // distribution buckets only timed results
+          }
+          TimeDistribution distribution = TimeDistribution.of(times);
+          runOnUiThread(() -> {
+            if (isCurrentRequest(request)) {
+              refreshDistributionData(distribution);
+            }
+          });
+          return;
+        }
+        List<SolveTime> ordered = new ArrayList<>(solves);
+        Collections.reverse(ordered);
+        List<ChartLineData> lines = progressionLines(ordered, smoothing);
+        runOnUiThread(() -> {
+          if (isCurrentRequest(request)) {
+            refreshData(lines, ordered, resetViewport);
           }
         });
       }
@@ -588,6 +581,56 @@ public class GraphActivity extends NanoTimerActivity {
     } else {
       App.INSTANCE.getService().getHistory(solveType, period.getPeriodStart(), callback);
     }
+  }
+
+  private boolean isCurrentRequest(int request) {
+    return request == graphRequest && !isFinishing() && !isDestroyed();
+  }
+
+  private List<ChartLineData> progressionLines(List<SolveTime> solves, boolean smoothing) {
+    List<ChartData> times = new ArrayList<>();
+    for (int i = 0; i < solves.size(); i++) {
+      SolveTime solve = solves.get(i);
+      if (solve.getTime() > 0) {
+        times.add(new ChartData(solve.getTime(), solve.getTimestamp(), i));
+      }
+    }
+    ChartLineData results = new ChartLineData(
+        smoothing ? ChartUtils.getSmoothedChartTimes(times) : times,
+        getString(R.string.times), defaultColor);
+    results.setLineWidth(2.5f);
+    results.setCircleSize(4f);
+    List<ChartLineData> lines = new ArrayList<>();
+    lines.add(results);
+    boolean blind = solveType.isBlind();
+    if (!blind) {
+      lines.add(averageLine(solves, 5, R.string.ao5, R.color.graph_ao5, false));
+    }
+    lines.add(averageLine(solves, 12, R.string.ao12, R.color.graph_ao12, blind));
+    return lines;
+  }
+
+  private ChartLineData averageLine(List<SolveTime> solves, int count, int label, int color,
+      boolean blind) {
+    ChartLineData line = new ChartLineData(ChartUtils.rollingAverages(solves, count, blind),
+        getString(label), color);
+    line.setCircleSize(2f);
+    return line;
+  }
+
+  @Override
+  public void onTimeChanged(SolveTime solveTime) {
+    runOnUiThread(() -> getData(false));
+  }
+
+  @Override
+  public void onTimeDeleted(SolveTime solveTime) {
+    runOnUiThread(() -> getData(false));
+  }
+
+  @Override
+  public void onBlindMethodChanged(SolveType changed) {
+    solveType.setBlindMethod(changed.getBlindMethodOverride());
   }
 
   private void refreshDistributionData(TimeDistribution distribution) {
@@ -619,37 +662,33 @@ public class GraphActivity extends NanoTimerActivity {
     barChart.invalidate();
   }
 
-  private List<ChartData> parseData(List<ChartData> chartData) {
-    List<ChartData> data;
-    if (smooth) {
-      data = ChartUtils.getSmoothedChartTimes(chartData);
-    } else {
-      data = chartData;
-    }
-    return data;
-  }
-
-  private void refreshData() {
-    chart.setNoDataText(getString(R.string.no_data_found)); // done here to avoid displaying that message when data is loading
-    chart.clear();
+  private void refreshData(List<ChartLineData> chartData, List<SolveTime> solves,
+      boolean resetViewport) {
+    chart.setNoDataText(getString(R.string.no_data_found));
     pointTimestamps.clear();
+    for (SolveTime solve : solves) {
+      pointTimestamps.add(solve.getTimestamp());
+    }
+    if (solves.isEmpty()) {
+      for (ChartData day : chartData.get(0).getData()) {
+        pointTimestamps.add(day.getTimestamp());
+      }
+    }
 
     ArrayList<ILineDataSet> dataSets = new ArrayList<ILineDataSet>();
-    for (ChartLineData chartLineData : chartData) {
+    for (int lineIndex = 0; lineIndex < chartData.size(); lineIndex++) {
+      ChartLineData chartLineData = chartData.get(lineIndex);
+      boolean solveLine = lineIndex == 0 && !solves.isEmpty();
       List<ChartData> data = chartLineData.getData();
       if (data.isEmpty()) { // an average of fewer solves than it averages has no line
         continue;
       }
 
       ArrayList<Entry> times = new ArrayList<Entry>();
-      for (ChartData solveTime : data) {
-        times.add(new Entry(times.size() + chartLineData.getxOffset(), solveTime.getData()));
-      }
-      if (pointTimestamps.isEmpty()) {
-        // The X axis is indexed by the first series; the averages hang off its points, offset.
-        for (ChartData solveTime : data) {
-          pointTimestamps.add(solveTime.getTimestamp());
-        }
+      for (ChartData point : data) {
+        int index = point.getSolveIndex();
+        times.add(new Entry(index >= 0 ? index : times.size(), point.getData(),
+            solveLine ? solves.get(index) : null));
       }
 
       LineDataSet dataSet = new LineDataSet(times, chartLineData.getLabel());
@@ -658,7 +697,7 @@ public class GraphActivity extends NanoTimerActivity {
       dataSet.setCircleColor(getResourceColor(chartLineData.getColor()));
       dataSet.setCircleRadius(chartLineData.getCircleSize());
       dataSet.setDrawCircles(times.size() <= MAX_POINTS_WITH_CIRCLES);
-      dataSet.setHighlightEnabled(false);
+      dataSet.setHighlightEnabled(solveLine);
       dataSet.setValueFormatter(yValueFormatter);
       dataSet.setDrawValues(false);
 
@@ -668,10 +707,14 @@ public class GraphActivity extends NanoTimerActivity {
     // A period with no solves still carries its three empty series, so it is the points that say
     // whether there is anything to draw, never the count of series.
     if (dataSets.isEmpty()) {
+      chart.invalidate();
       return;
     }
     chart.getLegend().setEnabled(dataSets.size() > 1); // a lone line is already named by its picker
     chart.setData(new LineData(dataSets));
+    if (resetViewport) {
+      chart.fitScreen();
+    }
     chart.invalidate();
   }
 
@@ -696,47 +739,6 @@ public class GraphActivity extends NanoTimerActivity {
     } else {
       return GraphType.PROGRESSION;
     }
-  }
-
-  private List<ChartData> getChartTimesFromSolveHistory(SolveHistory solveHistory) {
-    List<ChartData> chartTimes = new ArrayList<ChartData>();
-    for (int i = solveHistory.getSolveTimes().size() - 1; i >= 0; i--) {
-      SolveTime solveTime = solveHistory.getSolveTimes().get(i);
-      if (solveTime.getTime() > 0) {
-        chartTimes.add(new ChartData(solveTime.getTime(), solveTime.getTimestamp()));
-      }
-    }
-    return chartTimes;
-  }
-
-  private List<ChartData> getAverageOf(List<ChartData> chartDataList, int n) {
-    List<ChartData> averages = new ArrayList<ChartData>();
-    List<Long> averageTimes = new ArrayList<>();
-    for (int i = 0; i < chartDataList.size(); i++) {
-      if (averageTimes.size() >= n) {
-        averageTimes.remove(0);
-      }
-
-      ChartData chartData = chartDataList.get(i);
-      averageTimes.add((long) chartData.getData());
-
-      if (averageTimes.size() >= n) {
-        TimesStatistics timesStatistics = new TimesStatistics(averageTimes);
-        long avg = timesStatistics.getAverageOf(n);
-        if (avg > 0) {
-          averages.add(new ChartData(avg, chartData.getTimestamp()));
-        }
-      }
-    }
-    return averages;
-  }
-
-  private List<ChartData> getChartDataFromFrequency(List<FrequencyData> frequencyData) {
-    List<ChartData> chartData = new ArrayList<ChartData>();
-    for (FrequencyData curFrequencyData : frequencyData) {
-      chartData.add(new ChartData(curFrequencyData.getSolvesCount(), curFrequencyData.getDay()));
-    }
-    return chartData;
   }
 
 }

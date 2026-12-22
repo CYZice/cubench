@@ -35,9 +35,9 @@
      android:orientation="horizontal">
     <TextView android:id="@+id/openHistoryGraphs" android:text="@string/statistics_charts"
        style="@style/HistoryAction"/>
-    <TextView android:id="@+id/openSmartAnalysis" android:text="@string/history_smart_analysis"
-       android:layout_marginStart="20dp"
-       android:visibility="gone"
+    <TextView android:id="@+id/openAllStatistics"
+       android:text="@string/history_all_statistics"
+       android:layout_marginStart="@dimen/space_m"
        style="@style/HistoryAction"/>
     <Space
        android:layout_width="0dp"
@@ -60,9 +60,25 @@
      android:layout_marginTop="@dimen/space_s"/>
 
   <LinearLayout
-     android:id="@+id/stepBarBlock"
-     android:orientation="horizontal"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
      android:gravity="center_vertical"
+     android:orientation="horizontal">
+
+    <TextView android:id="@+id/openSmartAnalysis"
+       android:text="@string/history_smart_analysis"
+       android:layout_marginEnd="20dp"
+       android:visibility="gone"
+       style="@style/HistoryAction"/>
+
+    <TextView android:id="@+id/openAlgorithmLibrary"
+       android:text="@string/history_algorithm_library"
+       style="@style/HistoryAction"/>
+  </LinearLayout>
+
+  <LinearLayout
+     android:id="@+id/stepBarBlock"
+     android:orientation="vertical"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="@dimen/space_s"
@@ -75,18 +91,32 @@
      android:focusable="true"
      android:visibility="gone">
 
-    <com.cube.nanotimer.util.view.SolveStepBarView
-       android:id="@+id/heroStepBar"
-       android:layout_width="0dp"
-       android:layout_weight="1"
-       android:layout_height="14dp"/>
-    <ImageView
-       android:layout_width="16dp"
-       android:layout_height="16dp"
-       android:layout_marginLeft="@dimen/space_xs"
-       android:layout_marginStart="@dimen/space_xs"
-       android:src="@drawable/ic_chevron_right"
-       android:contentDescription="@null"/>
+    <TextView
+       android:id="@+id/tvHistoryStepScope"
+       android:layout_width="wrap_content"
+       android:layout_height="wrap_content"
+       android:layout_marginBottom="@dimen/space_xs"
+       android:textColor="?attr/timerMutedInk"
+       android:textSize="14sp"/>
+
+    <LinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:gravity="center_vertical"
+       android:orientation="horizontal">
+
+      <com.cube.nanotimer.util.view.SolveStepBarView
+         android:id="@+id/heroStepBar"
+         android:layout_width="0dp"
+         android:layout_weight="1"
+         android:layout_height="14dp"/>
+      <ImageView
+         android:layout_width="16dp"
+         android:layout_height="16dp"
+         android:layout_marginStart="@dimen/space_xs"
+         android:src="@drawable/ic_chevron_right"
+         android:contentDescription="@null"/>
+    </LinearLayout>
   </LinearLayout>
 
 </LinearLayout>

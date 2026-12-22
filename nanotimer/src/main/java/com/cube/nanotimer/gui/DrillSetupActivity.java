@@ -15,10 +15,12 @@ import android.text.style.ForegroundColorSpan;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -40,6 +42,7 @@ import com.cube.nanotimer.gui.widget.preferences.LastLayerColourDialog;
 import com.cube.nanotimer.gui.widget.preferences.NumberEntryDialog;
 import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.drill.CrossDrillSession.Goal;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
 import com.cube.nanotimer.smartcube.step.F2LSlotAlgorithms;
@@ -117,6 +120,7 @@ public class DrillSetupActivity extends NanoTimerActivity
   private static final String[] PRACTICE_CODES = {"pll", "oll", "cross", "f2l", "cmll"};
 
   private static final String KEY_PRACTICE = "practice";
+  private static final String KEY_CROSS_GOAL = "crossGoal";
   private static final String KEY_REPS = "reps";
   private static final String KEY_RECORDING = "recording";
   private static final String KEY_PLANNING_ON = "planning_on";
@@ -140,6 +144,7 @@ public class DrillSetupActivity extends NanoTimerActivity
   private TextView tvPlanningSeconds;
   private int planningSecondsValue;
   private View crossOptions;
+  private Spinner crossGoal;
   private View planningSeconds;
   private TextView tvPracticeHint;
   private TextView tvCasesCount;
@@ -158,6 +163,7 @@ public class DrillSetupActivity extends NanoTimerActivity
     smartCubeChip = new SmartCubeChip(this, this::openSmartCubeConnect);
 
     crossOptions = findViewById(R.id.llDrillCrossOptions);
+    crossGoal = findViewById(R.id.spDrillCrossGoal);
     casesRow = findViewById(R.id.llDrillCases);
     tvCasesCount = findViewById(R.id.tvDrillCasesCount);
     llPicked = findViewById(R.id.llDrillCasesPicked);
@@ -273,6 +279,20 @@ public class DrillSetupActivity extends NanoTimerActivity
     swPlanning.setChecked(Options.INSTANCE.getDrillChoice(KEY_PLANNING_ON, 0) == 1);
     setPlanningSeconds(
         Options.INSTANCE.getDrillChoice(KEY_PLANNING_SECONDS, DEFAULT_PLANNING_SECONDS));
+    crossGoal.setSelection(Options.INSTANCE.getDrillChoice(KEY_CROSS_GOAL, Goal.CROSS.ordinal()));
+    crossGoal.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+      @Override
+      public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+        Options.INSTANCE.setDrillChoice(KEY_CROSS_GOAL, position);
+        if (chosenPractice() == PRACTICE_CROSS) {
+          refreshCrossGoal();
+        }
+      }
+
+      @Override
+      public void onNothingSelected(AdapterView<?> parent) {
+      }
+    });
     refreshPractice();
   }
 
@@ -468,7 +488,8 @@ public class DrillSetupActivity extends NanoTimerActivity
     planningSeconds.setVisibility(cross && swPlanning.isChecked() ? View.VISIBLE : View.GONE);
     int hint;
     if (cross) {
-      hint = R.string.drill_practice_hint_cross;
+      refreshCrossGoal();
+      hint = crossHint();
     } else if (f2l) {
       hint = R.string.drill_practice_hint_f2l;
     } else if (picked == PRACTICE_OLL) {
@@ -493,6 +514,32 @@ public class DrillSetupActivity extends NanoTimerActivity
       ((TextView) findViewById(R.id.tvDrillCasesFamily)).setText(getString(
           R.string.drill_cases_family, getString(familyName())));
       refreshCasesCount();
+    }
+  }
+
+  private Goal selectedCrossGoal() {
+    int position = crossGoal.getSelectedItemPosition();
+    return position < 0 ? Goal.CROSS : Goal.values()[position];
+  }
+
+  private void refreshCrossGoal() {
+    boolean crossOnly = selectedCrossGoal() == Goal.CROSS;
+    findViewById(R.id.llDrillCrossPlanning).setVisibility(
+        crossOnly ? View.VISIBLE : View.GONE);
+    TextView title = findViewById(R.id.tvDrillPictureTitle);
+    title.setText(crossOnly ? getText(R.string.drill_title_cross)
+        : crossGoal.getSelectedItem().toString());
+    tvPracticeHint.setText(crossHint());
+  }
+
+  private int crossHint() {
+    switch (selectedCrossGoal()) {
+      case CROSS_PLUS_ONE:
+        return R.string.drill_cross_goal_pair_hint;
+      case CF:
+        return R.string.drill_cross_goal_cf_hint;
+      default:
+        return R.string.drill_practice_hint_cross;
     }
   }
 
@@ -661,11 +708,17 @@ public class DrillSetupActivity extends NanoTimerActivity
     if (chosenPractice() == PRACTICE_CROSS) {
       CrossFace crossFace = layerFace().opposite(); // the cross is built under the last layer
       int repCount = REP_COUNTS[reps.getSelection()];
+      Goal goal = selectedCrossGoal();
+      String id = goal == Goal.CROSS
+          ? "local-cross" : "local-" + goal.name().toLowerCase(Locale.ROOT);
       intent = new Intent(this, CrossDrillActivity.class);
+      intent.putExtra(CrossDrillActivity.EXTRA_GOAL, goal);
       intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec
-          .cross("local-cross-" + crossFace.name().toLowerCase(Locale.ROOT), crossFace.name(),
-              repCount, swPlanning.isChecked() ? planningSecondsValue * 1000L : 0,
-              getString(R.string.drill_cross_title))
+          .cross(id + "-" + crossFace.name().toLowerCase(Locale.ROOT), crossFace.name(),
+              repCount, goal == Goal.CROSS && swPlanning.isChecked()
+                  ? planningSecondsValue * 1000L : 0,
+              goal == Goal.CROSS ? getString(R.string.drill_cross_title)
+                  : crossGoal.getSelectedItem().toString())
           .toJson());
     } else if (chosenPractice() == PRACTICE_F2L) {
       intent = new Intent(this, DrillActivity.class);

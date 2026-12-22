@@ -25,7 +25,6 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
   private MenuItem item;
   private MenuItem connectedOnlyItem;
   private View chip;
-  private boolean hideWhenDisconnected;
   private boolean suppressed;
 
   public SmartCubeChip(Context context, Runnable onClick) {
@@ -47,8 +46,7 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
    * Binds the chip to a menu item, so hiding it takes the item with it.
    *
    * <p>An action view that is GONE still leaves its item in the bar, holding the width the bar
-   * gives every item. On the timer that is a gap where the chip was, which is the one place the
-   * chip is meant to disappear from entirely.
+   * gives every item. Hiding the item itself leaves the timer toolbar clear during a run.
    *
    * @param item the item the chip is the action view of, or null outside a menu
    */
@@ -64,12 +62,6 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
   /** An item beside the chip that is shown only while a cube is connected, or null for none. */
   public void setConnectedOnlyItem(MenuItem connectedOnlyItem) {
     this.connectedOnlyItem = connectedOnlyItem;
-    refresh();
-  }
-
-  /** When true, the chip is hidden entirely unless a cube is connected (timer screen). */
-  public void setHideWhenDisconnected(boolean hideWhenDisconnected) {
-    this.hideWhenDisconnected = hideWhenDisconnected;
     refresh();
   }
 
@@ -107,7 +99,7 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
     OutlineTextView battery = chip.findViewById(R.id.tvSmartCubeChipBattery);
     boolean connected = SmartCubeManager.INSTANCE.isConnected();
 
-    boolean visible = SmartCubeGate.ENABLED && !suppressed && (connected || !hideWhenDisconnected);
+    boolean visible = SmartCubeGate.ENABLED && !suppressed;
     chip.setVisibility(visible ? View.VISIBLE : View.GONE);
     if (item != null) {
       item.setVisible(visible);

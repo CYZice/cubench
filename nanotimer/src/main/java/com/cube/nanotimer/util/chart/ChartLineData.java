@@ -7,7 +7,6 @@ public class ChartLineData {
   private List<ChartData> data;
   private String label;
   private int color;
-  private int xOffset = 0;
   private float lineWidth = 1f;
   private float circleSize = 3f;
 
@@ -27,14 +26,6 @@ public class ChartLineData {
 
   public int getColor() {
     return color;
-  }
-
-  public int getxOffset() {
-    return xOffset;
-  }
-
-  public void setxOffset(int xOffset) {
-    this.xOffset = xOffset;
   }
 
   public float getLineWidth() {

@@ -41,6 +41,8 @@ import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
+import com.github.mikephil.charting.highlight.Highlight;
+import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import com.cube.nanotimer.cube.SolveTypeMethod;
 import com.cube.nanotimer.vo.StepStats;
 import com.cube.nanotimer.util.view.StepPalette;
@@ -309,8 +311,20 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     statisticsTrend.setScaleYEnabled(false);
     statisticsTrend.setPinchZoom(true);
     statisticsTrend.setDoubleTapToZoomEnabled(false);
-    statisticsTrend.setHighlightPerTapEnabled(false);
     statisticsTrend.setHighlightPerDragEnabled(false);
+    statisticsTrend.setMaxHighlightDistance(24f);
+    statisticsTrend.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
+      @Override
+      public void onValueSelected(Entry entry, Highlight highlight) {
+        statisticsTrend.highlightValue(null, false);
+        DialogUtils.showFragment(MainScreenActivity.this, HistoryDetailDialog.newInstance(
+            (SolveTime) entry.getData(), curCubeType, MainScreenActivity.this));
+      }
+
+      @Override
+      public void onNothingSelected() {
+      }
+    });
     stepBarBlock = findViewById(R.id.stepBarBlock);
     heroStepBar = findViewById(R.id.heroStepBar);
     smartAnalysis = findViewById(R.id.openSmartAnalysis);
@@ -329,8 +343,11 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       }
     });
     historyGraphs.setOnClickListener(view -> openGraph(GraphActivity.Period.LAST_SOLVES));
+    ((TextView) historyGraphs).setText(getString(R.string.history_recent_charts, TREND_SIZE));
+    findViewById(R.id.openAllStatistics).setOnClickListener(view -> openStatPicker(-1));
     stepBarBlock.setOnClickListener(view -> openAnalysis());
     smartAnalysis.setOnClickListener(view -> openAnalysis());
+    findViewById(R.id.openAlgorithmLibrary).setOnClickListener(view -> openAlgorithmLibrary());
     for (int cell = 0; cell < STAT_CELL_IDS.length; cell++) {
       final int cellIndex = cell;
       findViewById(STAT_CELL_IDS[cell]).setOnClickListener(new OnClickListener() {
@@ -490,6 +507,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     openAnalysis(AnalysisActivity.TAB_SOLVE);
   }
 
+  private void openAlgorithmLibrary() {
+    startActivity(new Intent(this, LibraryActivity.class));
+  }
+
   /** A hub row the current solve type cannot open: dimmed and untappable, but still listed. */
   private boolean isUnavailableHubEntry(int entry) {
     if (entry != MENU_ANALYSIS && entry != MENU_COACHING) {
@@ -615,7 +636,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         selectStatistics(true);
         break;
       case MENU_ALGORITHMS:
-        startActivity(new Intent(this, LibraryActivity.class));
+        openAlgorithmLibrary();
         break;
       case MENU_ANALYSIS:
         openAnalysis();
@@ -867,6 +888,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         tvSolveType.setText(curSolveType == null ? getString(R.string.NA)
             : Utils.toSolveTypeLocalizedName(MainScreenActivity.this, curSolveType.getName()));
         historyGraphs.setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
+        findViewById(R.id.openAllStatistics)
+            .setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
         smartAnalysis.setVisibility(SmartCubeGate.ENABLED && AnalysisActivity.canAnalyse(curSolveType)
             ? View.VISIBLE : View.GONE);
         heroStatsRow.setVisibility(curSolveType != null && !liHistory.isEmpty() ? View.VISIBLE : View.GONE);
@@ -892,8 +915,11 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }
     final SolveType solveType = curSolveType;
     // The same window the hub reads over, so the bar and the screen it opens say the same thing.
-    int solves = AnalysisWindow
-        .of(Options.INSTANCE.getAnalysisWindow(AnalysisWindow.HUNDRED.ordinal())).solves();
+    AnalysisWindow window =
+        AnalysisWindow.of(Options.INSTANCE.getAnalysisWindow(AnalysisWindow.HUNDRED.ordinal()));
+    int solves = window.solves();
+    ((TextView) findViewById(R.id.tvHistoryStepScope)).setText(
+        getString(R.string.history_step_scope, getString(window.getLabelId())));
     final CubeMethod method = SolveTypeMethod.of(solveType);
     App.INSTANCE.getService().getMethodStatistics(solveType, method, solves,
       new DataCallback<MethodStatistics>() {
@@ -1022,14 +1048,16 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       icons.add(0);
       colors.add(SolveTypeIcons.colorForSolveType(curSolveType));
     }
-    DialogUtils.showFragment(this, SelectorListDialog
+    boolean all = cell < 0;
+    SelectorListDialog dialog = SelectorListDialog
       .newInstance(ID_STAT_CELL + cell, names, values, icons, colors,
-        options.indexOf(Options.INSTANCE.getHeroStat(cell, blind)), null, 0, this)
-      .setHeader(getString(R.string.stat_to_show),
+        all ? -1 : options.indexOf(Options.INSTANCE.getHeroStat(cell, blind)), null, 0,
+        all ? null : this)
+      .setHeader(getString(all ? R.string.history_all_statistics : R.string.stat_to_show),
         Utils.toSolveTypeLocalizedName(this, curSolveType.getName()),
         SolveTypeIcons.forSolveType(curSolveType), SolveTypeIcons.colorForSolveType(curSolveType))
-      .setNote(blind ? getString(R.string.blind_averages_note) : null)
-      .setHelp());
+      .setNote(blind ? getString(R.string.blind_averages_note) : null);
+    DialogUtils.showFragment(this, all ? dialog.setReadOnly() : dialog.setHelp());
   }
 
   private void statPicked(int cell, int position) {
@@ -1102,19 +1130,20 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     if (selection == null || selection.getId() <= 0) {
       return;
     }
-    App.INSTANCE.getService().getLastSolveTimes(selection, TREND_SIZE,
-        new DataCallback<List<Long>>() {
+    App.INSTANCE.getService().getLastSolves(selection, TREND_SIZE,
+        new DataCallback<SolveHistory>() {
           @Override
-          public void onData(List<Long> times) {
+          public void onData(SolveHistory history) {
             runOnUiThread(() -> {
               if (request != trendRequest || curSolveType != selection) {
                 return;
               }
+              List<SolveTime> solves = history.getSolveTimes();
               List<Entry> points = new ArrayList<>();
-              for (int i = times.size() - 1; i >= 0; i--) {
-                long time = times.get(i);
-                if (time > 0) {
-                  points.add(new Entry(times.size() - i, time / 1000f));
+              for (int i = solves.size() - 1; i >= 0; i--) {
+                SolveTime solve = solves.get(i);
+                if (solve.getTime() > 0) {
+                  points.add(new Entry(solves.size() - i, solve.getTime() / 1000f, solve));
                 }
               }
               if (!points.isEmpty()) {
@@ -1518,12 +1547,17 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   @Override
   public void onTimeChanged(SolveTime solveTime) {
-    for (SolveTime st : liHistory) {
-      if (st.getId() == solveTime.getId()) {
-        updateListTime(st);
-        break;
+    runOnUiThread(() -> {
+      for (SolveTime st : liHistory) {
+        if (st.getId() == solveTime.getId()) {
+          updateListTime(st);
+          return;
+        }
       }
-    }
+      // A plotted solve can be outside the loaded records page or hidden by its sort.
+      refreshHistory();
+      refreshHero();
+    });
   }
 
   @Override
@@ -1554,9 +1588,11 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
             // The deleted solve may have been the record, or in the window the trend is drawn on.
             refreshHero();
             refreshRecentTimes();
-            break;
+            return;
           }
         }
+        refreshHistory();
+        refreshHero();
       }
     });
   }
@@ -1569,7 +1605,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           @Override
           public void run() {
             solveTime.setTime(data.getTime());
+            solveTime.setPlusTwo(data.isPlusTwo(), false);
             solveTime.setPb(data.isPb());
+            solveTime.setComment(data.getComment());
             solveTime.setTimeBeforeDnf(data.getTimeBeforeDnf()); // or reopening the sheet offers to undo a DNF that is gone
             historyListAdapter.notifyDataSetChanged();
             refreshHero();

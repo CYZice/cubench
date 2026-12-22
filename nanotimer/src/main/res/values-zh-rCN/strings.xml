@@ -309,8 +309,8 @@
   <string name="chart_type_distribution">用时分布</string>
   <string name="graph_help_title">这些图表的含义</string>
   <string name="graph_help_body">在右侧选择图表，并在旁边选择时间范围。“平滑”会减弱尖峰，让趋势更清楚。</string>
-  <string name="graph_help_progression">按顺序显示每次复原，并叠加 Ao5 和 Ao12 走势。</string>
-  <string name="graph_help_frequency">每天完成的复原次数。</string>
+  <string name="graph_help_progression">点成绩可查看复原详情。Ao5 和 Ao12 按所选范围内的原始成绩计算，计入判罚；盲拧 Ao12 只统计成功成绩。平滑只改变成绩线。</string>
+  <string name="graph_help_frequency">所选范围内每天的复原次数，包含 DNF。</string>
   <string name="graph_help_distribution">各用时区间的复原次数。柱子下方的数字是该区间的起点。</string>
 
   <string name="best_times">最佳成绩</string>
@@ -931,6 +931,10 @@
   <string name="acc50_label">成功率 50 次</string>
   <string name="acc100_label">成功率 100 次</string>
   <string name="stat_to_show">统计项</string>
+  <string name="history_all_statistics">全部统计</string>
+  <string name="history_recent_charts">最近 %1$d 次走势</string>
+  <string name="history_group_best">分组最佳</string>
+  <string name="history_step_scope">平均分段耗时 · 当前方法 · %1$s</string>
   <string name="history_help_title">关于这些统计</string>
   <string name="history_help_body">三个数据格都可以显示下列任意统计项。</string>
   <string name="history_help_rolling">滑动统计</string>
@@ -1813,4 +1817,11 @@
   <string name="coach_daily_summary_slipped">出现失误，明天再练：%s。</string>
 
   <!-- CHUNK_END -->
+  <string name="history_algorithm_library">公式库</string>
+  <string name="drill_cross_goal">训练目标</string>
+  <string name="drill_cross_goal_pair_hint">完成十字并插入一组 F2L</string>
+  <string name="drill_cross_goal_cf_hint">完成前两层</string>
+  <string name="drill_cross_goal_missed">未达到目标</string>
+  <string name="drill_cross_goal_completed">已完成</string>
+  <string name="drill_cross_goal_execution">执行用时</string>
 </resources>

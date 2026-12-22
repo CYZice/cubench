@@ -24,7 +24,7 @@ public enum HeroStat {
   AO100(R.string.ao100_label),
   MO3(R.string.mo3_label),
   MEAN(R.string.mean_label),
-  PB(R.string.personal_best_label),
+  PB(R.string.history_group_best),
   ACC12(R.string.acc12_label),
   ACC50(R.string.acc50_label),
   ACC100(R.string.acc100_label),

@@ -285,12 +285,21 @@
            android:orientation="vertical"
            android:visibility="gone">
 
+          <Spinner
+             android:id="@+id/spDrillCrossGoal"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:contentDescription="@string/drill_cross_goal"
+             android:entries="@array/drill_cross_goals"
+             android:minHeight="48dp"/>
+
           <View
              android:layout_width="match_parent"
              android:layout_height="1dp"
              android:background="@color/listview_divider"/>
 
           <LinearLayout
+             android:id="@+id/llDrillCrossPlanning"
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:gravity="center_vertical"

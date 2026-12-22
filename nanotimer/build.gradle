@@ -45,7 +45,19 @@ gradle.taskGraph.whenReady { graph ->
 
 // Release signing from local.properties; a password left out there is read from the environment,
 // so deploy-phone.ps1 can ask for it instead of storing it.
-def releaseStoreFile = localProperties.getProperty('release.storeFile', '')
+def releaseStoreFile = localProperties.getProperty('release.storeFile') ?: System.getenv('CUBENCH_STORE_FILE')
+def releaseKeyAlias = localProperties.getProperty('release.keyAlias') ?: System.getenv('CUBENCH_KEY_ALIAS')
+def githubUpdates = project.hasProperty('githubUpdates')
+
+gradle.taskGraph.whenReady { graph ->
+    if (githubUpdates && graph.allTasks.any { it.path == ':nanotimer:bundleRelease' }) {
+        throw new GradleException("GitHub builds are distributed as APKs, not Play bundles")
+    }
+    if (githubUpdates && graph.allTasks.any { it.path == ':nanotimer:assembleRelease' }
+            && (!releaseStoreFile || !releaseKeyAlias)) {
+        throw new GradleException("Configure the release keystore and key alias to sign the GitHub APK")
+    }
+}
 
 android {
     signingConfigs {
@@ -53,7 +65,7 @@ android {
             release {
                 storeFile file(releaseStoreFile)
                 storePassword localProperties.getProperty('release.storePassword') ?: System.getenv('CUBENCH_STORE_PASSWORD')
-                keyAlias localProperties.getProperty('release.keyAlias')
+                keyAlias releaseKeyAlias
                 keyPassword localProperties.getProperty('release.keyPassword') ?: System.getenv('CUBENCH_KEY_PASSWORD')
             }
         }
@@ -73,6 +85,7 @@ android {
             // touching it or its data.
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            resValue 'bool', 'github_updates_enabled', 'false'
             resValue 'string', 'coach_url', localProperties.getProperty('coach.url', '')
             // -PnoCoachToken builds the view of an install that has not paid for the coach.
             resValue 'string', 'coach_token',
@@ -83,9 +96,10 @@ android {
         release {
             // The owner's own APK only, while the gate is on (see releaseCoach). Until each install
             // has its own identity (C2) a token here is one shared by every user who has the APK.
-            resValue 'string', 'coach_url', releaseCoachUrl
-            resValue 'string', 'coach_token', releaseCoachToken
-            resValue 'bool', 'coach_purchase_debug', releasePurchaseDebug.toString()
+            resValue 'bool', 'github_updates_enabled', githubUpdates.toString()
+            resValue 'string', 'coach_url', githubUpdates ? '' : releaseCoachUrl
+            resValue 'string', 'coach_token', githubUpdates ? '' : releaseCoachToken
+            resValue 'bool', 'coach_purchase_debug', (!githubUpdates && releasePurchaseDebug).toString()
             resValue 'string', 'usage_integrity_project', integrityProject
             if (releaseStoreFile) {
                 signingConfig signingConfigs.release

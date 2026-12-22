@@ -200,6 +200,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private boolean timerFocused; // the screen has stood down for a solve, so the preview has too
   private SmartCubeSolveController solveController;
   private SolveStepBar solveStepBar;
+  private boolean finishedCfopBreakdown;
   private View stepBreakdown; // the bar and its stats as one block, so a solve can move both
   private StepSplitsView stepSplits;
   private CubeMethod splitColumnsMethod;
@@ -266,9 +267,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
     smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
         timerColor(R.attr.timerAccentInk), timerColor(R.attr.timerInk));
-    // On the timer the chip is only worth a place in the bar when there is a cube behind it. The
-    // history screen keeps it greyed instead, as the way in to pairing one.
-    smartCubeChip.setHideWhenDisconnected(true);
     solveController = new SmartCubeSolveController(new SolveControllerListener());
     liveCube = new LiveCubeView(layoutTouchListener, false);
     statePreview = new ScrambleStatePreview(this, layoutTouchListener);
@@ -583,6 +581,11 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     focusDot.setColor(accent);
     tvVerdictChip = (TextView) findViewById(R.id.tvVerdictChip);
     solveStepBar = (SolveStepBar) findViewById(R.id.solveStepBar);
+    solveStepBar.setOnClickListener(view -> {
+      if (finishedCfopBreakdown && lastSolveTime != null && canSwitchTimerPage()) {
+        openLastSolve();
+      }
+    });
     int[] stepColors = SolveStepBars.stepColors(this,
         lightTimer ? R.array.timer_light_step_colors : R.array.solve_step_colors);
     solveStepBar.setPalette(stepColors, timerColor(R.attr.timerInk));
@@ -782,6 +785,15 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void updateHistoryTab() {
     findViewById(R.id.tabHistory).setEnabled(!recordPending && pendingWrites == 0);
+    updateStepBarAction();
+  }
+
+  private void updateStepBarAction() {
+    boolean openable = finishedCfopBreakdown && lastSolveTime != null
+        && timerState == TimerState.STOPPED && !recordPending && pendingWrites == 0;
+    solveStepBar.setClickable(openable);
+    solveStepBar.setFocusable(openable);
+    solveStepBar.setContentDescription(openable ? getText(R.string.last_solve) : null);
   }
 
   /**
@@ -1086,9 +1098,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       menu.findItem(R.id.itAddTime).setVisible(false);
     }
     setUpQuickAction(menu);
-    // The chip sits with the other items now, and takes its item with it when it goes: without a
-    // cube there is a gap in the bar otherwise. The loop above is what takes it away during a run,
-    // so the bar stays a tap target.
+    // The chip stays available between solves, including before the first connection.
     MenuItem smartCubeItem = menu.findItem(R.id.itSmartCube);
     smartCubeChip.bind(smartCubeItem, smartCubeItem != null ? smartCubeItem.getActionView() : null);
     return true;
@@ -1283,7 +1293,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     Options.INSTANCE.setLastSolveHintSeen(true);
     CharSequence text = getString(R.string.last_solve_hint);
     // Gives up when the bar has no room for the button: the hint is not worth a dimmed screen.
-    lastSolveHint = SpotlightOverlay.show(this, () -> findViewById(R.id.itLastSolve), text, () -> {
+    lastSolveHint = SpotlightOverlay.show(this,
+        () -> finishedCfopBreakdown ? solveStepBar : findViewById(R.id.itLastSolve), text, () -> {
       dismissLastSolveHint();
       openLastSolve();
     }, this::dismissLastSolveHint);
@@ -1394,6 +1405,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   /** Every assignment goes through here so the DNF item's label follows the solve it acts on. */
   private void setLastSolveTime(SolveTime solveTime) {
     lastSolveTime = solveTime;
+    updateStepBarAction();
     supportInvalidateOptionsMenu();
   }
 
@@ -1503,6 +1515,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     runOnUiThread(new Runnable() {
       @Override
       public void run() {
+        hideStepBreakdown();
         lastSolveSteps = Collections.emptyList(); // a hand-entered time is now the last solve, and no cube saw it
         lastSolveMoves = "";
         lastSolveGyroTrack = null;
@@ -1621,6 +1634,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private void recordStoppedSolve(long solveDuration, long timeToSave, boolean save) {
     recordPending = false;
     captureSolveDetails(solveDuration);
+    finishedCfopBreakdown = save && !solveType.hasSteps()
+        && lastSolveMethod == CubeMethod.CFOP && !lastSolveSteps.isEmpty();
     if (save) {
       saveTime(timeToSave, autoPenalty());
     } else {
@@ -1784,7 +1799,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // A cross-button stop already asks; asking twice would be the same question.
     fastSolvePending = !skipRecordPanel && isSuspiciouslyFast(solveTime.getTime());
     boolean cubeTimed = time > 0 && !lastSolveMoves.isEmpty();
-    if (cubeTimed) {
+    if (cubeTimed && !finishedCfopBreakdown) {
       putLastSolveInBar();
     }
     lastSolveHintDue = cubeTimed && !Options.INSTANCE.isLastSolveHintSeen();
@@ -2294,6 +2309,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   private void hideStepBreakdown() {
+    finishedCfopBreakdown = false;
+    updateStepBarAction();
     shownSteps = Collections.emptyList();
     shownStepNames = null;
     shownPauses = Collections.emptyList();

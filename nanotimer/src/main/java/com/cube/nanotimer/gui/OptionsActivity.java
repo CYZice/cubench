@@ -19,6 +19,7 @@ import com.cube.nanotimer.gui.widget.CoachPlansForDialog;
 import com.cube.nanotimer.gui.widget.CoachPlansGuard;
 import com.cube.nanotimer.gui.widget.LanguagePicker;
 import com.cube.nanotimer.gui.widget.ReleaseNotes;
+import com.cube.nanotimer.gui.widget.ReleaseUpdate;
 import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.dialog.CoachCodeDialog;
 import com.cube.nanotimer.services.db.DataCallback;
@@ -91,6 +92,14 @@ public class OptionsActivity extends NanoTimerActivity implements SelectionHandl
       guardPreferredMethod();
       showUsageSharing();
       showLanguage();
+      Preference update = findPreference("check_updates");
+      if (update != null) {
+        if (getResources().getBoolean(R.bool.github_updates_enabled)) {
+          ReleaseUpdate.bind(getActivity(), update);
+        } else {
+          getPreferenceScreen().removePreference(update);
+        }
+      }
 
       // Null when the reflection-based PreferenceFragment could not build its manager, which it
       // swallows rather than crashing on.

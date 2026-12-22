@@ -69,6 +69,7 @@
              android:text="@string/drill_cross_column_moves"/>
 
           <TextView
+             android:id="@+id/tvDrillCrossTimeColumn"
              style="@style/DrillTargetHeading"
              android:layout_width="@dimen/drill_cross_planning_column"
              android:gravity="end"

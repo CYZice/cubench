@@ -3,8 +3,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-  <!-- First on the right, as on the history screen. SmartCubeChip takes this item away entirely
-       when no cube is connected: here it would only be a way in to pairing one mid solve. -->
   <item android:id="@+id/itSmartCube"
      android:title="@string/smart_cube_title"
      app:actionLayout="@layout/smart_cube_chip"
@@ -12,7 +10,8 @@
 
   <item android:id="@id/itDrills"
      android:icon="@drawable/ic_menu_drill"
-     android:title="@string/menu_drills"/>
+     android:title="@string/menu_drills"
+     app:showAsAction="always"/>
 
   <!-- No showAsAction on any of these: the solve type picks which one goes to the action bar,
        and TimerActivity promotes it. -->

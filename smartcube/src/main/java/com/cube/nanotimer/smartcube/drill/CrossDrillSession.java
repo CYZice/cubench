@@ -4,6 +4,8 @@ import com.cube.nanotimer.drill.DrillSpec;
 
 import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
+import com.cube.nanotimer.smartcube.model.Face;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
 import com.cube.nanotimer.smartcube.step.FaceTurns;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,6 +39,16 @@ import java.util.List;
  */
 public final class CrossDrillSession {
 
+  public enum Goal {
+    CROSS(0), CROSS_PLUS_ONE(1), CF(4);
+
+    private final int pairs;
+
+    Goal(int pairs) {
+      this.pairs = pairs;
+    }
+  }
+
   private static final long NOT_SHOWN = -1;
 
   /**
@@ -55,6 +67,8 @@ public final class CrossDrillSession {
   private static final String FACE_ORDER = "UDLRFB";
 
   private final DrillSpec spec;
+  private final Goal goal;
+  private final Face face;
   private final int[] crossEdges;
   private final List<CrossDrillRep> reps = new ArrayList<CrossDrillRep>();
 
@@ -71,10 +85,16 @@ public final class CrossDrillSession {
   private boolean planningExpired;
 
   public CrossDrillSession(DrillSpec spec) {
+    this(spec, Goal.CROSS);
+  }
+
+  public CrossDrillSession(DrillSpec spec, Goal goal) {
     if (spec.getType() != DrillSpec.Type.CROSS) {
       throw new IllegalArgumentException("Not a cross drill: " + spec.getType());
     }
     this.spec = spec;
+    this.goal = goal;
+    this.face = Face.valueOf(spec.getCrossFace());
     this.crossEdges = CROSS_EDGES[FACE_ORDER.indexOf(spec.getCrossFace())];
   }
 
@@ -177,7 +197,7 @@ public final class CrossDrillSession {
       // Turned before the scramble was up and delivered late: the cube takes it, the clock and the
       // stored solution do not.
       cube.applyMove(move.getFace(), move.isPrime());
-      return isCrossBuilt() ? complete() : null;
+      return isGoalReached() ? complete() : null;
     }
     if (moves.isEmpty()) {
       firstMoveMs = at;
@@ -185,7 +205,7 @@ public final class CrossDrillSession {
     moves.add(move);
     lastMoveMs = at;
     cube.applyMove(move.getFace(), move.isPrime());
-    return isCrossBuilt() ? complete() : null;
+    return isGoalReached() ? complete() : null;
   }
 
   /**
@@ -241,6 +261,11 @@ public final class CrossDrillSession {
     return true;
   }
 
+  public boolean isGoalReached() {
+    return isCrossBuilt() && (goal == Goal.CROSS
+        || CFOPStepDetector.slotsDoneCount(cube.toFaceCube(), face) >= goal.pairs);
+  }
+
   /**
    * The four edges this cross is made of, by the slot each one belongs in, for a screen that shows
    * those four and greys the rest.
@@ -260,7 +285,7 @@ public final class CrossDrillSession {
   }
 
   private CrossDrillRep complete() {
-    boolean built = isCrossBuilt();
+    boolean built = isGoalReached();
     // On the cube's clock, not the host's: the turns are stamped on that one, and the offsets the
     // rep is stored with are measured from this.
     long shownAt = shownOnCubeClock();

@@ -49,6 +49,7 @@ public class SelectorListDialog extends NanoTimerDialogFragment {
   private static final String ARG_TITLE = "title";
   private static final String ARG_NOTE = "note";
   private static final String ARG_HELP = "help";
+  private static final String ARG_READ_ONLY = "readOnly";
   private static final String ARG_HEAD_ICON = "headIcon";
   private static final String ARG_HEAD_COLOR = "headColor";
   private static final String ARG_NAMES = "names";
@@ -139,6 +140,11 @@ public class SelectorListDialog extends NanoTimerDialogFragment {
     return this;
   }
 
+  public SelectorListDialog setReadOnly() {
+    getArguments().putBoolean(ARG_READ_ONLY, true);
+    return this;
+  }
+
   /** A value per row in the record colour, before the count ("" for none), such as the row's best. */
   public SelectorListDialog setFigures(ArrayList<String> figures) {
     getArguments().putStringArrayList(ARG_FIGURES, figures);
@@ -176,20 +182,28 @@ public class SelectorListDialog extends NanoTimerDialogFragment {
     }
     lvItems.setAdapter(new RowAdapter(getActivity(), rows));
 
-    final AlertDialog dialog = new AlertDialog.Builder(getActivity(), R.style.NanoTimerDialogTheme).setView(v).create();
+    boolean readOnly = args.getBoolean(ARG_READ_ONLY);
+    AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.NanoTimerDialogTheme)
+        .setView(v);
+    if (readOnly) {
+      builder.setPositiveButton(android.R.string.ok, null);
+    }
+    final AlertDialog dialog = builder.create();
     dialog.setCanceledOnTouchOutside(true);
     dialog.setCustomTitle(buildHeader(args));
 
-    lvItems.setOnItemClickListener(new OnItemClickListener() {
-      @Override
-      public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-        dialog.dismiss();
-        // Null after the process was restored under the dialog: there is nothing left to tell.
-        if (handler != null) {
-          handler.itemSelected(id, i);
+    if (!readOnly) {
+      lvItems.setOnItemClickListener(new OnItemClickListener() {
+        @Override
+        public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
+          dialog.dismiss();
+          // Null after the process was restored under the dialog: there is nothing left to tell.
+          if (handler != null) {
+            handler.itemSelected(id, i);
+          }
         }
-      }
-    });
+      });
+    }
     // Always opens at the top, never scrolled to the row you are on: the list is read from the
     // start, and landing part way down it hides the entries above without saying so. The row you
     // are on is marked, which is what tells you where you are.

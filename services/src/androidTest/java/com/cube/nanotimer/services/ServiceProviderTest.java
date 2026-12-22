@@ -939,7 +939,7 @@ public class ServiceProviderTest {
     saveTime(10, 1440936000000L); // 30/08 14:00
     saveTime(20, 1440939600000L); // 30/08 15:00
 
-    List<FrequencyData> frequencyData = provider.getFrequencyData(solveType1, 1439625600000L); // 15/08 10:00
+    List<FrequencyData> frequencyData = provider.getFrequencyData(solveType1, 1439625600000L, 0); // 15/08 10:00
     assertFrequencyDataEquals(frequencyData.get(0), 1439589600000L, 0); // 15/08
     assertFrequencyDataEquals(frequencyData.get(1), 1439676000000L, 0); // 16/08
     assertFrequencyDataEquals(frequencyData.get(4), 1439935200000L, 0); // 19/08
@@ -951,6 +951,29 @@ public class ServiceProviderTest {
     assertFrequencyDataEquals(frequencyData.get(12), 1440626400000L, 0); // 27/08
     assertFrequencyDataEquals(frequencyData.get(14), 1440799200000L, 0); // 29/08
     assertFrequencyDataEquals(frequencyData.get(15), 1440885600000L, 4); // 30/08
+  }
+
+  @Test
+  public void frequencyCountsOnlyTheLastSolvesAcrossDays() {
+    provider.deleteHistory();
+    long oldestDay = 1440576000000L;
+    long newestDay = 1440928800000L;
+    for (int i = 0; i < 48; i++) {
+      saveTime(10_000, oldestDay + i);
+    }
+    saveTime(-1, newestDay);
+    saveTime(12_000, newestDay + 1);
+    saveTime(13_000, newestDay + 2);
+
+    List<FrequencyData> days = provider.getFrequencyData(solveType1, 0, 50);
+    assertEquals(5, days.size());
+    assertEquals(47, days.get(0).getSolvesCount());
+    assertEquals(3, days.get(4).getSolvesCount());
+    int total = 0;
+    for (FrequencyData day : days) {
+      total += day.getSolvesCount();
+    }
+    assertEquals(50, total);
   }
 
   @Test

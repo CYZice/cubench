@@ -336,8 +336,8 @@
   <string name="chart_type_distribution">Distribution</string>
   <string name="graph_help_title">What these graphs show</string>
   <string name="graph_help_body">Choose a graph on the right and a time range beside it. Smooth evens out spikes so the trend is easier to see.</string>
-  <string name="graph_help_progression">Every solve in order, with the Ao5 and Ao12 running through them.</string>
-  <string name="graph_help_frequency">How many solves you did on each day.</string>
+  <string name="graph_help_progression">Tap a time to open its solve. Ao5 and Ao12 use the original results in the selected range, including penalties. Blind Ao12 uses successful solves. Smoothing only changes the time line.</string>
+  <string name="graph_help_frequency">Attempts per day in the selected range, including DNFs.</string>
   <string name="graph_help_distribution">How many solves landed in each time range. The number under a bar is where its range starts.</string>
 
   <string name="best_times">Best times</string>
@@ -964,6 +964,10 @@
   <!-- History screen -->
   <string name="history_statistics">Statistics</string>
   <string name="history_smart_analysis">Smart analysis</string>
+  <string name="history_all_statistics">All stats</string>
+  <string name="history_recent_charts">Last %1$d solves</string>
+  <string name="history_group_best">Group best</string>
+  <string name="history_step_scope">Step averages · %1$s for this method</string>
   <string name="timer_mean">Mean</string>
   <string name="timer_best">Best</string>
   <string name="timer_worst">Worst</string>
@@ -2029,4 +2033,11 @@
   <string name="coach_daily_next">Next: %s</string>
   <string name="coach_daily_summary">%1$d cases, %2$d of %3$d reps clean.</string>
   <string name="coach_daily_summary_slipped">Slipped, back tomorrow: %s.</string>
+  <string name="history_algorithm_library">Algorithm library</string>
+  <string name="drill_cross_goal">Training goal</string>
+  <string name="drill_cross_goal_pair_hint">Build the cross and insert one F2L pair</string>
+  <string name="drill_cross_goal_cf_hint">Complete the first two layers</string>
+  <string name="drill_cross_goal_missed">Goal not reached</string>
+  <string name="drill_cross_goal_completed">completed</string>
+  <string name="drill_cross_goal_execution">Execution</string>
 </resources>

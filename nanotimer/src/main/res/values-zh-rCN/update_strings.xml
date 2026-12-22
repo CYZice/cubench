@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="update_check">检查更新</string>
+  <string name="update_version">当前版本：%1$s</string>
+  <string name="update_checking">正在检查 GitHub 更新…</string>
+  <string name="update_error">暂时无法检查更新，点击重试。</string>
+  <string name="update_no_release">还没有发布正式版本。</string>
+  <string name="update_no_apk">最新版本未附带 Android 安装包。</string>
+  <string name="update_up_to_date">%1$s · 已是最新版本</string>
+  <string name="update_available">Cubench %1$s 可更新</string>
+  <string name="update_download_hint">用浏览器下载 APK，然后打开安装包，在 Android 中确认更新。</string>
+  <string name="update_download">下载 APK</string>
+  <string name="update_release_page">发布页</string>
+  <string name="update_no_browser">设备上没有可打开 GitHub 链接的应用。</string>
+</resources>

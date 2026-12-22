@@ -57,6 +57,8 @@ Java, built with Gradle. Modules:
 ./gradlew test                 # unit tests, all modules
 ```
 
+See [Publishing the GitHub Android build](GITHUB_RELEASE.md) for the signed APK and update channel.
+
 ## Acknowledgements
 
 * The FTO (Face-Turning Octahedron) random-state scrambler is a Java port of the solver from [cstimer](https://github.com/cs0x7f/cstimer) by Shuang Chen (cs0x7f) and contributors (`src/js/solver/ftocta.js` and the supporting `mathlib.js`), used under the GPL-3.0 license.

@@ -797,6 +797,9 @@ public class ServiceProviderImpl implements ServiceProvider {
       q.append("   AND ").append(DB.COL_TIMEHISTORY_TIME).append(" > 0");
     }
     q.append(" ORDER BY ").append(sortColumn).append(sortOrder);
+    if (timesSort == TimesSort.TIMESTAMP) {
+      q.append(", ").append(DB.COL_ID).append(" DESC");
+    }
     if (pageSize != null) {
       q.append(" LIMIT ").append(pageSize);
     }
@@ -3342,28 +3345,36 @@ public class ServiceProviderImpl implements ServiceProvider {
     return st;
   }
 
-  public List<FrequencyData> getFrequencyData(SolveType solveType, Long from) {
-    List<FrequencyData> frequencyData = new ArrayList<FrequencyData>();
-    List<SolveTime> solveTimes = getHistory(solveType, from).getSolveTimes();
+  public List<FrequencyData> getFrequencyData(SolveType solveType, long from, int lastSolves) {
+    List<FrequencyData> frequencyData = new ArrayList<>();
+    List<SolveTime> solveTimes = lastSolves > 0
+        ? getHistoryTimes(solveType, null, true, lastSolves, TimesSort.TIMESTAMP)
+        : getHistoryTimes(solveType, from, false, null, TimesSort.TIMESTAMP);
     if (solveTimes.isEmpty()) {
       return frequencyData;
     }
-    long dayDuration = 24 * 60 * 60 * 1000;
-    long dayStart = getDayStart((from == null || from == 0) ? solveTimes.get(solveTimes.size() - 1).getTimestamp() : from);
-    long nextDayStart = dayStart + dayDuration;
-    long currentTime = System.currentTimeMillis();
-    while (dayStart < currentTime) {
+    int index = solveTimes.size() - 1;
+    long oldest = solveTimes.get(index).getTimestamp();
+    Calendar day = Calendar.getInstance();
+    day.setTimeInMillis(from == 0 || lastSolves > 0 ? oldest : from);
+    day.set(Calendar.HOUR_OF_DAY, 0);
+    day.set(Calendar.MINUTE, 0);
+    day.set(Calendar.SECOND, 0);
+    day.set(Calendar.MILLISECOND, 0);
+    long dayStart = day.getTimeInMillis();
+    long newest = solveTimes.get(0).getTimestamp();
+    long end = lastSolves > 0 ? newest : Math.max(System.currentTimeMillis(), newest);
+    while (dayStart <= end) {
+      day.add(Calendar.DATE, 1);
+      long nextDayStart = day.getTimeInMillis();
       int solvesCount = 0;
-      for (SolveTime solveTime : solveTimes) {
-        long ts = solveTime.getTimestamp();
-        if (ts >= dayStart && ts < nextDayStart) {
-          solvesCount++;
-        }
+      while (index >= 0 && solveTimes.get(index).getTimestamp() < nextDayStart) {
+        solvesCount++;
+        index--;
       }
       frequencyData.add(new FrequencyData(solvesCount, dayStart));
 
       dayStart = nextDayStart;
-      nextDayStart = dayStart + dayDuration;
     }
     return frequencyData;
   }
@@ -3393,16 +3404,6 @@ public class ServiceProviderImpl implements ServiceProvider {
       cursor.close();
     }
     return scrambleTypes;
-  }
-
-  private long getDayStart(long ts) {
-    Calendar cal = Calendar.getInstance(TimeZone.getDefault());
-    cal.setTimeInMillis(ts);
-    cal.set(Calendar.HOUR_OF_DAY, 0);
-    cal.set(Calendar.MINUTE, 0);
-    cal.set(Calendar.SECOND, 0);
-    cal.set(Calendar.MILLISECOND, 0);
-    return cal.getTimeInMillis();
   }
 
   private void recalculateAverages(long timestamp, SolveType solveType) { // TODO see if can improve (very slow, makes updating 100 times take from 1.2s (when method disabled) to 36s!) (see ServiceProviderTest.testDBPerfs())

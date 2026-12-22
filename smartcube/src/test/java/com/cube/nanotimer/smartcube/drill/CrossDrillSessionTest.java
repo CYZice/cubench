@@ -53,6 +53,38 @@ public class CrossDrillSessionTest {
         CubieCube.SOLVED_FACELET.equals(session.getFacelets()));
   }
 
+  @Test
+  public void crossPlusOneCanFinishBeforeCf() {
+    DrillSpec spec = DrillSpec.cross("goals", "D", 1, 0, null);
+    CrossDrillSession plusOne = new CrossDrillSession(spec, CrossDrillSession.Goal.CROSS_PLUS_ONE);
+    CrossDrillSession cf = new CrossDrillSession(spec, CrossDrillSession.Goal.CF);
+    Hand pairHand = new Hand(plusOne);
+    Hand cfHand = new Hand(cf);
+    String scramble = "U R U R'";
+    assertTrue(pairHand.next(scramble + " D"));
+    assertTrue(cfHand.next(scramble + " D"));
+
+    assertNotNull(pairHand.turn("D'"));
+    assertNull(cfHand.turn("D'"));
+    assertTrue(cf.isCrossBuilt());
+    assertFalse(cf.isGoalReached());
+
+    CrossDrillRep completed = cfHand.turn("R U' R'");
+    assertNotNull(completed);
+    assertTrue(completed.isBuilt());
+    assertEquals(3 * GAP_MS, completed.getExecutionMs());
+    assertFalse(CubieCube.SOLVED_FACELET.equals(cf.getFacelets()));
+  }
+
+  @Test
+  public void completeLayersOnOtherFaceDoNotFinishCf() {
+    DrillSpec spec = DrillSpec.cross("goals", "D", 1, 0, null);
+    CrossDrillSession cf = new CrossDrillSession(spec, CrossDrillSession.Goal.CF);
+    assertTrue(cf.nextRep("D"));
+    assertFalse(cf.isGoalReached());
+    assertFalse(cf.declareFinished().isBuilt());
+  }
+
   /** Each face is asked about its own four edges, and about nobody else's. */
   @Test
   public void everyFaceIsCheckedAgainstItsOwnEdges() {

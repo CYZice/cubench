@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="update_check">Check for updates</string>
+  <string name="update_version">Installed version: %1$s</string>
+  <string name="update_checking">Checking GitHub…</string>
+  <string name="update_error">Couldn’t check for updates. Tap to retry.</string>
+  <string name="update_no_release">No stable release has been published yet.</string>
+  <string name="update_no_apk">The latest release has no Android APK.</string>
+  <string name="update_up_to_date">%1$s · Up to date</string>
+  <string name="update_available">Cubench %1$s is available</string>
+  <string name="update_download_hint">Download the APK in your browser, then open it to confirm the update in Android.</string>
+  <string name="update_download">Download APK</string>
+  <string name="update_release_page">Release page</string>
+  <string name="update_no_browser">No app can open the GitHub link.</string>
+</resources>

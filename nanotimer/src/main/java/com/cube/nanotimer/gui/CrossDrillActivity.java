@@ -949,9 +949,9 @@ public class CrossDrillActivity extends DrillScreenActivity {
       } else {
         moves.setText(goal == Goal.CROSS ? R.string.drill_cross_row_missed
             : R.string.drill_cross_goal_missed);
-        moves.setTextColor(ContextCompat.getColor(this, R.color.secondary_text));
+        moves.setTextColor(practiceInk(R.color.secondary_text));
         planning.setText(R.string.drill_case_no_time);
-        planning.setTextColor(ContextCompat.getColor(this, R.color.secondary_text));
+        planning.setTextColor(practiceInk(R.color.secondary_text));
       }
       TextView verdict = row.findViewById(R.id.tvDrillCrossRepVerdict);
       int outcome = outcomeOf(rep);
@@ -962,8 +962,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
         verdict.setTextColor(ContextCompat.getColor(this, R.color.on_accent));
         GradientDrawable chip = new GradientDrawable();
         chip.setCornerRadius(11 * getResources().getDisplayMetrics().density);
-        chip.setColor(ContextCompat.getColor(this,
-            shortest ? R.color.green_soft : R.color.warning));
+        chip.setColor(practiceInk(shortest ? R.color.green_soft : R.color.warning));
         verdict.setBackground(chip);
       } else {
         verdict.setVisibility(View.GONE);

@@ -1828,13 +1828,13 @@ public class ServiceProviderImpl implements ServiceProvider {
   }
 
   /**
-   * Each case over its own last {@code perCase} one-algorithm solves, so a rare case keeps its rows
-   * however long ago it came up. One algorithm is fewer than two parts, as in
+   * Each case over its latest {@code perCase} occurrences. F2L pair substeps are counted across
+   * slots; last-layer steps must use fewer than two parts, as in
    * {@link CaseKnowledgeStore}: parts are only stored where a step took more than one. Capped here
    * rather than in SQL: a window function needs SQLite 3.25, which Android has only from API 30.
    */
   @Override
-  public List<StepStats> getOneAlgorithmCaseStatistics(SolveType solveType, CubeMethod method,
+  public List<StepStats> getAnalysisCaseStatistics(SolveType solveType, CubeMethod method,
       int perCase) {
     String parts = "(SELECT COUNT(*) FROM " + DB.TABLE_SMARTCUBE_SOLVESTEP + " p"
         + " WHERE p." + DB.COL_SMARTCUBE_SOLVESTEP_TIMEHISTORY_ID
@@ -1850,12 +1850,16 @@ public class ServiceProviderImpl implements ServiceProvider {
     q.append("  FROM ").append(DB.TABLE_SMARTCUBE_SOLVESTEP).append(" s");
     q.append("  JOIN (").append(methodSolvesWindow(Integer.MAX_VALUE)).append(") h");
     q.append("    ON h.").append(DB.COL_ID).append(" = s.").append(DB.COL_SMARTCUBE_SOLVESTEP_TIMEHISTORY_ID);
-    q.append(" WHERE s.").append(DB.COL_SMARTCUBE_SOLVESTEP_SUB_INDEX).append(" IS NULL");
+    String stepName = "s." + DB.COL_SMARTCUBE_SOLVESTEP_NAME;
+    String subIndex = "s." + DB.COL_SMARTCUBE_SOLVESTEP_SUB_INDEX;
+    q.append(" WHERE ((").append(subIndex).append(" IS NULL AND ").append(parts).append(" < 2)");
+    q.append(" OR (").append(subIndex).append(" IS NOT NULL AND ")
+        .append(stepName).append(" GLOB '").append(PAIR_PREFIX).append("*_*'))");
     q.append("   AND (h.").append(DB.COL_TIMEHISTORY_SMARTCUBE_STOPPED_STEP).append(" IS NULL");
     q.append("     OR h.").append(DB.COL_TIMEHISTORY_SMARTCUBE_STOPPED_STEP);
     q.append("    <> s.").append(DB.COL_SMARTCUBE_SOLVESTEP_STEP_INDEX).append(")");
-    q.append("   AND ").append(parts).append(" < 2");
-    q.append(" ORDER BY h.").append(DB.COL_TIMEHISTORY_TIMESTAMP).append(" DESC");
+    q.append(" ORDER BY h.").append(DB.COL_TIMEHISTORY_TIMESTAMP).append(" DESC, h.")
+        .append(DB.COL_ID).append(" DESC, ").append(subIndex).append(" DESC");
 
     // name -> {count, total, recognition, best, worst}, squares kept apart as a double
     Map<String, long[]> sums = new LinkedHashMap<String, long[]>();
@@ -1866,6 +1870,12 @@ public class ServiceProviderImpl implements ServiceProvider {
     if (cursor != null) {
       for (cursor.moveToFirst(); !cursor.isAfterLast(); cursor.moveToNext()) {
         String name = cursor.getString(0);
+        if (name.startsWith(PAIR_PREFIX)) {
+          name = MethodStatistics.caseCodeOf(name);
+          if (name == null) {
+            continue;
+          }
+        }
         long[] sum = sums.get(name);
         if (sum == null) {
           sum = new long[] { 0, 0, 0, Long.MAX_VALUE, 0 };

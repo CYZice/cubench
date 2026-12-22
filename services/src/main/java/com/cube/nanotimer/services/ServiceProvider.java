@@ -67,7 +67,7 @@ public interface ServiceProvider {
   String getSmartcubeCube(int solveTimeId);
   List<FrequencyData> getFrequencyData(SolveType solveType, long from, int lastSolves);
   MethodStatistics getMethodStatistics(SolveType solveType, CubeMethod method, int lastSolves);
-  List<StepStats> getOneAlgorithmCaseStatistics(SolveType solveType, CubeMethod method,
+  List<StepStats> getAnalysisCaseStatistics(SolveType solveType, CubeMethod method,
       int perCase);
   int getSmartcubeSolvesCount(SolveType solveType);
 

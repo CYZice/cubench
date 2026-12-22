@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -152,15 +153,20 @@ public class DrillSetupActivity extends NanoTimerActivity
   private View casesRow;
   private Button btStart;
   private int[] startPadding;
+  private boolean light;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    light = MainTabs.isLight(this);
+    applyPracticeTheme();
     super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
     setContentView(R.layout.drill_setup);
     setTitle(R.string.drill_setup_title);
 
     // Before the bar asks for it: onCreateOptionsMenu binds the chip this builds.
-    smartCubeChip = new SmartCubeChip(this, this::openSmartCubeConnect);
+    smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
+        themeColor(R.attr.timerAccentInk), themeColor(R.attr.timerInk));
 
     crossOptions = findViewById(R.id.llDrillCrossOptions);
     crossGoal = findViewById(R.id.spDrillCrossGoal);
@@ -168,9 +174,13 @@ public class DrillSetupActivity extends NanoTimerActivity
     tvCasesCount = findViewById(R.id.tvDrillCasesCount);
     llPicked = findViewById(R.id.llDrillCasesPicked);
     btStart = findViewById(R.id.btDrillStart);
+    if (light) {
+      btStart.setStateListAnimator(null);
+    }
     startPadding = new int[] {btStart.getPaddingLeft(), btStart.getPaddingTop(),
         btStart.getPaddingRight(), btStart.getPaddingBottom()};
-    palette = StepPalette.cfop(this);
+    palette = StepPalette.cfop(this,
+        light ? R.array.timer_light_step_colors : R.array.solve_step_colors);
     planningSeconds = findViewById(R.id.llDrillPlanningSeconds);
     tvPracticeHint = findViewById(R.id.tvDrillPracticeHint);
     final View layerChip = findViewById(R.id.vColourChip);
@@ -306,6 +316,10 @@ public class DrillSetupActivity extends NanoTimerActivity
     getMenuInflater().inflate(R.menu.drill_setup_menu, menu);
     MenuItem item = menu.findItem(R.id.itSmartCube);
     smartCubeChip.bind(item != null ? item.getActionView() : null);
+    if (light) {
+      menu.findItem(R.id.itDrillStats).getIcon().mutate().setTint(themeColor(R.attr.timerInk));
+      menu.findItem(R.id.itDrillHelp).getIcon().mutate().setTint(themeColor(R.attr.timerMutedInk));
+    }
     return super.onCreateOptionsMenu(menu);
   }
 
@@ -349,16 +363,18 @@ public class DrillSetupActivity extends NanoTimerActivity
     boolean connected = SmartCubeManager.INSTANCE.isConnected();
     if (connected) {
       btStart.setText(R.string.drill_start);
-      btStart.setBackgroundResource(R.drawable.hero_start_button);
-      btStart.setTextColor(ContextCompat.getColorStateList(this, R.color.on_accent_ink));
+      btStart.setBackgroundResource(light ? R.drawable.drill_setup_start_light : R.drawable.hero_start_button);
+      btStart.setTextColor(light ? ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
+          : ContextCompat.getColorStateList(this, R.color.on_accent_ink));
     } else {
-      btStart.setText(SmartCubeMarkLabel.of(this, getString(R.string.drill_connect_cube), 22));
-      btStart.setBackgroundResource(R.drawable.connect_cube_button);
-      btStart.setTextColor(ContextCompat.getColor(this, R.color.white));
+      btStart.setText(SmartCubeMarkLabel.of(this, getString(R.string.drill_connect_cube), 22,
+          themeColor(R.attr.timerAccentInk)));
+      btStart.setBackgroundResource(light ? R.drawable.drill_setup_connect_light : R.drawable.connect_cube_button);
+      btStart.setTextColor(themeColor(light ? R.attr.timerAccentInk : R.attr.timerInk));
     }
     // The outline stops above the 3dp kept for Start's shadow, so the label centres on the outline.
     btStart.setPadding(startPadding[0], startPadding[1], startPadding[2],
-        startPadding[3] + (connected ? 0 : dp(3)));
+        startPadding[3] + (connected || light ? 0 : dp(3)));
   }
 
   private void buildPracticeTiles() {
@@ -400,10 +416,11 @@ public class DrillSetupActivity extends NanoTimerActivity
       GradientDrawable ground = new GradientDrawable();
       ground.setCornerRadius(dp(14));
       if (on) {
-        ground.setColor(withAlpha(colour, TILE_ALPHA));
+        ground.setColor(withAlpha(colour, light ? 0x16 : TILE_ALPHA));
         ground.setStroke(Math.round(1.5f * getResources().getDisplayMetrics().density), colour);
       } else {
-        ground.setColor(ContextCompat.getColor(this, R.color.hero_inset));
+        ground.setColor(light ? themeColor(R.attr.timerFocusPaper)
+            : ContextCompat.getColor(this, R.color.hero_inset));
       }
       tile.setBackground(new RippleDrawable(
           ColorStateList.valueOf(withAlpha(colour, 0x55)), ground, null));
@@ -412,23 +429,27 @@ public class DrillSetupActivity extends NanoTimerActivity
       icon.setColorFilter(colour, PorterDuff.Mode.SRC_IN);
       icon.setAlpha(on ? 1f : 0.7f);
       TextView name = tile.findViewById(R.id.tvPracticeName);
-      name.setTextColor(ContextCompat.getColor(this, on ? R.color.white : R.color.secondary_text));
+      name.setTextColor(themeColor(on ? R.attr.timerInk : R.attr.timerMutedInk));
       GUIUtils.setWeight(name, on ? Typeface.BOLD : Typeface.NORMAL);
     }
   }
 
   /** The card, lit from the top in the practice's colour, and every coloured mark under it. */
   private void paintPracticeColour(int colour) {
-    StepCardBackground.paint(findViewById(R.id.llDrillHero), colour);
+    if (!light) {
+      StepCardBackground.paint(findViewById(R.id.llDrillHero), colour);
+    }
 
     int[] icons = {R.id.ivDrillRepsIcon, R.id.ivDrillRecordIcon, R.id.ivDrillPlanningIcon,
         R.id.ivDrillLayerIcon};
     for (int id : icons) {
       ((ImageView) findViewById(id)).setColorFilter(colour, PorterDuff.Mode.SRC_IN);
     }
-    reps.setAccent(colour);
-    f2lCases.setAccent(colour);
-    f2lSlots.setAccent(colour);
+    int selectedInk = ContextCompat.getColor(this, light ? R.color.white : R.color.gray900);
+    int idleInk = themeColor(R.attr.timerMutedInk);
+    reps.setAccent(colour, selectedInk, idleInk);
+    f2lCases.setAccent(colour, selectedInk, idleInk);
+    f2lSlots.setAccent(colour, selectedInk, idleInk);
     ((TextView) findViewById(R.id.tvDrillCasesFamily)).setTextColor(colour);
     ((TextView) findViewById(R.id.tvDrillPictureLabel)).setTextColor(colour);
     TextView choose = findViewById(R.id.tvDrillCasesChoose);
@@ -466,6 +487,12 @@ public class DrillSetupActivity extends NanoTimerActivity
 
   private static int withAlpha(int colour, int alpha) {
     return (colour & 0x00FFFFFF) | (alpha << 24);
+  }
+
+  private int themeColor(int attr) {
+    TypedValue value = new TypedValue();
+    getTheme().resolveAttribute(attr, value, true);
+    return value.data;
   }
 
   private int dp(int value) {

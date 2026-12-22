@@ -1193,6 +1193,33 @@ public class ServiceProviderTest {
     assertEquals("pair", stats.getParts().get(0).getCode());
   }
 
+  @Test
+  public void testAnalysisCasesLimitPairOccurrencesAcrossSlots() {
+    provider.deleteHistory();
+    SolveStep pairs = new SolveStep(1, "f2l", 0, 9999, Arrays.asList(
+        subStep(0, "pair_27_rf", 1000, 100), subStep(1, "pair_27_lb", 3000, 500),
+        subStep(2, "pair_a1_fl", 4000, 800), subStep(3, "pair_rb", 5000, 1000)));
+    saveCubeSolve(CubeMethod.CFOP, null, pairs, step("oll_21", 2000, 500));
+    SolveStep stopped = new SolveStep(1, "f2l", 0, 200, Collections.singletonList(
+        subStep(0, "pair_27_rf", 200, 100)));
+    saveCubeSolve(CubeMethod.CFOP, 1, stopped);
+
+    List<StepStats> cases = provider.getAnalysisCaseStatistics(solveType1, CubeMethod.CFOP, 1);
+    assertEquals(3, cases.size());
+    for (StepStats stats : cases) {
+      assertEquals(1, stats.getCount());
+      if ("pair_27".equals(stats.getCode())) {
+        assertEquals(3000, stats.getMeanMs());
+        assertEquals(500, stats.getMeanRecognitionMs());
+      } else if ("pair_a1".equals(stats.getCode())) {
+        assertEquals(4000, stats.getMeanMs());
+      } else {
+        assertEquals("oll_21", stats.getCode());
+        assertEquals(2000, stats.getMeanMs());
+      }
+    }
+  }
+
   // Only the type's own timed solves of the method count toward a plan, and any solve on it at
   // all is a session still running.
   @Test

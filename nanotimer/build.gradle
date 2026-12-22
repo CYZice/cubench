@@ -48,6 +48,15 @@ gradle.taskGraph.whenReady { graph ->
 def releaseStoreFile = localProperties.getProperty('release.storeFile') ?: System.getenv('CUBENCH_STORE_FILE')
 def releaseKeyAlias = localProperties.getProperty('release.keyAlias') ?: System.getenv('CUBENCH_KEY_ALIAS')
 def githubUpdates = project.hasProperty('githubUpdates')
+def githubCoach = githubUpdates && project.hasProperty('githubCoach')
+def githubCoachUrl = githubCoach ? releaseCoachUrl : ''
+if (githubCoach) {
+    def endpoint = new URI(githubCoachUrl)
+    if (endpoint.scheme != 'https' || !endpoint.host || endpoint.userInfo
+            || endpoint.query || endpoint.fragment) {
+        throw new GradleException("-PgithubCoach requires an HTTPS coach.url in local.properties")
+    }
+}
 
 gradle.taskGraph.whenReady { graph ->
     if (githubUpdates && graph.allTasks.any { it.path == ':nanotimer:bundleRelease' }) {
@@ -75,7 +84,7 @@ android {
         minSdkVersion 21
         compileSdkVersion 36
         targetSdkVersion 36
-        versionCode 92
+        versionCode 93
         versionName project.property('cubenchVersion')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -97,7 +106,7 @@ android {
             // The owner's own APK only, while the gate is on (see releaseCoach). Until each install
             // has its own identity (C2) a token here is one shared by every user who has the APK.
             resValue 'bool', 'github_updates_enabled', githubUpdates.toString()
-            resValue 'string', 'coach_url', githubUpdates ? '' : releaseCoachUrl
+            resValue 'string', 'coach_url', githubUpdates ? githubCoachUrl : releaseCoachUrl
             resValue 'string', 'coach_token', githubUpdates ? '' : releaseCoachToken
             resValue 'bool', 'coach_purchase_debug', (!githubUpdates && releasePurchaseDebug).toString()
             resValue 'string', 'usage_integrity_project', integrityProject
@@ -130,11 +139,16 @@ tasks.withType(Test).configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The instrumented test dependencies pull in the old stdlib splits as well as the merged stdlib.
+configurations.matching { it.name.toLowerCase().contains('androidtest') }.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    androidTestImplementation('androidx.test.espresso:espresso-core:3.1.0', {
-        exclude group: 'com.android.support', module: 'support-annotations'
-    })
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.appcompat:appcompat:1.7.1'

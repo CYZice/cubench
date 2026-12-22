@@ -21,7 +21,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 import com.cube.nanotimer.App;
@@ -29,6 +28,7 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.coach.CoachGlossary;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
+import com.cube.nanotimer.coach.CrossTurn;
 import com.cube.nanotimer.coach.StepBaseline;
 import com.cube.nanotimer.coach.StoredCoachPlan;
 import com.cube.nanotimer.cube.AlgorithmFiguresReader;
@@ -51,7 +51,6 @@ import com.cube.nanotimer.gui.widget.CoachTodayView;
 import com.cube.nanotimer.gui.widget.CoachDailyView;
 import com.cube.nanotimer.gui.widget.cases.CaseSheet;
 import com.cube.nanotimer.gui.widget.SegmentedControl;
-import com.cube.nanotimer.gui.widget.SmartCubeConnectDialog;
 import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.SelectorFragmentDialog;
 import com.cube.nanotimer.services.db.DataCallback;
@@ -61,7 +60,6 @@ import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.helper.DialogUtils;
-import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.coach.CoachAccess;
 import com.cube.nanotimer.util.coach.CoachBeta;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
@@ -111,18 +109,6 @@ import java.util.Set;
  * over every solve it can never fall at all; a best has the same fragility and keeps its column
  * because a best is read as a record, where a worst is read as a description of how bad the step
  * routinely gets, which is not what a maximum measures.
- *
- * <p><b>Where this solve type has no cube-read solve, the Solve tab reads {@link AnalysisSample}
- * instead</b>, under a banner saying so. Its figures are about the solve type, and an empty one has
- * nothing real for the example to stand beside.
- *
- * <p><b>The Cases tab follows the reader, not the solve type.</b> Which cases they know is read over
- * every solve and drill, so for anyone a cube has ever read it shows their own standings, even
- * where the Solve tab is the example; only a reader with no cube-read solve anywhere gets the
- * example there too. The Plan tab is theirs alike.
- *
- * <p>The example cannot be swapped for the reader's own: on a solve type with no read solve that
- * would be an empty screen, and their first read solve replaces the example anyway.
  */
 public class AnalysisActivity extends NanoTimerActivity implements SelectionHandler {
 
@@ -138,8 +124,12 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   public static final String EXTRA_FAMILY = "analysisFamily";
 
   public static final int TAB_SOLVE = 0;
-  private static final int TAB_CASES = 1;
+  public static final int TAB_CASES = 1;
   public static final int TAB_PLAN = 2;
+  static final boolean COACH_ENTRY_VISIBLE = false;
+  private static final String KEY_TAB = "analysisTab";
+  private static final String KEY_CASE_FAMILY = "analysisCaseFamily";
+  private static final String KEY_NOT_STANDARD = "analysisNotStandard";
 
   /** Room left above a card scrolled to, so it does not sit flush on the tab strip. */
   private static final int PRACTICE_SCROLL_GAP_DP = 16;
@@ -212,13 +202,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   private CoachBilling.Listener billingListener;
   private CoachBeta.Listener betaListener;
   private MethodStatistics statistics;
-  private List<StepStats> oneAlgorithmCases = Collections.emptyList();
   private List<CaseKnowledge> known = Collections.emptyList();
 
-  /** What the query returned, kept apart from what is drawn: the sample stands in front of it. */
   private MethodStatistics read;
   private List<StepStats> readOneAlgorithm = Collections.emptyList();
-  private List<CaseKnowledge> readKnown = Collections.emptyList();
   private boolean knownRead;
   /** The standard-algorithms card's figures over the whole history, null until read. */
   private Map<String, AlgorithmFigures> algorithmFigures;
@@ -229,17 +216,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** Moves and TPS over the window, null until its solves have been read. */
   private TurningFigures turningFigures;
   private boolean turningReading;
-  /**
-   * Whether a cube has ever read anything of theirs, a solve of any type or a drill. Null until that
-   * read lands. It decides whether the example also stands in on the Cases and Plan tabs.
-   */
-  private Boolean hasOwnSolves;
   /** Whether this solve type's scrambles make a whole solve, which is what a breakdown reads. */
   private boolean wholeSolve;
   /** Whether a smart cube can read this puzzle at all, which only a 3x3 can. */
   private boolean readablePuzzle;
-  private boolean ctaDismissed;
-  private int[] chipPadding = {0, 0, 0, 0};
 
   /** The steps as the query returned them, in solving order, and what the table is ranked on. */
   private final List<StepStats> steps = new ArrayList<StepStats>();
@@ -247,7 +227,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    applyPracticeTheme();
     super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
     setContentView(R.layout.analysis_screen);
     setTitle(R.string.analysis_title);
 
@@ -274,6 +256,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
             showTab(index);
           }
         });
+    tabs.setAccent(MainTabs.color(this, R.attr.practiceSelection),
+        MainTabs.color(this, R.attr.timerInk), MainTabs.color(this, R.attr.timerMutedInk));
     // The one tab that will cost money is otherwise the one with no sign on it.
     tabs.setSegmentMarked(TAB_PLAN, true);
     solveRoot = findViewById(R.id.llAnalysisSolve);
@@ -287,28 +271,43 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     headings.setLabel(R.string.analysis_column_step);
     headings.rankableLabel(false); // by step is solving order, cross first, as the delta card reads
     cases = new AnalysisCases(this, findViewById(R.id.llAnalysisCases), casesListener());
-    cases.setFamily(getIntent().getStringExtra(EXTRA_FAMILY));
+    if (savedInstanceState == null) {
+      cases.setFamily(getIntent().getStringExtra(EXTRA_FAMILY));
+    } else {
+      cases.setFamily(savedInstanceState.getString(KEY_CASE_FAMILY));
+      List<String> filter = savedInstanceState.getStringArrayList(KEY_NOT_STANDARD);
+      if (filter != null) {
+        cases.filterNotStandard(filter);
+      }
+    }
     planView = new CoachPlanView(this, (LinearLayout) findViewById(R.id.llAnalysisPlanAreas),
         solveType);
     feedbackView = new CoachPlanFeedbackView(this, solveType);
     todayView = new CoachTodayView(this, findViewById(R.id.llCoachToday));
     dailyView = new CoachDailyView(this, findViewById(R.id.llCoachTodayDaily));
     wireRead();
-    wireSample();
 
     showTabStrip();
-    int asked = getIntent().getIntExtra(EXTRA_TAB, TAB_SOLVE);
+    int asked = savedInstanceState == null ? getIntent().getIntExtra(EXTRA_TAB, TAB_SOLVE)
+        : savedInstanceState.getInt(KEY_TAB, TAB_SOLVE);
     tabs.setSelection(onlySolve() || (asked == TAB_PLAN && coachClient == null) ? TAB_SOLVE : asked);
     showTab(tabs.getSelection());
     if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_OFFER, false)) {
       planStatus.openOfferWhenShown();
     }
     loadKnowledge();
-    loadOwnSolves();
     findViewById(R.id.pbAnalysisPlanLoading).postDelayed(showPlanLoading, 200);
     loadPlan();
     loadAlgorithmFigures();
     load();
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle outState) {
+    super.onSaveInstanceState(outState);
+    outState.putInt(KEY_TAB, tab);
+    outState.putString(KEY_CASE_FAMILY, cases.getFamily());
+    outState.putStringArrayList(KEY_NOT_STANDARD, new ArrayList<String>(cases.getNotStandard()));
   }
 
   @Override
@@ -347,16 +346,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     getMenuInflater().inflate(R.menu.analysis_menu, menu);
     windowItem = menu.findItem(R.id.itAnalysisWindow);
     TextView chip = (TextView) windowItem.getActionView();
-    // A background carries its own padding, and a shape has none, so the chip's is kept by hand.
-    chipPadding = new int[] {chip.getPaddingLeft(), chip.getPaddingTop(), chip.getPaddingRight(),
-        chip.getPaddingBottom()};
     chip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        if (exampleOnTab()) {
-          return; // the example is a label, not a window to pick
-        }
-        if (tab == TAB_CASES) {
+        if (tab == TAB_CASES && !cases.showsCross()) {
           askForCaseWindow();
         } else {
           askForWindow();
@@ -375,7 +368,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   @Override
   public boolean onOptionsItemSelected(MenuItem item) {
     if (item.getItemId() == R.id.itAnalysisHelp) {
-      DialogUtils.showFragment(this, AnalysisHelpDialog.newInstance(tab, exampleOnTab()));
+      DialogUtils.showFragment(this, AnalysisHelpDialog.newInstance(tab));
       return true;
     }
     if (item.getItemId() == R.id.itAnalysisPlanFeedback) {
@@ -406,10 +399,6 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   /**
    * Which slice of history the figures are read from, on the same line as what they are about.
-   *
-   * <p>Over the sample it is whose figures they are instead. There is nothing to window: the sample
-   * is one hundred-solve tally rather than a hundred solves, so a control offering to read fifty of
-   * them would be promising a filter it cannot run.
    */
   private void showWindow() {
     if (windowItem == null) {
@@ -421,21 +410,12 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (!offered) {
       return;
     }
-    boolean sampling = exampleOnTab();
     TextView chip = (TextView) windowItem.getActionView();
-    if (sampling) {
-      chip.setText(R.string.analysis_sample_chip); // no arrow: there is nothing to pick
-    } else {
-      int label = tab == TAB_CASES ? caseWindow.getLabelId() : window.getLabelId();
-      chip.setText(getString(R.string.analysis_window_chip, getString(label)));
-    }
-    chip.setBackgroundResource(sampling ? R.drawable.analysis_sample_chip : R.drawable.row_chip);
-    chip.setPadding(chipPadding[0], chipPadding[1], chipPadding[2], chipPadding[3]);
-    chip.setTextColor(ContextCompat.getColor(this,
-        sampling ? R.color.sample_ink : R.color.secondary_text));
+    int label = tab == TAB_CASES && !cases.showsCross()
+        ? caseWindow.getLabelId() : window.getLabelId();
+    chip.setText(getString(R.string.analysis_window_chip, getString(label)));
   }
 
-  /** What the screen is about, which over the sample is whose solves rather than which of theirs. */
   private void showContext() {
     ActionBar bar = getSupportActionBar();
     if (bar == null) {
@@ -443,10 +423,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     }
     // The context is what the screen is about rather than a control, so it rides on the app bar.
     String name = Utils.toSolveTypeLocalizedName(this, solveType.getName());
-    if (exampleOnTab()) {
-      bar.setSubtitle(getString(R.string.analysis_sample_subtitle));
-    } else if (readAsSolve()) {
-      // Their own method: off the example's tab, the example's method is not what is shown.
+    if (readAsSolve()) {
       bar.setSubtitle(getString(R.string.analysis_context, name,
           getString(SolveTypeMethod.nameOf(ownMethod()))));
     } else {
@@ -498,7 +475,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** Reads the Cases tab's table again alone, dropping an answer that lands after another pick. */
   private void loadCases() {
     final AnalysisCaseWindow asked = caseWindow;
-    App.INSTANCE.getService().getOneAlgorithmCaseStatistics(solveType, ownMethod(),
+    App.INSTANCE.getService().getAnalysisCaseStatistics(solveType, ownMethod(),
         asked.perCase(),
         new DataCallback<List<StepStats>>() {
           @Override
@@ -521,7 +498,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       return;
     }
     askNowItem.setVisible(tab == TAB_PLAN && askNowOffered());
-    boolean coach = tab == TAB_PLAN && CoachClient.configured(this) != null;
+    boolean coach = tab == TAB_PLAN && coachClient != null;
     CoachBetaLook look = coach ? CoachBetaLook.of(this) : null;
     boolean choice = look != null && planShown && look.offersFeedbackChoice();
     feedbackItem.setVisible(choice);
@@ -588,7 +565,6 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     showPlanMenu();
     showWindow(); // each tab has its own window, and Plan none
     showContext();
-    showSample();
     if (moved) {
       // A tab is a different question, so it starts at its own first answer rather than at
       // whatever depth the last one was left scrolled to.
@@ -609,17 +585,15 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
    */
   private void showWhatIsReadable() {
     // Plan reads no window: it shows the plan kept for the solve type, or what a plan is.
-    boolean measured = tab == TAB_SOLVE || tab == TAB_CASES;
     boolean readable = loaded && !steps.isEmpty();
     solveRoot.setVisibility(tab == TAB_SOLVE && readable ? View.VISIBLE : View.GONE);
     findViewById(R.id.llAnalysisCases)
-        .setVisibility(tab == TAB_CASES && readable ? View.VISIBLE : View.GONE);
+        .setVisibility(tab == TAB_CASES && loaded && readAsSolve() ? View.VISIBLE : View.GONE);
     findViewById(R.id.llAnalysisPlan).setVisibility(tab == TAB_PLAN ? View.VISIBLE : View.GONE);
     // Nothing at all until the first read lands, rather than a moment of "you have no solves".
     TextView empty = (TextView) findViewById(R.id.tvAnalysisEmpty);
-    // Nor while it is unknown whether the reader gets the example.
-    boolean deciding = readAsSolve() && loaded && hasOwnSolves == null;
-    empty.setVisibility(measured && loaded && !readable && !deciding ? View.VISIBLE : View.GONE);
+    empty.setVisibility(loaded && (tab == TAB_SOLVE && !readable
+        || tab == TAB_CASES && !readAsSolve()) ? View.VISIBLE : View.GONE);
     empty.setText(emptyLine());
   }
 
@@ -671,7 +645,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
    * ever say so, and a plan is written out of cases. One tab is not a choice, so the strip goes.
    */
   private boolean onlySolve() {
-    return ownMethod() == CubeMethod.BLIND && !sampleEverywhere();
+    return ownMethod() == CubeMethod.BLIND;
   }
 
   /**
@@ -704,36 +678,13 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         runOnUiThread(new Runnable() {
           @Override
           public void run() {
-            readKnown = history.getCases();
+            known = history.getCases();
             knownRead = true;
-            // Which read lands first is not fixed, and the sample owns both halves or neither.
-            if (!sampleEverywhere()) {
-              known = readKnown;
-              showCases();
-            }
+            showCases();
             if (findViewById(R.id.llAnalysisPractice).getVisibility() == View.VISIBLE
                 && practiceTeaser) {
               planView.setPracticeTeaser((LinearLayout) findViewById(R.id.llAnalysisPracticeSets),
                   learnNextOffered());
-            }
-          }
-        });
-      }
-    });
-  }
-
-  /** Asked once for the life of the screen: owning a cube is not a fact about the window. */
-  private void loadOwnSolves() {
-    App.INSTANCE.getService().hasAnySmartcubeReading(new DataCallback<Boolean>() {
-      @Override
-      public void onData(final Boolean any) {
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            hasOwnSolves = any;
-            // Which read lands first is not fixed, and this one can turn the example off.
-            if (loaded) {
-              draw();
             }
           }
         });
@@ -747,7 +698,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         new DataCallback<MethodStatistics>() {
           @Override
           public void onData(final MethodStatistics statistics) {
-            App.INSTANCE.getService().getOneAlgorithmCaseStatistics(solveType, ownMethod(),
+            App.INSTANCE.getService().getAnalysisCaseStatistics(solveType, ownMethod(),
                 caseWindow.perCase(), new DataCallback<List<StepStats>>() {
                   @Override
                   public void onData(final List<StepStats> oneAlgorithm) {
@@ -775,6 +726,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     final CubeMethod solved = SolveTypeMethod.of(solveType);
     turningReading = readAsSolve() && solved != CubeMethod.BLIND; // the method solves query skips blind
     showTurning();
+    cases.setCrossCounts(null, turningReading && solved == CubeMethod.CFOP);
     if (!turningReading) {
       return;
     }
@@ -784,7 +736,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           public void onData(final List<SolveTime> solves) {
             if (!StepPauses.pales(solved)) { // nothing kept to read through: read them here
               showTurningRead(asked, TurningFigures.readFrom(solves, SolveReadings.none(), solved),
-                  Collections.<String, Long>emptyMap());
+                  Collections.<String, Long>emptyMap(), null);
               return;
             }
             App.INSTANCE.getService().getSolveReadings(SolveReadings.idsOf(solves),
@@ -796,7 +748,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
                     TurningFigures turning = TurningFigures.readFrom(solves, readings, solved);
                     App.INSTANCE.getService().saveSolveReadings(readings.unkept(),
                         SolveReading.VERSION, null);
-                    showTurningRead(asked, turning, pauses);
+                    showTurningRead(asked, turning, pauses,
+                        solved == CubeMethod.CFOP ? countCrosses(solves, readings) : null);
                   }
                 });
           }
@@ -847,8 +800,28 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   }
 
   /** Hands figures read off the main thread to the strip and the bar, unless the window changed. */
+  private static int[] countCrosses(List<SolveTime> solves, SolveReadings readings) {
+    int[] counts = new int[4];
+    for (SolveTime solve : solves) {
+      CrossTurn cross = readings.readingOf(solve).getCross();
+      if (cross != null) {
+        int extra = cross.getExtraMoves();
+        if (cross.isXCross()) {
+          counts[3]++;
+        } else if (extra == 0) {
+          counts[0]++;
+        } else if (extra <= 2) {
+          counts[1]++;
+        } else {
+          counts[2]++;
+        }
+      }
+    }
+    return counts;
+  }
+
   private void showTurningRead(final AnalysisWindow asked, final TurningFigures figures,
-      final Map<String, Long> pauses) {
+      final Map<String, Long> pauses, final int[] crossCounts) {
     runOnUiThread(new Runnable() {
       @Override
       public void run() {
@@ -856,6 +829,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           turningFigures = figures;
           turningReading = false;
           stepPauses = pauses;
+          cases.setCrossCounts(crossCounts, false);
           showComposition();
           if (!steps.isEmpty()) {
             showSteps(); // its meters split as the bar does
@@ -869,8 +843,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** Moves, TPS and time paused per solve, under the mean; a placeholder while they are read. */
   private void showTurning() {
     View strip = findViewById(R.id.llAnalysisTurning);
-    TurningFigures figures = sampling() ? AnalysisSample.turning(method) : turningFigures;
-    boolean reading = turningReading && !sampling();
+    TurningFigures figures = turningFigures;
+    boolean reading = turningReading;
     if (!reading && (figures == null || figures.getSolves() == 0)) {
       strip.setVisibility(View.GONE);
       return;
@@ -890,15 +864,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** The pale part of the composition bar, off the same segments, so the two always agree. */
   private long pausedMs() {
     long paused = 0;
-    for (SolveStep segment : SolveStepBars.averages(steps, shownPauses())) {
+    for (SolveStep segment : SolveStepBars.averages(steps, stepPauses)) {
       paused += segment.getRecognitionMs();
     }
     return paused;
-  }
-
-  /** Never over the example: its steps are invented, and the pauses would be the reader's own. */
-  private Map<String, Long> shownPauses() {
-    return sampling() ? Collections.<String, Long>emptyMap() : stepPauses;
   }
 
   private void showTurningCell(int id, int label, String value) {
@@ -910,11 +879,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   private void showAlgorithmFigures() {
     View card = findViewById(R.id.llAnalysisAlgorithmsCard);
-    boolean sampling = sampling();
-    // The example's own figures, never the reader's under its invented steps.
-    Map<String, AlgorithmFigures> shownFigures =
-        sampling ? AnalysisSample.algorithms(method) : algorithmFigures;
-    boolean reading = algorithmsReading && !sampling;
+    Map<String, AlgorithmFigures> shownFigures = algorithmFigures;
+    boolean reading = algorithmsReading;
     boolean any = false;
     if (shownFigures != null) {
       for (AlgorithmFigures figures : shownFigures.values()) {
@@ -950,24 +916,22 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       final Set<String> notStandard = figures.getNotStandardCases();
       final CaseSet set = notStandard.isEmpty() ? null
           : CaseSets.ofCase(notStandard.iterator().next());
-      // The example's cases are invented: nothing of the reader's to open.
-      if (!sampling && set != null) {
+      if (set != null) {
         row.findViewById(R.id.ivAnalysisAlgorithmsChevron).setVisibility(View.VISIBLE);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
         row.setBackgroundResource(ripple.resourceId);
-        row.setOnClickListener(v -> startActivity(
-            CaseSetActivity.notStandard(this, set.id(), notStandard)));
+        row.setOnClickListener(v -> openCases(set.id(), notStandard));
       }
       rows.addView(row);
     }
 
     key.removeAllViews();
-    int hue = ContextCompat.getColor(this, R.color.lightblue);
+    int hue = MainTabs.color(this, R.attr.timerAccentInk);
     addAlgorithmsKey(key, inflater, hue, R.string.analysis_algorithms_standard);
     addAlgorithmsKey(key, inflater, hue & 0x00FFFFFF | KnowledgeRingView.SEEN_ALPHA << 24,
         R.string.analysis_algorithms_not_standard);
-    addAlgorithmsKey(key, inflater, ContextCompat.getColor(this, R.color.hero_inset),
+    addAlgorithmsKey(key, inflater, MainTabs.color(this, R.attr.practiceTrack),
         R.string.analysis_algorithms_not_seen);
   }
 
@@ -985,103 +949,39 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     draw();
   }
 
-  /**
-   * Whether the example stands in for the reader's figures: this solve type makes whole solves,
-   * its window holds none of them, and it is known whether a cube ever read one of theirs.
-   */
-  private boolean sampling() {
-    return readAsSolve() && loaded && read != null && read.getFamilies().isEmpty()
-        && hasOwnSolves != null;
-  }
-
-  /** Whether no cube has ever read a solve of the reader's, so the example stands in on every tab. */
-  private boolean sampleEverywhere() {
-    return sampling() && Boolean.FALSE.equals(hasOwnSolves);
-  }
-
-  /** Whether the tab being shown reads the example. */
-  private boolean exampleOnTab() {
-    return tab == TAB_SOLVE ? sampling() : sampleEverywhere();
-  }
-
   private CubeMethod ownMethod() {
     return SolveTypeMethod.of(solveType);
   }
 
   /** Everything the figures decide, off whichever set of them is being read. */
   private void draw() {
-    boolean sampling = sampling();
-    // The example solves Roux for a Roux type and CFOP for any other, and a figure keyed on the
-    // method has to name the solve being drawn rather than the one that is not there.
-    CubeMethod own = ownMethod();
-    method = sampling ? AnalysisSample.methodFor(own) : own;
-    statistics = sampling ? AnalysisSample.statistics(method) : read;
-    boolean everywhere = sampleEverywhere();
-    oneAlgorithmCases = everywhere ? AnalysisSample.oneAlgorithmCases(method) : readOneAlgorithm;
-    known = everywhere ? AnalysisSample.knowledge(method) : readKnown;
+    method = ownMethod();
+    statistics = read;
     showTabStrip();
     showContext();
     showWindow();
-    showSample();
     showRead();
     showDeltaLabel();
 
     steps.clear();
     steps.addAll(statistics.getFamilies());
     // The palette is the method's own step order, so a Roux first block is the colour a cross is.
-    palette = StepPalette.of(this, familyCodes());
+    palette = StepPalette.of(this, familyCodes(), MainTabs.isLight(this)
+        ? R.array.timer_light_step_colors : R.array.solve_step_colors);
 
     showWhatIsReadable();
+    showCases();
     if (steps.isEmpty()) {
       return;
     }
     showHero(statistics);
     showDeltas();
     showAlgorithmFigures();
-    // Before the step table: which families have cases is what decides a step row's chevron, and
-    // it is known from the statistics alone, so it does not wait on the case history.
-    showCases();
     showSteps();
   }
 
-  private void wireSample() {
-    findViewById(R.id.buAnalysisSampleConnect).setOnClickListener(new View.OnClickListener() {
-      @Override
-      public void onClick(View v) {
-        DialogUtils.showFragment(AnalysisActivity.this, new SmartCubeConnectDialog());
-      }
-    });
-    ShopLink.bindForNewcomer(findViewById(R.id.shopLinkLine));
-    findViewById(R.id.buAnalysisSampleBrowse).setOnClickListener(new View.OnClickListener() {
-      @Override
-      public void onClick(View v) {
-        ctaDismissed = true;
-        showSample();
-      }
-    });
-  }
-
-  /**
-   * The badge and the one thing there is to do about it. The badge sits above the tabs and outside
-   * the scroll, because it is a caveat on every figure under it rather than a card among them.
-   */
-  private void showSample() {
-    boolean shown = exampleOnTab();
-    boolean everywhere = sampleEverywhere();
-    findViewById(R.id.llAnalysisSampleBanner).setVisibility(shown ? View.VISIBLE : View.GONE);
-    if (shown) {
-      ((TextView) findViewById(R.id.tvAnalysisSampleBanner)).setText(getString(everywhere
-          ? R.string.analysis_sample_banner : R.string.analysis_sample_banner_owner,
-          AnalysisSample.SOLVES));
-    }
-    // At the foot of Solve, so the whole reading is walked before anything is asked for. A reader
-    // with a cube has nothing to connect.
-    findViewById(R.id.llAnalysisSampleCta)
-        .setVisibility(everywhere && !ctaDismissed ? View.VISIBLE : View.GONE);
-  }
-
   private void wireRead() {
-    coachClient = CoachClient.configured(this);
+    coachClient = COACH_ENTRY_VISIBLE ? CoachClient.configured(this) : null;
     billing = CoachBilling.of(this);
     planStatus = new CoachPlanStatus(this, (ViewGroup) findViewById(R.id.llAnalysisPlan), solveType,
         coachClient, billing);
@@ -1166,18 +1066,11 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         && (debuggable() || getResources().getBoolean(R.bool.coach_purchase_debug));
   }
 
-  /**
-   * What an ask changes on the tab: the status row, and the practice where there is a coach and
-   * something of theirs to read. The coach reads CFOP only, and never the example: a plan written
-   * off somebody else's figures would be kept as theirs. The blank silhouette asks nothing, so a
-   * reader without the coach still gets it over the example.
-   */
+  /** Refreshes the coach controls from the current local analysis. */
   private void showRead() {
     planStatus.refresh();
-    // A cube owner's Plan is their own, so it follows their method, not the Solve tab's example.
-    CubeMethod planned = sampleEverywhere() ? method : ownMethod();
-    showPractice(coachClient != null && readAsSolve() && loaded && planned == CubeMethod.CFOP
-        && planStatus.getLook() != CoachPlanStatus.Look.ALONE, sampleEverywhere());
+    showPractice(coachClient != null && readAsSolve() && loaded && method == CubeMethod.CFOP
+        && planStatus.getLook() != CoachPlanStatus.Look.ALONE);
     showAskNow();
   }
 
@@ -1239,9 +1132,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
    * The standing practice under the plan: the sets last kept at once, then asked for afresh when
    * {@link CoachPractice#refresh} finds them due, once a day or when a learning drill clears cases.
    */
-  private void showPractice(boolean offered, boolean sampling) {
+  private void showPractice(boolean offered) {
     View preview = findViewById(R.id.llAnalysisPlanPreview);
-    if (!offered || (sampling && coachClient.hasAccess())) {
+    if (!offered) {
       preview.setVisibility(View.GONE);
       findViewById(R.id.llAnalysisPractice).setVisibility(View.GONE);
       return;
@@ -1333,7 +1226,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     }
     int knownOlls = 0;
     boolean ollToLearn = false;
-    for (CaseKnowledge stepCase : readKnown) {
+    for (CaseKnowledge stepCase : known) {
       boolean toLearn = stepCase.getStatus() == CaseKnowledge.Status.TO_LEARN;
       if (toLearn && "pll".equals(stepCase.getCaseSet())) {
         return "pll";
@@ -1489,16 +1382,21 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     tvUncited.setText(getString(R.string.coach_uncited, invented));
   }
 
+  private void openCases(String family, Set<String> notStandard) {
+    cases.setFamily(family);
+    cases.filterNotStandard(notStandard);
+    tabs.setSelection(TAB_CASES);
+    showTab(TAB_CASES);
+    showCases();
+  }
+
   /** The Cases tab, which waits on two reads and is drawn by whichever of them lands second. */
   private void showCases() {
     if (statistics == null) {
       return;
     }
-    if (sampling() && !sampleEverywhere()) {
-      cases.show(read, readOneAlgorithm, readKnown, palette, ownMethod());
-    } else {
-      cases.show(statistics, oneAlgorithmCases, known, palette, method);
-    }
+    cases.setCoachAvailable(coachClient != null);
+    cases.show(statistics, readOneAlgorithm, known, palette, method);
   }
 
   private AnalysisCases.Listener casesListener() {
@@ -1506,6 +1404,11 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       @Override
       public void onCasePicked(String caseCode) {
         CaseSheet.newInstance(caseCode).show(getSupportFragmentManager(), "case");
+      }
+
+      @Override
+      public void onFamilyPicked() {
+        showWindow();
       }
 
       @Override
@@ -1579,9 +1482,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     for (int i = 0; i < steps.size(); i++) {
       colors[i] = palette.colorFor(steps.get(i).getCode());
     }
-    // Never over the example: its steps are invented, and the stops would be the reader's own.
     ((SolveStepBarView) findViewById(R.id.vAnalysisComposition)).setSteps(
-        SolveStepBars.averages(steps, shownPauses()), colors);
+        SolveStepBars.averages(steps, stepPauses), colors);
   }
 
   /** Every segment named on the legend, which is part of what pays for the bright palette. */
@@ -1614,7 +1516,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     SpannableStringBuilder text = new SpannableStringBuilder(label).append("  ");
     int start = text.length();
     text.append(getString(R.string.analysis_delta_zero_sum));
-    int faded = ColorUtils.setAlphaComponent(ContextCompat.getColor(this, R.color.secondary_text), 0x99);
+    int faded = ColorUtils.setAlphaComponent(MainTabs.color(this, R.attr.timerMutedInk), 0x99);
     text.setSpan(new RelativeSizeSpan(0.9f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     text.setSpan(new ForegroundColorSpan(faded), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     ((TextView) findViewById(R.id.tvAnalysisDeltaLabel)).setText(text);
@@ -1667,7 +1569,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       TextView value = row.findViewById(R.id.tvAnalysisDeltaValue);
       value.setText(signed(delta.doubleValue()));
       // Under is not good news and over is not bad, so both read alike: the side of the rule says it.
-      value.setTextColor(ContextCompat.getColor(this, R.color.white));
+      value.setTextColor(MainTabs.color(this, R.attr.timerInk));
       rows.addView(row);
     }
   }
@@ -1684,7 +1586,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     }
     headings.reserveChevron(anyOpens);
     // The bar's split, so a cross or block's pauses read as thinking here too.
-    List<SolveStep> segments = SolveStepBars.averages(steps, shownPauses());
+    List<SolveStep> segments = SolveStepBars.averages(steps, stepPauses);
     for (int i = 0; i < steps.size(); i++) {
       StepStats step = steps.get(i);
       CaseRow row = new CaseRow(CaseRow.inflate(inflater, rows));
@@ -1694,13 +1596,13 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           .name(nameOf(step))
           .meter(segments.get(i).getRecognitionMs(), segments.get(i).getExecutionMs(), hue)
           .value(0, FormatterService.INSTANCE.formatSolveTime(step.getMeanMs()),
-              ContextCompat.getColor(this, R.color.white))
+              MainTabs.color(this, R.attr.timerInk))
           .lead(0)
           .value(1, FormatterService.INSTANCE.formatSolveTime(step.getBestMs()),
-              ContextCompat.getColor(this, R.color.secondary_text))
+              MainTabs.color(this, R.attr.timerMutedInk))
           .value(2, quotable(step, 3) ? FormatterService.INSTANCE.formatSolveTime(step.getStdDevMs())
                   : getString(R.string.NA),
-              ContextCompat.getColor(this, R.color.secondary_text));
+              MainTabs.color(this, R.attr.timerMutedInk));
       // The chevron is a promise, so only a step whose cases the next tab can list carries one.
       // The others keep its room, or the figures would not line up down the table.
       boolean opens = cases.holds(step.getCode());
@@ -1712,10 +1614,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         row.view().setOnClickListener(new View.OnClickListener() {
           @Override
           public void onClick(View v) {
-            cases.setFamily(family);
-            tabs.setSelection(TAB_CASES);
-            showTab(TAB_CASES);
-            showCases();
+            openCases(family, Collections.emptySet());
           }
         });
       }

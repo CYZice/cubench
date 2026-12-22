@@ -16,6 +16,6 @@
      android:id="@+id/tvAnalysisAlgorithmsKeyName"
      android:layout_width="wrap_content"
      android:layout_height="wrap_content"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="11.5sp"/>
 </LinearLayout>

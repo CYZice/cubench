@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.View;
+import android.util.TypedValue;
 
 import androidx.core.content.ContextCompat;
 
@@ -30,8 +31,10 @@ public final class StepCardBackground {
     wash.setGradientCenter(0.5f, 0f);
     wash.setGradientRadius(res.getDisplayMetrics().widthPixels * 0.7f);
     wash.setCornerRadius(res.getDimension(R.dimen.card_corner));
+    TypedValue surface = new TypedValue();
+    card.getContext().getTheme().resolveAttribute(R.attr.historyCard, surface, true);
     LayerDrawable background = new LayerDrawable(new Drawable[] {
-        ContextCompat.getDrawable(card.getContext(), R.drawable.analysis_card), wash});
+        ContextCompat.getDrawable(card.getContext(), surface.resourceId == 0 ? R.drawable.analysis_card : surface.resourceId), wash});
     float density = res.getDisplayMetrics().density;
     background.setLayerInset(1, 0, Math.round(density), 0, Math.round(3 * density));
     int left = card.getPaddingLeft();

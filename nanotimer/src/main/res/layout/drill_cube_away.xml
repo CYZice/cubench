@@ -9,7 +9,7 @@
    android:layout_gravity="top|center_horizontal"
    android:layout_margin="10dp"
    android:background="@drawable/smart_cube_pill"
-   android:backgroundTint="@color/warning"
+   android:backgroundTint="?attr/timerWarningInk"
    android:gravity="center"
    android:paddingLeft="16dp"
    android:paddingRight="16dp"

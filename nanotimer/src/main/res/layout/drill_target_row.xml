@@ -39,7 +39,7 @@
        android:layout_marginTop="2dp"
        android:maxLines="2"
        android:ellipsize="end"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12sp"
        android:visibility="gone"/>
   </LinearLayout>
@@ -49,7 +49,7 @@
      style="@style/DrillTargetValue"
      android:layout_width="@dimen/drill_target_reps_column"
      android:gravity="center_horizontal"
-     android:textColor="@color/secondary_text"/>
+     android:textColor="?attr/timerMutedInk"/>
 
   <FrameLayout
      android:layout_width="@dimen/drill_target_wins_column"
@@ -67,7 +67,7 @@
      style="@style/DrillTargetValue"
      android:layout_width="@dimen/drill_target_time_column"
      android:gravity="end"
-     android:textColor="@color/secondary_text"/>
+     android:textColor="?attr/timerMutedInk"/>
 
   <TextView
      android:id="@+id/tvDrillTargetMean"

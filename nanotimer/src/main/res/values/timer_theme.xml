@@ -12,6 +12,9 @@
   <attr name="timerWarningInk" format="color"/>
   <attr name="timerDangerInk" format="color"/>
   <attr name="timerDivider" format="color"/>
+  <attr name="practiceSelection" format="color"/>
+  <attr name="practiceChip" format="reference"/>
+  <attr name="practiceTrack" format="color"/>
   <attr name="historyCard" format="reference"/>
   <attr name="historyInset" format="reference"/>
   <attr name="historyRecordInk" format="color"/>
@@ -56,6 +59,41 @@
   <style name="NanoTimerTimerLightPopup" parent="ThemeOverlay.AppCompat.Light">
     <item name="actionOverflowMenuStyle">@style/Widget.AppCompat.PopupMenu.Overflow</item>
     <item name="popupMenuStyle">@style/Widget.AppCompat.PopupMenu</item>
+  </style>
+
+  <style name="CubenchPracticeTheme" parent="NanoTimerTimerTheme">
+    <item name="practiceSelection">#375761</item>
+    <item name="practiceChip">@drawable/row_chip</item>
+    <item name="practiceTrack">@color/hero_inset</item>
+    <item name="historyCard">@drawable/analysis_card</item>
+    <item name="historyInset">@drawable/view_segment_group</item>
+  </style>
+
+  <style name="CubenchPracticeLightTheme" parent="NanoTimerTimerLightTheme">
+    <item name="practiceSelection">#E9D8CA</item>
+    <item name="practiceChip">@drawable/history_inset_light</item>
+    <item name="practiceTrack">#E6DCD0</item>
+    <item name="historyCard">@drawable/history_card_light</item>
+    <item name="historyInset">@drawable/history_inset_light</item>
+    <item name="colorPrimary">?attr/timerPaper</item>
+    <item name="colorPrimaryDark">?attr/timerPaper</item>
+    <item name="actionBarStyle">@style/CubenchPracticeLightActionBar</item>
+    <item name="actionOverflowMenuStyle">@style/Widget.AppCompat.Light.PopupMenu.Overflow</item>
+    <item name="popupMenuStyle">@style/Widget.AppCompat.Light.PopupMenu</item>
+  </style>
+
+  <style name="CubenchPracticeLightActionBar" parent="NanoTimerActionBar">
+    <item name="background">?attr/timerPaper</item>
+    <item name="titleTextStyle">@style/CubenchPracticeLightTitle</item>
+    <item name="subtitleTextStyle">@style/CubenchPracticeLightSubtitle</item>
+  </style>
+
+  <style name="CubenchPracticeLightTitle" parent="Toolbar.CustomTitleText">
+    <item name="android:textColor">?attr/timerInk</item>
+  </style>
+
+  <style name="CubenchPracticeLightSubtitle" parent="Toolbar.CustomSubtitleText">
+    <item name="android:textColor">?attr/timerMutedInk</item>
   </style>
 
   <style name="CubenchHistoryTheme" parent="NanoTimerTimerTheme">

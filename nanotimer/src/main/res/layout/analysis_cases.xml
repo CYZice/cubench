@@ -11,13 +11,55 @@
    android:layout_height="wrap_content"
    android:orientation="vertical">
 
+  <!-- Which step, said as the segmented control every other toggle in the app uses: one of them is
+       always on, so this is a switch between them rather than a set of filters to be turned off. -->
+  <HorizontalScrollView
+     android:id="@+id/svAnalysisFamilies"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:scrollbars="none">
+
+    <LinearLayout
+       android:id="@+id/llAnalysisFamilies"
+       android:layout_width="wrap_content"
+       android:layout_height="wrap_content"
+       android:background="?attr/historyInset"
+       android:orientation="horizontal"
+       android:padding="3dp"/>
+  </HorizontalScrollView>
+
+  <TextView
+     android:id="@+id/clearAnalysisNonstandard"
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="8dp"
+     android:minHeight="44dp"
+     android:gravity="center_vertical"
+     android:paddingStart="14dp"
+     android:paddingEnd="14dp"
+     android:background="@drawable/number_preset_chip"
+     android:textColor="@color/number_preset_chip_text"
+     android:text="@string/analysis_nonstandard_filter"
+     android:contentDescription="@string/analysis_nonstandard_clear"
+     android:visibility="gone"/>
+
+  <LinearLayout
+     android:id="@+id/llAnalysisGroupFilter"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="8dp"
+     android:gravity="end"
+     android:orientation="horizontal"
+     android:visibility="gone"/>
+
   <!-- How far through the set you are. A ring rather than a bar because this is progress through a
        fixed set, not the composition of a duration: it is the one figure here with a "complete". -->
   <LinearLayout
      android:id="@+id/llAnalysisKnowledgeCard"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
-     android:background="@drawable/analysis_card"
+     android:layout_marginTop="12dp"
+     android:background="?attr/historyCard"
      android:baselineAligned="false"
      android:gravity="center_vertical"
      android:orientation="horizontal"
@@ -48,7 +90,7 @@
            android:fontFamily="@font/roboto_medium"
            android:fontFeatureSettings="tnum"
            android:includeFontPadding="false"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:textSize="20sp"/>
 
         <TextView
@@ -57,7 +99,7 @@
            android:layout_height="wrap_content"
            android:layout_marginTop="2dp"
            android:fontFeatureSettings="tnum"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="10sp"/>
       </LinearLayout>
     </FrameLayout>
@@ -71,32 +113,30 @@
        android:orientation="vertical"/>
   </LinearLayout>
 
-  <!-- Which step, said as the segmented control every other toggle in the app uses: one of them is
-       always on, so this is a switch between them rather than a set of filters to be turned off. -->
-  <HorizontalScrollView
-     android:id="@+id/svAnalysisFamilies"
+  <LinearLayout
+     android:id="@+id/llAnalysisCross"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
-     android:layout_marginTop="12dp"
-     android:scrollbars="none">
+     android:layout_marginTop="16dp"
+     android:background="?attr/historyCard"
+     android:orientation="vertical"
+     android:padding="16dp"
+     android:visibility="gone">
+
+    <TextView
+       android:id="@+id/tvAnalysisCrossSummary"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:textColor="?attr/timerMutedInk"
+       android:textSize="14sp"/>
 
     <LinearLayout
-       android:id="@+id/llAnalysisFamilyRow"
-       android:layout_width="wrap_content"
+       android:id="@+id/llAnalysisCrossGroups"
+       android:layout_width="match_parent"
        android:layout_height="wrap_content"
-       android:gravity="center_vertical"
-       android:orientation="horizontal">
-
-      <LinearLayout
-         android:id="@+id/llAnalysisFamilies"
-         android:layout_width="wrap_content"
-         android:layout_height="wrap_content"
-         android:layout_marginRight="@dimen/space_s"
-         android:background="@drawable/view_segment_group"
-         android:orientation="horizontal"
-         android:padding="3dp"/>
-    </LinearLayout>
-  </HorizontalScrollView>
+       android:layout_marginTop="8dp"
+       android:orientation="vertical"/>
+  </LinearLayout>
 
   <!-- The Solve tab includes this same table: see the note there. Ids inside are looked up
        through this tab's own root, never through the activity. -->
@@ -117,7 +157,7 @@
      android:paddingLeft="16dp"
      android:paddingRight="16dp"
      android:text="@string/analysis_cases_none"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="14sp"
      android:visibility="gone"/>
 
@@ -140,7 +180,7 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:text="@string/analysis_recommended_drills"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="15sp"/>
 
     <TextView
@@ -154,7 +194,7 @@
        android:paddingRight="5dp"
        android:text="@string/analysis_tab_plan"
        android:textAllCaps="true"
-       android:textColor="@color/lightblue"
+       android:textColor="?attr/timerAccentInk"
        android:textSize="10sp"/>
   </LinearLayout>
 
@@ -178,7 +218,7 @@
      android:lineSpacingMultiplier="1.2"
      android:paddingLeft="16dp"
      android:paddingRight="16dp"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="15sp"
      android:visibility="gone"/>
 

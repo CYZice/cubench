@@ -6,6 +6,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.view.ViewSegments;
@@ -32,11 +34,15 @@ public class SegmentedControl {
 
   private int selection;
   private int accent;
+  private int selectedInk;
+  private int idleInk;
 
   public SegmentedControl(Context context, LinearLayout container, String[] labels,
       Listener listener) {
     this.context = context;
     this.listener = listener;
+    selectedInk = ContextCompat.getColor(context, R.color.gray900);
+    idleInk = ContextCompat.getColor(context, R.color.secondary_text);
     for (int i = 0; i < labels.length; i++) {
       final int index = i;
       TextView cell = GUIUtils.newTextView(context);
@@ -83,6 +89,12 @@ public class SegmentedControl {
     refresh();
   }
 
+  public void setAccent(int colour, int selectedInk, int idleInk) {
+    this.selectedInk = selectedInk;
+    this.idleInk = idleInk;
+    setAccent(colour);
+  }
+
   /** Smaller cells sized to their label, at least this wide, for a row ending a settings line. */
   public void setCompact(int minCellWidthDp) {
     for (TextView cell : cells) {
@@ -106,7 +118,8 @@ public class SegmentedControl {
 
   private void refresh() {
     for (int i = 0; i < cells.size(); i++) {
-      ViewSegments.style(cells.get(i), i == selection, accent);
+      boolean chosen = i == selection;
+      ViewSegments.style(cells.get(i), chosen, accent, chosen ? selectedInk : idleInk);
     }
   }
 

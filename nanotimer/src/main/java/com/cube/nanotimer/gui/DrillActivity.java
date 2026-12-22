@@ -1344,7 +1344,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     moreRow.findViewById(R.id.tvChooseRowTag).setVisibility(View.GONE);
     TextView more = moreRow.findViewById(R.id.tvChooseRowAlg);
     more.setText(R.string.drill_choose_more);
-    more.setTextColor(ContextCompat.getColor(this, R.color.secondary_text));
+    more.setTextColor(practiceInk(R.color.secondary_text));
     moreRow.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -1818,7 +1818,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   }
 
   private void setVerdict(String text, int colourRes) {
-    int colour = ContextCompat.getColor(this, colourRes);
+    int colour = practiceInk(colourRes);
     repVerdict.setText(text); // dark ink on a chip filled with the verdict's colour
     repVerdict.setBackgroundTintList(ColorStateList.valueOf(colour));
     repVerdict.setVisibility(View.VISIBLE);
@@ -1924,7 +1924,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     setSummaryCell(1, getString(pause ? R.string.drill_summary_cell_best_pause
             : R.string.drill_summary_cell_best),
         FormatterService.INSTANCE.formatSolveTime(DrillRepOrder.timeMs(best, key)), null);
-    setSummaryCellColor(1, ContextCompat.getColor(this, R.color.session_best));
+    setSummaryCellColor(1, practiceInk(R.color.session_best));
     if (pairs || pause) {
       setSummaryCellCase(null, getString(R.string.drill_summary_rep_number,
           session.getReps().indexOf(best) + 1));
@@ -2039,15 +2039,14 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     TextView tvMean = row.findViewById(R.id.tvDrillTargetMean);
     if (learning && timed > 0) {
       tvMean.setText(FormatterService.INSTANCE.formatSolveTime(total / timed));
-      tvMean.setTextColor(ContextCompat.getColor(this, R.color.white));
+      tvMean.setTextColor(practiceInk(R.color.white));
     } else if (timed == 0) {
       tvMean.setText(R.string.drill_case_no_time);
-      tvMean.setTextColor(ContextCompat.getColor(this, R.color.secondary_text));
+      tvMean.setTextColor(practiceInk(R.color.secondary_text));
     } else {
       long mean = total / timed;
       tvMean.setText(FormatterService.INSTANCE.formatSolveTime(mean));
-      tvMean.setTextColor(ContextCompat.getColor(this,
-          mean <= target ? R.color.green_soft : R.color.danger_text));
+      tvMean.setTextColor(practiceInk(mean <= target ? R.color.green_soft : R.color.danger_text));
     }
     return row;
   }

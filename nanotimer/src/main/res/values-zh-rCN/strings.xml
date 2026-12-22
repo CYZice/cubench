@@ -103,7 +103,7 @@
   <string name="settings">设置</string>
   <string name="look_and_feel">外观</string>
   <string name="timer_light_mode">浅色模式</string>
-  <string name="timer_light_mode_summary">计时和记录页使用暖白底色</string>
+  <string name="timer_light_mode_summary">计时、记录、统计和专项练习设置使用暖白底色</string>
   <string name="timer_release_to_start">松手开始</string>
   <string name="timer_screen">计时界面</string>
   <string name="inspection_mode">观察模式</string>
@@ -934,7 +934,15 @@
   <string name="history_all_statistics">全部统计</string>
   <string name="history_recent_charts">最近 %1$d 次走势</string>
   <string name="history_group_best">分组最佳</string>
-  <string name="history_step_scope">平均分段耗时 · 当前方法 · %1$s</string>
+  <string name="history_stats_summary">成绩概览</string>
+  <string name="history_chart_details">详细图表</string>
+  <string name="history_step_heading">平均分段耗时</string>
+  <string name="history_no_step_data">这个分组还没有智能魔方分段记录。</string>
+  <string name="history_cases_oll">OLL 表现</string>
+  <string name="history_cases_pll">PLL 表现</string>
+  <string name="history_cases_cmll">CMLL 表现</string>
+  <string name="history_library_all">全部分类</string>
+  <string name="history_step_scope">当前方法 · %1$s</string>
   <string name="history_help_title">关于这些统计</string>
   <string name="history_help_body">三个数据格都可以显示下列任意统计项。</string>
   <string name="history_help_rolling">滑动统计</string>
@@ -1277,7 +1285,7 @@
   <string name="analysis_tab_cases">情况</string>
   <string name="analysis_tab_plan">计划</string>
   <string name="analysis_recommended_drills">推荐专项练习</string>
-  <string name="analysis_empty">连接智能魔方并完成几次复原后，各阶段用时就会显示在这里。</string>
+  <string name="analysis_empty">当前范围没有智能魔方复原记录。可以切换统计范围，或连接智能魔方完成一次复原。</string>
   <string name="analysis_empty_scramble">此计时类型只练习单个阶段，而不是完整复原，因此没有可拆解的完整过程。</string>
   <string name="analysis_empty_puzzle">智能魔方仅支持 3x3 复原分析，此魔方没有可拆解的过程。</string>
   <string name="analysis_empty_steps">此计时类型自行记录各分段，分段结果就是计时时点按的那些数据。</string>
@@ -1638,7 +1646,7 @@
   <string name="analysis_help_plan_new">新的训练计划</string>
   <string name="analysis_help_plan_new_body">计划根据你最近 100 次智能魔方复原生成，因此首份计划需要先完成 100 次。之后每周生成一份新计划，条件是再完成 25 次复原，并且当前一轮已经结束。</string>
   <string name="analysis_help_cases_title">按情况统计</string>
-  <string name="analysis_help_cases_body">显示所选阶段中一步完成的情况。顶部数字表示每种情况取最近多少次复原作为样本；出现次数更少时则全部采用。分两步完成的复原不计入。</string>
+  <string name="analysis_help_cases_body">十字按多走的步数分组，同时完成棱角对的复原单列。F2L 按情况合并不同槽位。OLL、PLL、CMLL 的耗时只纳入一步完成的情况。顶部可选统计范围。「常用非标准解法」筛的是解法，与掌握状态分开。</string>
   <string name="analysis_help_standing">掌握状态</string>
   <string name="analysis_help_standing_body">已掌握：最近一次出现时无需提示且一步完成（允许一次失误）。待复习：曾经一步完成，但最近两次都分两步完成。待学习：从未一步完成。以上均根据你的复原和专项练习判断。</string>
   <string name="analysis_help_shape">形状</string>
@@ -1824,4 +1832,20 @@
   <string name="drill_cross_goal_missed">未达到目标</string>
   <string name="drill_cross_goal_completed">已完成</string>
   <string name="drill_cross_goal_execution">执行用时</string>
+  <string name="analysis_pairs_none">这个分组还没有识别到的 F2L 棱角对。</string>
+  <string name="analysis_cross_optimal">达到最短步数</string>
+  <string name="analysis_cross_one_two">多走 1–2 步</string>
+  <string name="analysis_cross_three_plus">多走 3 步及以上</string>
+  <string name="analysis_cross_with_pair">十字同时完成至少一组 F2L</string>
+  <string name="analysis_cross_reading">正在读取十字步数…</string>
+  <string name="analysis_cross_none">这个范围内没有可分析的十字步数。</string>
+  <plurals name="analysis_cross_samples">
+    <item quantity="one">%d 次十字有步数数据</item>
+    <item quantity="other">%d 次十字有步数数据</item>
+  </plurals>
+  <string name="history_case_analysis">情况分析</string>
+  <string name="analysis_nonstandard_filter">常用非标准解法  ×</string>
+  <string name="analysis_nonstandard_clear">清除常用非标准解法筛选</string>
+  <string name="analysis_nonstandard_no_times">这些情况暂无可比较的用时。</string>
+  <string name="analysis_nonstandard_untimed">暂无可比较用时</string>
 </resources>

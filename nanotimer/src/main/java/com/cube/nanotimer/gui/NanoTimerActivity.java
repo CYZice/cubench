@@ -5,8 +5,11 @@ import android.os.Bundle;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.view.MenuItem;
 import com.cube.nanotimer.App;
+import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.helper.Utils;
 
 /**
@@ -29,6 +32,19 @@ public class NanoTimerActivity extends AppCompatActivity {
     if (actionBar != null) {
       actionBar.setDisplayHomeAsUpEnabled(true);
     }
+  }
+
+  protected final void applyPracticeTheme() {
+    setTheme(MainTabs.isLight(this) ? R.style.CubenchPracticeLightTheme
+        : R.style.CubenchPracticeTheme);
+  }
+
+  protected final void applyPracticeSystemBars() {
+    boolean light = MainTabs.isLight(this);
+    WindowInsetsControllerCompat bars =
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+    bars.setAppearanceLightStatusBars(light);
+    bars.setAppearanceLightNavigationBars(light);
   }
 
   @Override

@@ -7,5 +7,5 @@
    android:drawablePadding="5dp"
    android:gravity="center_vertical"
    android:singleLine="true"
-   android:textColor="@color/secondary_text"
+   android:textColor="?attr/timerMutedInk"
    android:textSize="12sp"/>

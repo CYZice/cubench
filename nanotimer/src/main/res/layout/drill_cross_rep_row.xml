@@ -20,7 +20,7 @@
      android:layout_height="wrap_content"
      android:fontFeatureSettings="tnum"
      android:singleLine="true"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="15sp"/>
 
   <TextView
@@ -48,6 +48,6 @@
      android:fontFeatureSettings="tnum"
      android:gravity="end"
      android:singleLine="true"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="15sp"/>
 </LinearLayout>

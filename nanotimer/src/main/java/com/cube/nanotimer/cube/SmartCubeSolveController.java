@@ -31,7 +31,7 @@ import java.util.List;
  *
  * The timer screen only sets the scramble, forwards timer start/stop, and re-renders the
  * scramble from the getters whenever {@link Listener#onScrambleFollowChanged()} fires. Tap
- * start/stop keeps working at every point.
+ * stop stays available, and manual start remains available for solves the cube cannot start.
  */
 public class SmartCubeSolveController
     implements CubeStateListener, CubeMoveListener, ScrambleFollowProgress {
@@ -347,6 +347,12 @@ public class SmartCubeSolveController
   /** True once the whole scramble has been followed and the timer is armed. */
   public boolean isReadyToSolve() {
     return phase == Phase.ARMED;
+  }
+
+  /** The cube can start the timer once the app has followed a supported scramble. */
+  public boolean ownsTimerStart() {
+    return !blind && isCubeDriven()
+        && (phase == Phase.NEEDS_SOLVE || phase == Phase.FOLLOWING || phase == Phase.ARMED);
   }
 
   /**

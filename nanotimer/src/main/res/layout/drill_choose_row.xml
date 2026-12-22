@@ -14,7 +14,7 @@
      android:id="@+id/rbChooseRow"
      android:layout_width="wrap_content"
      android:layout_height="wrap_content"
-     android:buttonTint="@color/lightblue"
+     android:buttonTint="?attr/timerAccentInk"
      android:clickable="false"
      android:focusable="false"/>
 
@@ -25,7 +25,7 @@
      android:layout_weight="1"
      android:maxLines="2"
      android:ellipsize="end"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="14sp"/>
 
   <!-- The tag over the algorithm's execution average and how many reps it is of. -->
@@ -40,7 +40,7 @@
        android:id="@+id/tvChooseRowTag"
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
-       android:textColor="@color/lightblue"
+       android:textColor="?attr/timerAccentInk"
        android:textSize="12sp"/>
 
     <TextView
@@ -48,7 +48,7 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:fontFeatureSettings="tnum"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="15sp"
        android:visibility="gone"/>
 
@@ -56,7 +56,7 @@
        android:id="@+id/tvChooseRowCount"
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="11sp"
        android:visibility="gone"/>
   </LinearLayout>

@@ -4,9 +4,9 @@ import android.content.Context;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
-import com.cube.nanotimer.util.view.OutlineTextView;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
@@ -96,7 +96,7 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
       return;
     }
     ImageView icon = chip.findViewById(R.id.imgSmartCubeChip);
-    OutlineTextView battery = chip.findViewById(R.id.tvSmartCubeChipBattery);
+    TextView battery = chip.findViewById(R.id.tvSmartCubeChipBattery);
     boolean connected = SmartCubeManager.INSTANCE.isConnected();
 
     boolean visible = SmartCubeGate.ENABLED && !suppressed;
@@ -112,11 +112,17 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
     icon.setAlpha(connected ? 1f : 0.5f);
 
     Integer level = SmartCubeManager.INSTANCE.getBattery();
+    Context context = chip.getContext();
+    String label = context.getString(R.string.smart_cube_title);
     if (connected && level != null) {
       battery.setText(level + "%");
+      battery.setTextColor(connectedColor);
       battery.setVisibility(View.VISIBLE);
+      chip.setContentDescription(label + " · "
+          + context.getString(R.string.smart_cube_connected_battery, level));
     } else {
       battery.setVisibility(View.GONE);
+      chip.setContentDescription(label);
     }
   }
 }

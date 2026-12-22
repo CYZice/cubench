@@ -23,7 +23,7 @@
      android:layout_height="wrap_content"
      android:fontFeatureSettings="tnum"
      android:singleLine="true"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="19sp"
      android:textStyle="bold"/>
 
@@ -33,6 +33,6 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="-3dp"
      android:fontFeatureSettings="tnum"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12sp"/>
 </LinearLayout>

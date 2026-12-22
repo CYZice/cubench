@@ -14,7 +14,7 @@
      android:layout_height="wrap_content"
      android:ellipsize="end"
      android:maxLines="1"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12sp"/>
 
   <com.cube.nanotimer.util.view.AlgorithmFiguresBarView
@@ -31,7 +31,7 @@
      android:layout_height="wrap_content"
      android:fontFeatureSettings="tnum"
      android:minWidth="64dp"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="13sp"/>
 
   <TextView
@@ -41,7 +41,7 @@
      android:fontFeatureSettings="tnum"
      android:gravity="right"
      android:minWidth="40dp"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="13sp"/>
 
   <!-- Kept in place on every row so the columns line up; shown where the row opens its cases. -->

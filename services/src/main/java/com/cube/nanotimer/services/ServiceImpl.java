@@ -482,12 +482,12 @@ public class ServiceImpl extends DBHelper implements Service {
   }
 
   @Override
-  public void getOneAlgorithmCaseStatistics(final SolveType solveType, final CubeMethod method,
+  public void getAnalysisCaseStatistics(final SolveType solveType, final CubeMethod method,
       final int perCase, final DataCallback<List<StepStats>> callback) {
     run(new Runnable() {
       @Override
       public void run() {
-        callback.onData(provider.getOneAlgorithmCaseStatistics(solveType, method, perCase));
+        callback.onData(provider.getAnalysisCaseStatistics(solveType, method, perCase));
       }
     });
   }

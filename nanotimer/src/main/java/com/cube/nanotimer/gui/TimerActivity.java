@@ -970,6 +970,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         size = 24f;
         break;
       case THREE_BY_THREE:
+        size = currentOrientation == Configuration.ORIENTATION_PORTRAIT ? 27f : 25f;
+        break;
       case PYRAMINX:
       case SKEWB:
       case FTO:
@@ -2613,6 +2615,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return false;
     }
 
+    // A followed smart-cube scramble starts on the first solve turn. Keep manual stops
+    // and the separate split timer available, but don't arm a second start from the screen.
+    if (timerState != TimerState.RUNNING && !solveType.hasSteps() && solveController.ownsTimerStart()) {
+      cancelSurfacePress();
+      return false;
+    }
+
     // change bg color
     if (parMotionEventAction == MotionEvent.ACTION_DOWN) {
       if (System.currentTimeMillis() - lastTimerStopTs >= STOP_START_DELAY) {
@@ -2622,15 +2631,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         return false; // to avoid receiving the ACTION_UP
       }
     } else if (parMotionEventAction == MotionEvent.ACTION_CANCEL) {
-      surfacePressed = false; // taken away rather than lifted, and no stop follows it
-      applyGround();
-      synchronized (holdToStartTimerSync) { // no release is coming, so the hold ends here
-        if (holdToStartTimer != null || holdToStartTs > 0) {
-          stopHoldToStartTimer();
-          holdToStartTs = 0;
-          setDefaultBannerText();
-        }
-      }
+      cancelSurfacePress();
     } else if (parMotionEventAction == MotionEvent.ACTION_UP) {
       surfacePressed = false;
       applyGround();
@@ -2681,7 +2682,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
             startHoldToStartTimer();
           } else if (parMotionEventAction == MotionEvent.ACTION_UP) {
             stopHoldToStartTimer();
-            if (System.currentTimeMillis() - holdToStartTs > HOLD_TO_START_MIN_DURATION) { // if screen pushed for long enough
+            if (holdToStartTs > 0 && System.currentTimeMillis() - holdToStartTs > HOLD_TO_START_MIN_DURATION) {
               stopInspectionTimer();
               startTimer();
               setDefaultBannerText();
@@ -2694,6 +2695,20 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       }
     }
     return true;
+  }
+
+  private void cancelSurfacePress() {
+    if (surfacePressed) {
+      surfacePressed = false;
+      applyGround();
+    }
+    synchronized (holdToStartTimerSync) {
+      if (holdToStartTimer != null || holdToStartTs > 0) {
+        stopHoldToStartTimer();
+        holdToStartTs = 0;
+        setDefaultBannerText();
+      }
+    }
   }
 
   private class SolveAverageCallback extends DataCallback<SolveAverages> {

@@ -13,6 +13,12 @@
      android:layout_width="52dp"
      android:layout_height="52dp"/>
 
+  <com.cube.nanotimer.gui.widget.PairCaseView
+     android:id="@+id/vCaseTilePair"
+     android:layout_width="52dp"
+     android:layout_height="52dp"
+     android:visibility="gone"/>
+
   <TextView
      android:id="@+id/tvCaseTileName"
      android:layout_width="wrap_content"
@@ -20,7 +26,7 @@
      android:layout_marginTop="3dp"
      android:fontFamily="@font/roboto_medium"
      android:fontFeatureSettings="tnum"
-     android:textColor="@color/case_name"
+     android:textColor="?attr/timerInk"
      android:textSize="11sp"
      app:fontFamily="@font/roboto_medium"/>
 
@@ -33,7 +39,7 @@
      android:gravity="center_horizontal"
      android:maxLines="2"
      android:maxWidth="@dimen/analysis_rest_cell_cmll_width"
-     android:textColor="@color/case_shape"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="10sp"/>
 
 </LinearLayout>

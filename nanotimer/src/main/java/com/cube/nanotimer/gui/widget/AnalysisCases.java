@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.cases.CaseGroup;
 import com.cube.nanotimer.cases.CaseSet;
 import com.cube.nanotimer.cases.CaseSets;
@@ -29,6 +30,7 @@ import com.cube.nanotimer.vo.StepStats;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -67,11 +69,8 @@ import java.util.Set;
  * the leftmost heading; narrowing to a shape is a picker beside the step segments. Neither can move
  * the other, so the two names never compete.
  *
- * <p><b>The shape is a picker rather than a second row of segments.</b> Drawn on the step row, twenty
- * groups read as twenty more steps: same height, same fill, same line, with a rule carrying the whole
- * parent-and-child distinction. The app already has the control this wants one row up, where the
- * window chip opens a single-choice list, and a list is also the only place the groups can be ordered
- * by size legibly, which is what keeps the seven single-case groups off the front.
+ * <p>The shape picker sits below the stage selector so a long group label cannot push a stage
+ * off the screen.
  */
 public class AnalysisCases {
 
@@ -92,6 +91,10 @@ public class AnalysisCases {
 
   private static final int OPAQUE = 255;
 
+  private static final int[] CROSS_GROUPS = {R.string.analysis_cross_optimal,
+      R.string.analysis_cross_one_two, R.string.analysis_cross_three_plus,
+      R.string.analysis_cross_with_pair};
+
   /**
    * Every case the app has a picture and a set for, which is what this table may list, each against
    * its place in the set: an OLL by its number, a PLL by its letter, a CMLL in SpeedCubeDB's order,
@@ -109,6 +112,9 @@ public class AnalysisCases {
 
   private static Map<String, Integer> drawn() {
     Map<String, Integer> order = new LinkedHashMap<String, Integer>();
+    for (String code : CaseSets.F2L.cases()) {
+      order.put(code, Integer.valueOf(order.size()));
+    }
     for (String code : LastLayerScrambles.cases()) {
       order.put(code, Integer.valueOf(order.size()));
     }
@@ -122,6 +128,8 @@ public class AnalysisCases {
   public interface Listener {
     void onCasePicked(String caseCode);
 
+    void onFamilyPicked();
+
     /** @param family the step the tab shows, whose costliest cases the plan drills */
     void onRecommendedDrills(String family);
   }
@@ -133,7 +141,7 @@ public class AnalysisCases {
   private final LinearLayout rows;
 
   private MethodStatistics statistics;
-  private List<StepStats> oneAlgorithm;
+  private List<StepStats> timedCases;
   private StepPalette palette;
   private final Map<String, CaseKnowledge.Status> statuses =
       new LinkedHashMap<String, CaseKnowledge.Status>();
@@ -143,6 +151,10 @@ public class AnalysisCases {
   private String family;
   /** The group the family is narrowed to, or null for all of it. */
   private CaseGroup group;
+  private final Set<String> notStandard = new HashSet<String>();
+  private int[] crossCounts;
+  private boolean crossReading;
+  private boolean coachAvailable;
 
   public AnalysisCases(Context context, View root, Listener listener) {
     this.context = context;
@@ -159,6 +171,12 @@ public class AnalysisCases {
     headings.setLabel(R.string.analysis_column_case);
     headings.rankableLabel(false); // a set opens at its first case, which is OLL 1 and PLL Aa
     headings.reserveChevron(true); // every case opens its algorithms, so every row carries one
+    TextView filter = root.findViewById(R.id.clearAnalysisNonstandard);
+    filter.setSelected(true);
+    filter.setOnClickListener(v -> {
+      notStandard.clear();
+      redraw();
+    });
     root.findViewById(R.id.llAnalysisRecommended).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -169,22 +187,53 @@ public class AnalysisCases {
 
   /** Opens on one family, for a reader who arrived by tapping that step rather than the tab. */
   public void setFamily(String family) {
-    this.family = family;
+    this.family = "f2l".equals(family) ? "pair" : family;
+    group = null;
+    notStandard.clear();
+  }
+
+  public String getFamily() {
+    return family;
+  }
+
+  public Set<String> getNotStandard() {
+    return Collections.unmodifiableSet(notStandard);
+  }
+
+  public void filterNotStandard(Collection<String> codes) {
+    notStandard.clear();
+    notStandard.addAll(codes);
+  }
+
+  public boolean showsCross() {
+    return "cross".equals(family);
+  }
+
+  public void setCrossCounts(int[] counts, boolean reading) {
+    crossCounts = counts;
+    crossReading = reading;
+    if (showsCross()) {
+      showCross();
+    }
+  }
+
+  public void setCoachAvailable(boolean available) {
+    coachAvailable = available;
+    showRecommended();
   }
 
   /** Whether this tab has cases of that family to show, which is what a step row's chevron says. */
   public boolean holds(String family) {
-    return families.contains(family);
+    return families.contains(family) || ("f2l".equals(family) && families.contains("pair"));
   }
 
   /**
-   * @param oneAlgorithm each case over its own last solves where it went in one algorithm,
-   *     which is all the table shows: a two-looked case is not one the solver has an algorithm for
+   * @param timedCases the latest occurrences of each pair or one-algorithm last-layer case
    */
-  public void show(MethodStatistics statistics, List<StepStats> oneAlgorithm,
+  public void show(MethodStatistics statistics, List<StepStats> timedCases,
       List<CaseKnowledge> known, StepPalette palette, CubeMethod method) {
     this.statistics = statistics;
-    this.oneAlgorithm = oneAlgorithm;
+    this.timedCases = timedCases;
     this.palette = palette;
     statuses.clear();
     for (CaseKnowledge caseKnown : known) {
@@ -198,10 +247,11 @@ public class AnalysisCases {
     root.findViewById(R.id.llAnalysisKnowledgeCard)
         .setVisibility(anything ? View.VISIBLE : View.GONE);
     root.findViewById(R.id.svAnalysisFamilies).setVisibility(anything ? View.VISIBLE : View.GONE);
+    root.findViewById(R.id.llAnalysisGroupFilter).setVisibility(View.GONE);
+    root.findViewById(R.id.clearAnalysisNonstandard).setVisibility(View.GONE);
     root.findViewById(R.id.llAnalysisCaseTable).setVisibility(anything ? View.VISIBLE : View.GONE);
-    // The plan it leads to is written for CFOP only.
-    root.findViewById(R.id.llAnalysisRecommended)
-        .setVisibility(anything && method == CubeMethod.CFOP ? View.VISIBLE : View.GONE);
+    showRecommended();
+    root.findViewById(R.id.llAnalysisCross).setVisibility(View.GONE);
     TextView empty = (TextView) root.findViewById(R.id.tvAnalysisCasesEmpty);
     empty.setVisibility(anything ? View.GONE : View.VISIBLE);
     empty.setText(emptyLine(method));
@@ -230,6 +280,18 @@ public class AnalysisCases {
   /** The segments, the ring, the table and the rest of the set as the pick now leaves them. */
   private void redraw() {
     showFamilies();
+    showRecommended();
+    showCross();
+    if (showsCross()) {
+      root.findViewById(R.id.llAnalysisKnowledgeCard).setVisibility(View.GONE);
+      root.findViewById(R.id.llAnalysisCaseTable).setVisibility(View.GONE);
+      root.findViewById(R.id.tvAnalysisCasesNone).setVisibility(View.GONE);
+      root.findViewById(R.id.llAnalysisRestGroups).setVisibility(View.GONE);
+      return;
+    }
+    ((TextView) root.findViewById(R.id.tvAnalysisCasesNone)).setText(!notStandard.isEmpty()
+        ? R.string.analysis_nonstandard_no_times
+        : "pair".equals(family) ? R.string.analysis_pairs_none : R.string.analysis_cases_none);
     showKnowledge();
     showCases();
     showRest();
@@ -238,11 +300,8 @@ public class AnalysisCases {
   /**
    * The families the window holds cases of, in the order the method solves them.
    *
-   * <p><b>A case here is one the app has a set and a picture for</b>, which today means the last
-   * layer. That rule keeps out two things that are not cases in the sense this table means: an F2L
-   * slot, which is a part of every solve rather than one of a set and has no picture to draw or a
-   * name of its own to be listed under, and an algorithm code, which names what was turned at a case
-   * rather than the case that was dealt.
+   * A named F2L pair belongs to its case regardless of slot. Cross uses move-efficiency groups
+   * rather than a set of algorithm pictures.
    */
   private void findFamilies() {
     families.clear();
@@ -256,7 +315,7 @@ public class AnalysisCases {
       }
     }
     // The table reads each case's own last solves, which can reach back past the hub's window
-    for (StepStats stepCase : oneAlgorithm) {
+    for (StepStats stepCase : timedCases) {
       String of = MethodStatistics.familyOf(stepCase.getCode());
       if (DRAWN.containsKey(stepCase.getCode()) && !families.contains(of)) {
         families.add(of);
@@ -265,7 +324,7 @@ public class AnalysisCases {
     if (!families.isEmpty() && !families.contains(family)) {
       // Nothing was asked for, or what was asked for is not a step this window can say anything
       // about. Either way the tab opens on the first step the method solves.
-      family = families.get(0);
+      setFamily(method == CubeMethod.CFOP ? "oll" : families.get(0));
     }
     if (group != null && !anyDrawn(group)) {
       group = null;
@@ -274,7 +333,7 @@ public class AnalysisCases {
 
   private static List<String> caseFamiliesOf(CubeMethod method) {
     if (method == CubeMethod.CFOP) {
-      return Arrays.asList("oll", "pll");
+      return Arrays.asList("cross", "pair", "oll", "pll");
     }
     return method == CubeMethod.ROUX ? Collections.singletonList("cmll")
         : Collections.<String>emptyList();
@@ -282,15 +341,54 @@ public class AnalysisCases {
 
   private void showFamilies() {
     LinearLayout segments = root.findViewById(R.id.llAnalysisFamilies);
-    LinearLayout row = root.findViewById(R.id.llAnalysisFamilyRow);
+    LinearLayout filter = root.findViewById(R.id.llAnalysisGroupFilter);
     segments.removeAllViews();
-    // The row is the segments plus whatever the shape picker last put after them.
-    row.removeViews(1, row.getChildCount() - 1);
+    filter.removeAllViews();
+    filter.setVisibility(View.GONE);
     LayoutInflater inflater = LayoutInflater.from(context);
     for (String code : families) {
-      addSegment(segments, inflater, code, Utils.toSmartCubeStepLocalizedName(context, code, 0));
+      addSegment(segments, inflater, code, "pair".equals(code) ? CaseSets.F2L.title()
+          : Utils.toSmartCubeStepLocalizedName(context, code, 0));
     }
-    showGroupFilter(row, inflater);
+    showGroupFilter(filter, inflater);
+    root.findViewById(R.id.clearAnalysisNonstandard)
+        .setVisibility(notStandard.isEmpty() ? View.GONE : View.VISIBLE);
+  }
+
+  private void showRecommended() {
+    root.findViewById(R.id.llAnalysisRecommended).setVisibility(
+        coachAvailable && method == CubeMethod.CFOP
+            && ("oll".equals(family) || "pll".equals(family)) ? View.VISIBLE : View.GONE);
+  }
+
+  private void showCross() {
+    LinearLayout panel = root.findViewById(R.id.llAnalysisCross);
+    panel.setVisibility(showsCross() ? View.VISIBLE : View.GONE);
+    if (!showsCross()) {
+      return;
+    }
+    TextView summary = panel.findViewById(R.id.tvAnalysisCrossSummary);
+    LinearLayout groups = panel.findViewById(R.id.llAnalysisCrossGroups);
+    groups.removeAllViews();
+    int total = 0;
+    if (crossCounts != null) {
+      for (int count : crossCounts) {
+        total += count;
+      }
+    }
+    if (total == 0) {
+      summary.setText(crossReading ? R.string.analysis_cross_reading : R.string.analysis_cross_none);
+      return;
+    }
+    summary.setText(context.getResources().getQuantityString(
+        R.plurals.analysis_cross_samples, total, total));
+    LayoutInflater inflater = LayoutInflater.from(context);
+    for (int i = 0; i < CROSS_GROUPS.length; i++) {
+      View key = addKey(groups, inflater, CROSS_GROUPS[i], String.valueOf(crossCounts[i]));
+      key.findViewById(R.id.vAnalysisKeySwatch).setVisibility(View.GONE);
+      ((TextView) key.findViewById(R.id.tvAnalysisKeyName)).setTextSize(14);
+      ((TextView) key.findViewById(R.id.tvAnalysisKeyCount)).setTextSize(14);
+    }
   }
 
   /**
@@ -308,12 +406,13 @@ public class AnalysisCases {
         group = picked;
         redraw();
       }
-    }).offer(drawnCodes(family)).known(knownCodes()).setGroup(group);
+    }).offer(notStandard.isEmpty() ? drawnCodes(family) : notStandard)
+        .known(knownCodes()).setGroup(group);
     if (!filter.hasGroups()) {
       return;
     }
-    row.addView(inflater.inflate(R.layout.analysis_chip_rule, row, false));
     row.addView(filter.chip(inflater, row));
+    row.setVisibility(View.VISIBLE);
   }
 
   private Set<String> knownCodes() {
@@ -344,9 +443,12 @@ public class AnalysisCases {
     cell.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        family = code;
-        group = null; // a group narrows the step it belongs to, so it cannot outlive the pick
+        if (code.equals(family)) {
+          return;
+        }
+        setFamily(code);
         redraw();
+        listener.onFamilyPicked();
       }
     });
     segments.addView(cell);
@@ -358,7 +460,8 @@ public class AnalysisCases {
    * inventing its own denominator.
    */
   private void showKnowledge() {
-    List<String> set = closedSet();
+    List<String> set = "pair".equals(family) || !notStandard.isEmpty()
+        ? Collections.emptyList() : closedSet();
     View card = root.findViewById(R.id.llAnalysisKnowledgeCard);
     card.setVisibility(set.isEmpty() ? View.GONE : View.VISIBLE);
     if (set.isEmpty()) {
@@ -377,7 +480,7 @@ public class AnalysisCases {
         toLearnCount++;
       }
     }
-    int hue = ContextCompat.getColor(context, R.color.lightblue);
+    int hue = GUIUtils.themeColor(context, R.attr.timerAccentInk, R.color.lightblue);
     ((KnowledgeRingView) root.findViewById(R.id.vAnalysisKnowledgeRing))
         .setCounts(knownCount, reviewCount, toLearnCount, set.size(), hue);
     ((TextView) root.findViewById(R.id.tvAnalysisKnowledgeKnown))
@@ -393,7 +496,7 @@ public class AnalysisCases {
         R.string.known_algorithms_status_review, reviewCount);
     addArcKey(keys, inflater, hue, KnowledgeRingView.SEEN_ALPHA,
         R.string.known_algorithms_status_to_learn, toLearnCount);
-    addArcKey(keys, inflater, ContextCompat.getColor(context, R.color.hero_inset), OPAQUE,
+    addArcKey(keys, inflater, GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset), OPAQUE,
         R.string.analysis_knowledge_unseen, set.size() - knownCount - reviewCount - toLearnCount);
   }
 
@@ -426,7 +529,7 @@ public class AnalysisCases {
     List<String> set = new ArrayList<String>();
     for (String code : DRAWN.keySet()) {
       if (family.equals(MethodStatistics.familyOf(code))
-          && (group == null || group.contains(code))) {
+          && matchesFilters(code)) {
         set.add(code);
       }
     }
@@ -455,8 +558,9 @@ public class AnalysisCases {
     rows.removeAllViews();
     root.findViewById(R.id.llAnalysisCaseTable)
         .setVisibility(cases.isEmpty() ? View.GONE : View.VISIBLE);
+    boolean noResults = cases.isEmpty() && (notStandard.isEmpty() || closedSet().isEmpty());
     root.findViewById(R.id.tvAnalysisCasesNone)
-        .setVisibility(cases.isEmpty() ? View.VISIBLE : View.GONE);
+        .setVisibility(noResults ? View.VISIBLE : View.GONE);
     LayoutInflater inflater = LayoutInflater.from(context);
     long slowest = 1;
     for (StepStats stepCase : cases) {
@@ -467,24 +571,29 @@ public class AnalysisCases {
     int chartPx = Math.round(CHART_DP * density);
     for (final StepStats stepCase : cases) {
       String code = stepCase.getCode();
-      int hue = palette.colorFor(MethodStatistics.familyOf(code));
+      int hue = palette.colorForCase(code);
       CaseRow row = new CaseRow(CaseRow.inflate(inflater, rows));
-      row.noCount()
-          .chartSize(chartPx)
+      if ("pair".equals(family)) {
+        row.count(String.valueOf(stepCase.getCount()));
+        ((TextView) row.view().findViewById(R.id.tvCaseRowName)).setMaxLines(2);
+      } else {
+        row.noCount();
+      }
+      row.chartSize(chartPx)
           .chart(code)
           .name(rowName(code))
           .meter(stepCase.getMeanRecognitionMs(), stepCase.getMeanExecutionMs(), hue)
           .scaleBar((float) (stepCase.getMeanRecognitionMs() + stepCase.getMeanExecutionMs())
               / slowest)
           .value(0, FormatterService.INSTANCE.formatSolveTime(stepCase.getMeanMs()),
-              ContextCompat.getColor(context, R.color.white))
+              GUIUtils.themeColor(context, R.attr.timerInk, R.color.white))
           .lead(0)
           .value(1, FormatterService.INSTANCE.formatSolveTime(stepCase.getBestMs()),
-              ContextCompat.getColor(context, R.color.secondary_text))
+              GUIUtils.themeColor(context, R.attr.timerMutedInk, R.color.secondary_text))
           .value(2, quotable(stepCase, SPREAD_COLUMN)
                   ? FormatterService.INSTANCE.formatSolveTime(stepCase.getStdDevMs())
                   : context.getString(R.string.NA),
-              ContextCompat.getColor(context, R.color.secondary_text))
+              GUIUtils.themeColor(context, R.attr.timerMutedInk, R.color.secondary_text))
           .rank(column)
           .chevron();
       row.view().setOnClickListener(new View.OnClickListener() {
@@ -500,6 +609,9 @@ public class AnalysisCases {
 
   /** A CMLL's name alone: the segment already says CMLL, and the prefix cut the longer names short. */
   private String rowName(String code) {
+    if ("pair".equals(family)) {
+      return CaseSets.F2L.groupOf(code).getName(context);
+    }
     String cmll = CmllCases.fullName(code);
     return cmll != null ? cmll : Utils.toSmartCubeCaseHeadline(context, code);
   }
@@ -518,11 +630,19 @@ public class AnalysisCases {
    * drill picker composes any set of them by hand — so what the plan sells is the choosing.
    */
   private void showRest() {
-    List<String> rest = restOfSet();
     LinearLayout groups = root.findViewById(R.id.llAnalysisRestGroups);
-    groups.setVisibility(rest.isEmpty() ? View.GONE : View.VISIBLE);
     groups.removeAllViews();
+    // The F2L library shows the full set; analysis only lists measured pairs.
+    List<String> rest = "pair".equals(family) && notStandard.isEmpty()
+        ? Collections.emptyList() : restOfSet();
+    groups.setVisibility(rest.isEmpty() ? View.GONE : View.VISIBLE);
     LayoutInflater inflater = LayoutInflater.from(context);
+    if (!notStandard.isEmpty()) {
+      if (!rest.isEmpty()) {
+        groups.addView(restGroup(inflater, groups, R.string.analysis_nonstandard_untimed, rest));
+      }
+      return;
+    }
     for (CaseKnowledge.Status standing : STANDINGS) {
       List<String> group = new ArrayList<String>();
       for (String code : rest) {
@@ -531,18 +651,18 @@ public class AnalysisCases {
         }
       }
       if (!group.isEmpty()) {
-        groups.addView(restGroup(inflater, groups, standing, group));
+        groups.addView(restGroup(inflater, groups, standingName(standing), group));
       }
     }
   }
 
   /** One standing's cases, in the order the set is printed in. */
   private View restGroup(LayoutInflater inflater, LinearLayout groups,
-      CaseKnowledge.Status standing, List<String> group) {
+      int heading, List<String> group) {
     View view = inflater.inflate(R.layout.analysis_rest_group, groups, false);
     ((TextView) view.findViewById(R.id.tvAnalysisRestGroup))
         .setText(context.getString(R.string.known_algorithms_status_count,
-            context.getString(standingName(standing)), Integer.valueOf(group.size())));
+            context.getString(heading), Integer.valueOf(group.size())));
     FlowLayout cases = view.findViewById(R.id.flAnalysisRestCases);
     for (final String code : group) {
       CaseSet set = CaseSets.ofCase(code);
@@ -583,6 +703,11 @@ public class AnalysisCases {
         : R.string.analysis_knowledge_unseen;
   }
 
+  private boolean matchesFilters(String code) {
+    return (group == null || group.contains(code))
+        && (notStandard.isEmpty() || notStandard.contains(code));
+  }
+
   /** The set the segments and the picker leave, less every case the table above already holds. */
   private List<String> restOfSet() {
     List<String> rest = new ArrayList<String>(closedSet());
@@ -595,10 +720,10 @@ public class AnalysisCases {
   /** The picked family's cases the window put in with one algorithm, narrowed to the picked group. */
   private List<StepStats> casesOf(String picked) {
     List<StepStats> cases = new ArrayList<StepStats>();
-    for (StepStats stepCase : oneAlgorithm) {
+    for (StepStats stepCase : timedCases) {
       String code = stepCase.getCode();
       if (DRAWN.containsKey(code) && picked.equals(MethodStatistics.familyOf(code))
-          && (group == null || group.contains(code))) {
+          && matchesFilters(code)) {
         cases.add(stepCase);
       }
     }
@@ -613,14 +738,14 @@ public class AnalysisCases {
         drawn.add(stepCase.getCode());
       }
     }
-    for (StepStats stepCase : oneAlgorithm) {
+    for (StepStats stepCase : timedCases) {
       String code = stepCase.getCode();
       if (DRAWN.containsKey(code) && family.equals(MethodStatistics.familyOf(code))
           && !drawn.contains(code)) {
         drawn.add(code);
       }
     }
-    return drawn;
+    return "pair".equals(family) ? CaseSets.F2L.cases() : drawn;
   }
 
   /**

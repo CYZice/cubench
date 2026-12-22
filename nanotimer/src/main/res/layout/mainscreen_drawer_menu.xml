@@ -4,8 +4,7 @@
    android:fitsSystemWindows="true"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:background="?attr/timerPaper"
-   android:animateLayoutChanges="true">
+   android:background="?attr/timerPaper">
 
   <!-- The drawer covers the bar that carries the mark and the wordmark, so while it is open it
        carries them itself, with the version on the same line. -->
@@ -16,20 +15,18 @@
      android:gravity="center_vertical"
      android:paddingLeft="20dp"
      android:paddingRight="20dp"
-     android:paddingTop="10dp"
-     android:paddingBottom="9dp">
+     android:paddingTop="14dp"
+     android:paddingBottom="14dp">
 
     <FrameLayout
        android:layout_width="32dp"
-       android:layout_height="32dp"
-       android:background="?attr/historyInset">
+       android:layout_height="32dp">
 
       <ImageView
-         android:layout_width="19dp"
-         android:layout_height="19dp"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
          android:layout_gravity="center"
-         android:src="@drawable/ic_puzzle_3x3"
-         android:tint="?attr/timerAccentInk"
+         android:src="@drawable/cubench_product_icon"
          android:contentDescription="@null"/>
     </FrameLayout>
 
@@ -65,6 +62,8 @@
      android:layout_width="match_parent"
      android:layout_height="match_parent"
      android:paddingTop="@dimen/space_xs"
+     android:paddingBottom="@dimen/space_s"
+     android:clipToPadding="false"
      android:divider="@null"
      android:dividerHeight="0dp"
      android:scrollbars="none"/>

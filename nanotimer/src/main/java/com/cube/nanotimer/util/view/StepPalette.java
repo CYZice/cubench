@@ -40,20 +40,28 @@ public final class StepPalette {
   private final List<String> families;
   private final int unknown;
 
-  private StepPalette(Context context, List<String> families) {
-    this.colors = SolveStepBars.stepColors(context);
+  private StepPalette(Context context, List<String> families, int paletteRes) {
+    this.colors = SolveStepBars.stepColors(context, paletteRes);
     this.families = new ArrayList<String>(families);
     this.unknown = ContextCompat.getColor(context, R.color.gray600);
   }
 
   /** @param families the method's own steps, in the order they are solved in */
   public static StepPalette of(Context context, List<String> families) {
-    return new StepPalette(context, families);
+    return new StepPalette(context, families, R.array.solve_step_colors);
+  }
+
+  public static StepPalette of(Context context, List<String> families, int paletteRes) {
+    return new StepPalette(context, families, paletteRes);
   }
 
   /** The palette a screen that only ever shows CFOP's steps reads from. */
   public static StepPalette cfop(Context context) {
-    return new StepPalette(context, CFOP);
+    return of(context, CFOP);
+  }
+
+  public static StepPalette cfop(Context context, int paletteRes) {
+    return new StepPalette(context, CFOP, paletteRes);
   }
 
   /**

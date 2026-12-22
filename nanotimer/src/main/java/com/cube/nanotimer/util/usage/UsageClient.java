@@ -67,6 +67,9 @@ final class UsageClient {
 
   /** The client this build can send with, or null when it has no coach address. */
   static UsageClient configured(Context context) {
+    if (context.getResources().getBoolean(R.bool.github_updates_enabled)) {
+      return null; // a GitHub coach endpoint is not the shared algorithm-usage service
+    }
     String url = context.getString(R.string.coach_url);
     if (url.isEmpty()) {
       return null;

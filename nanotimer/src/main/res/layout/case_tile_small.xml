@@ -24,7 +24,7 @@
        android:layout_height="match_parent"
        android:background="@drawable/drill_case_more"
        android:gravity="center"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="14sp"
        android:textStyle="bold"
        android:visibility="gone"/>
@@ -36,7 +36,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="4dp"
      android:maxLines="1"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="11sp"/>
 
   <!-- Only a CMLL keeps it: its group alone repeats across six cases. Held to the slot's width. -->
@@ -47,7 +47,7 @@
      android:ellipsize="end"
      android:gravity="center_horizontal"
      android:maxLines="2"
-     android:textColor="@color/case_shape"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="10sp"
      android:visibility="gone"/>
 

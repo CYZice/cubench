@@ -392,7 +392,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
 
   private void showSkipped() {
     tvHero.setText(getText(R.string.drill_rep_skipped));
-    tvHero.setTextColor(ContextCompat.getColor(this, R.color.gray600));
+    tvHero.setTextColor(practiceInk(R.color.gray600));
     tvVerdict.setText("");
     stepBar.setSteps(steps(1, 1), stepNames(), 0);
     tvTurns.setVisibility(View.INVISIBLE);
@@ -434,7 +434,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   /** Nothing timed yet: a grey nought and the two steps still to come. */
   private void showInspection() {
     tvHero.setText(seconds(0, false));
-    tvHero.setTextColor(ContextCompat.getColor(this, R.color.gray600));
+    tvHero.setTextColor(practiceInk(R.color.gray600));
     tvVerdict.setText(getText(R.string.drill_first_pair_plan));
     stepBar.setSteps(steps(1, 1), stepNames(), 0);
     tvTurns.setVisibility(View.INVISIBLE);
@@ -443,7 +443,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   private void showResult(FirstPairRep done, long hesitation, boolean clean) {
     // against the target, not the usual: a negative figure is always a clean rep
     long delta = hesitation - baseline.getTargetMs();
-    int colour = ContextCompat.getColor(this, clean ? R.color.green_soft : R.color.warning);
+    int colour = practiceInk(clean ? R.color.green_soft : R.color.warning);
     tvHero.setText(seconds(clean ? Math.min(delta, -100) : Math.max(delta, 100), true));
     tvHero.setTextColor(colour);
 

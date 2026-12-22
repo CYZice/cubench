@@ -48,7 +48,7 @@
          android:id="@+id/drillPauseScrim"
          android:layout_width="match_parent"
          android:layout_height="match_parent"
-         android:background="@color/graybg"
+         android:background="?attr/timerPaper"
          android:visibility="gone"/>
 
       <!-- The pause's dial: the finished rep's split round its time, and the pause running out. -->
@@ -65,7 +65,7 @@
          android:layout_gravity="top"
          android:gravity="center"
          android:fontFamily="@font/roboto_bold"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textSize="28sp"
          android:visibility="gone"/>
 
@@ -83,7 +83,7 @@
          android:layout_gravity="center"
          android:gravity="center"
          android:padding="16dp"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="15sp"
          android:visibility="gone"/>
 
@@ -133,7 +133,7 @@
          android:layout_height="wrap_content"
          android:gravity="center"
          android:lineSpacingMultiplier="1.1"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textSize="20sp"/>
     </LinearLayout>
     </FrameLayout>
@@ -181,7 +181,7 @@
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
            android:includeFontPadding="false"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:fontFamily="@font/roboto_bold"
            android:textSize="50sp"
            android:fontFeatureSettings="tnum"/>
@@ -219,7 +219,7 @@
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
          android:layout_marginTop="4dp"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="13sp"
          android:fontFeatureSettings="tnum"/>
     </LinearLayout>
@@ -256,7 +256,7 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="10dp"
-       android:background="@drawable/analysis_card"
+       android:background="?attr/historyCard"
        android:fadeScrollbars="false"
        android:maxHeight="220dp"
        android:padding="4dp"
@@ -357,7 +357,7 @@
      android:id="@+id/drillSummary"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
-     android:background="@color/graybg"
+     android:background="?attr/timerPaper"
      android:orientation="vertical"
      android:visibility="gone">
 
@@ -429,7 +429,7 @@
         <View
            android:layout_width="match_parent"
            android:layout_height="1dp"
-           android:background="@color/hero_divider"/>
+           android:background="?attr/timerDivider"/>
 
         <LinearLayout
            android:id="@+id/llDrillTargetRows"
@@ -465,10 +465,10 @@
      android:id="@+id/tvDrillUnavailable"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
-     android:background="@color/graybg"
+     android:background="?attr/timerPaper"
      android:gravity="center"
      android:padding="32dp"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="16sp"
      android:visibility="gone"/>
 

@@ -117,7 +117,7 @@
   <string name="settings">Settings</string>
   <string name="look_and_feel">Look and feel</string>
   <string name="timer_light_mode">Light mode</string>
-  <string name="timer_light_mode_summary">Use a warm, light background for Timer and History</string>
+  <string name="timer_light_mode_summary">Use a warm, light background for Timer, History, Stats, and practice setup</string>
   <string name="timer_compact_average">%1$s: %2$s</string>
   <string name="timer_release_to_start">Release to start</string>
   <string name="timer_screen">Timer screen</string>
@@ -967,7 +967,15 @@
   <string name="history_all_statistics">All stats</string>
   <string name="history_recent_charts">Last %1$d solves</string>
   <string name="history_group_best">Group best</string>
-  <string name="history_step_scope">Step averages · %1$s for this method</string>
+  <string name="history_stats_summary">Overview</string>
+  <string name="history_chart_details">Chart details</string>
+  <string name="history_step_heading">Average phase times</string>
+  <string name="history_no_step_data">No smart cube splits in this group yet.</string>
+  <string name="history_cases_oll">OLL cases</string>
+  <string name="history_cases_pll">PLL cases</string>
+  <string name="history_cases_cmll">CMLL cases</string>
+  <string name="history_library_all">All sets</string>
+  <string name="history_step_scope">Current method · %1$s</string>
   <string name="timer_mean">Mean</string>
   <string name="timer_best">Best</string>
   <string name="timer_worst">Worst</string>
@@ -1392,7 +1400,7 @@
   <string name="analysis_tab_cases">Cases</string>
   <string name="analysis_tab_plan">Plan</string>
   <string name="analysis_recommended_drills">Recommended drills</string>
-  <string name="analysis_empty">Connect a smart cube and do some solves to have your steps appear here.</string>
+  <string name="analysis_empty">No smart cube solves in this range. Choose another range or complete a solve with a smart cube.</string>
   <string name="analysis_empty_scramble">This solve type sets up one step rather than a whole solve, so there is nothing to break down.</string>
   <string name="analysis_empty_puzzle">A smart cube only reads 3x3 solves. There is nothing to break down here.</string>
   <string name="analysis_empty_steps">This solve type times its own steps, so its breakdown is the one you tap on the timer.</string>
@@ -1825,7 +1833,7 @@
   <string name="analysis_help_plan_new">A new plan</string>
   <string name="analysis_help_plan_new_body">Written from your last 100 smart cube solves, so the first one needs that many. After that a new plan comes every week, once you have done 25 more solves and your session is over.</string>
   <string name="analysis_help_cases_title">Case by case</string>
-  <string name="analysis_help_cases_body">The cases of the selected step that you solved in one look. The number at the top is how many of each case\'s last solves are used, or fewer if it came up less often. Two-look solves are left out.</string>
+  <string name="analysis_help_cases_body">Cross groups solves by extra moves, with X-crosses counted separately. F2L groups pairs by case across slots. OLL, PLL and CMLL timings include only one-look solves. Use the range above to pick recent samples. The usually non-standard filter describes the moves used; it is separate from case mastery.</string>
   <string name="analysis_help_standing">Where a case stands</string>
   <string name="analysis_help_standing_body">Known: solved in one look, without help, the last time it came up (one slip is allowed). Needs review: solved in one look before, but in two looks the last two times. To learn: never solved in one look. All of this comes from your solves and drills.</string>
   <string name="analysis_help_shape">Shape</string>
@@ -2040,4 +2048,20 @@
   <string name="drill_cross_goal_missed">Goal not reached</string>
   <string name="drill_cross_goal_completed">completed</string>
   <string name="drill_cross_goal_execution">Execution</string>
+  <string name="analysis_pairs_none">No identified F2L pairs in this group yet.</string>
+  <string name="analysis_cross_optimal">At the shortest solution</string>
+  <string name="analysis_cross_one_two">1–2 extra moves</string>
+  <string name="analysis_cross_three_plus">3 or more extra moves</string>
+  <string name="analysis_cross_with_pair">Cross with an F2L pair</string>
+  <string name="analysis_cross_reading">Reading cross moves…</string>
+  <string name="analysis_cross_none">No cross move data in this range.</string>
+  <plurals name="analysis_cross_samples">
+    <item quantity="one">%d cross with move data</item>
+    <item quantity="other">%d crosses with move data</item>
+  </plurals>
+  <string name="history_case_analysis">Case analysis</string>
+  <string name="analysis_nonstandard_filter">Usually non-standard  ×</string>
+  <string name="analysis_nonstandard_clear">Clear the usually non-standard filter</string>
+  <string name="analysis_nonstandard_no_times">No comparable times for these cases.</string>
+  <string name="analysis_nonstandard_untimed">Without comparable times</string>
 </resources>

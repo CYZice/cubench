@@ -28,7 +28,7 @@
        android:gravity="center_horizontal"
        android:includeFontPadding="false"
        android:singleLine="true"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="58sp"
        android:textStyle="bold"/>
 
@@ -39,7 +39,7 @@
        android:layout_marginTop="4dp"
        android:fontFeatureSettings="tnum"
        android:gravity="center_horizontal"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="14sp"/>
 
     <!-- How the solve was turned as a whole: moves, turns per second, time paused. -->
@@ -87,7 +87,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="12dp"
-     android:background="@drawable/analysis_card"
+     android:background="?attr/historyCard"
      android:orientation="vertical"
      android:padding="14dp">
 
@@ -97,7 +97,7 @@
        android:layout_height="wrap_content"
        android:layout_marginBottom="10dp"
        android:letterSpacing="0.09"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="11sp"/>
 
     <LinearLayout
@@ -124,7 +124,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="20dp"
-     android:background="@drawable/analysis_card"
+     android:background="?attr/historyCard"
      android:orientation="vertical"
      android:padding="14dp"
      android:visibility="gone">
@@ -143,7 +143,7 @@
          android:letterSpacing="0.09"
          android:text="@string/analysis_algorithms_label"
          android:textAllCaps="true"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="11sp"/>
 
       <TextView
@@ -155,7 +155,7 @@
          android:letterSpacing="0.09"
          android:text="@string/analysis_algorithms_extra"
          android:textAllCaps="true"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="11sp"/>
     </LinearLayout>
 
@@ -182,7 +182,7 @@
          android:layout_marginLeft="10dp"
          android:layout_weight="1"
          android:text="@string/analysis_algorithms_reading"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="13sp"/>
     </LinearLayout>
 
@@ -197,52 +197,6 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="10dp"/>
-  </LinearLayout>
-
-  <!-- What there is to do about a screen full of somebody else's figures, at the foot of the tab
-       that read them rather than over them: the reader is shown the whole thing first. -->
-  <LinearLayout
-     android:id="@+id/llAnalysisSampleCta"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:layout_marginTop="20dp"
-     android:background="@drawable/analysis_lit_card"
-     android:orientation="vertical"
-     android:padding="14dp"
-     android:visibility="gone">
-
-    <TextView
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:fontFamily="@font/roboto_medium"
-       android:text="@string/analysis_sample_cta_title"
-       android:textColor="@color/white"
-       android:textSize="15sp"/>
-
-    <TextView
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="4dp"
-       android:lineSpacingMultiplier="1.15"
-       android:text="@string/analysis_sample_cta_body"
-       android:textColor="@color/secondary_text"
-       android:textSize="13sp"/>
-
-    <androidx.appcompat.widget.AppCompatButton
-       android:id="@+id/buAnalysisSampleConnect"
-       android:layout_marginTop="14dp"
-       android:text="@string/analysis_sample_connect"
-       style="@style/DialogActionButton"/>
-
-    <!-- Quieter than the tonal button above it: staying is what the reader is already doing. -->
-    <androidx.appcompat.widget.AppCompatButton
-       android:id="@+id/buAnalysisSampleBrowse"
-       android:layout_marginTop="8dp"
-       android:background="@drawable/dialog_action_button_ghost"
-       android:text="@string/analysis_sample_browse"
-       style="@style/DialogActionButton"/>
-
-    <include layout="@layout/shop_link_line"/>
   </LinearLayout>
 
 </LinearLayout>

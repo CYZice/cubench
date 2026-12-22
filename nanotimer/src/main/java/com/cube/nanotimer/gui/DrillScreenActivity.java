@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -83,6 +84,33 @@ import java.util.List;
 public abstract class DrillScreenActivity extends NanoTimerActivity
     implements CubeMoveListener, CubeStateListener, CubeConnectionListener, GyroReferenceListener,
     VirtualCube.ReadyListener {
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    applyPracticeTheme();
+    super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
+  }
+
+  /** Text roles share the practice theme; cube stickers and non-text signals keep their colors. */
+  protected final int practiceInk(int colorRes) {
+    switch (colorRes) {
+      case R.color.white:
+        return MainTabs.color(this, R.attr.timerInk);
+      case R.color.gray600:
+      case R.color.secondary_text:
+        return MainTabs.color(this, R.attr.timerMutedInk);
+      case R.color.green_soft:
+      case R.color.session_best:
+        return MainTabs.color(this, R.attr.timerReadyInk);
+      case R.color.warning:
+        return MainTabs.color(this, R.attr.timerWarningInk);
+      case R.color.danger_text:
+        return MainTabs.color(this, R.attr.timerDangerInk);
+      default:
+        return ContextCompat.getColor(this, colorRes);
+    }
+  }
 
   /**
    * Whether the reps are meant to count. Carried apart from the spec, which is what a coach sends
@@ -598,7 +626,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     tvName.setText(name);
     tvName.setVisibility(name == null ? View.GONE : View.VISIBLE);
     if (name != null) {
-      int colour = ContextCompat.getColor(this, nameColorRes);
+      int colour = practiceInk(nameColorRes);
       tvName.setTextColor(colour);
       // For a drill that puts a pill behind the name; on one whose name is bare text this tints
       // nothing, which is how the case drill's own families keep looking like plain labels.
@@ -612,7 +640,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     float quietPx = Math.min(repValuePx * REP_VALUE_QUIET_RATIO, TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_SP, REP_VALUE_QUIET_MAX_SP, getResources().getDisplayMetrics()));
     tvValue.setTextSize(TypedValue.COMPLEX_UNIT_PX, quiet ? quietPx : repValuePx);
-    tvValue.setTextColor(ContextCompat.getColor(this, valueColorRes));
+    tvValue.setTextColor(practiceInk(valueColorRes));
     TextView tvSub = findViewById(R.id.tvDrillLastRepSplit);
     tvSub.setText(sub);
     tvSub.setVisibility(sub == null ? View.GONE : View.VISIBLE);
@@ -667,7 +695,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     String number = String.valueOf(rep);
     int at = text.indexOf(number);
     int lit = at < 0 ? text.length() : at + number.length();
-    line.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.white)), 0, lit,
+    line.setSpan(new ForegroundColorSpan(practiceInk(R.color.white)), 0, lit,
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     if (at >= 0) {
       line.setSpan(new StyleSpan(Typeface.BOLD), at, lit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -697,7 +725,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     ((TextView) findViewById(CELL_KEYS[index])).setText(key);
     TextView tvValue = findViewById(CELL_VALUES[index]);
     tvValue.setText(value);
-    tvValue.setTextColor(ContextCompat.getColor(this, R.color.white));
+    tvValue.setTextColor(practiceInk(R.color.white));
     TextView tvSub = findViewById(CELL_SUBS[index]);
     tvSub.setText(sub);
     tvSub.setVisibility(sub == null || sub.length() == 0 ? View.GONE : View.VISIBLE);
@@ -890,7 +918,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     SpannableStringBuilder text = new SpannableStringBuilder(name).append(' ');
     int start = text.length();
     text.append(FormatterService.INSTANCE.formatSolveTime(ms));
-    text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.white)), start,
+    text.setSpan(new ForegroundColorSpan(practiceInk(R.color.white)), start,
         text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     return text;
   }

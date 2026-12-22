@@ -12,7 +12,7 @@
      android:layout_weight="1"
      android:layout_marginRight="3dp"
      android:orientation="vertical"
-     android:background="@drawable/drill_stat_cell"
+     android:background="?attr/historyInset"
      android:paddingTop="7dp"
      android:paddingBottom="7dp">
     <com.cube.nanotimer.util.view.FontFitTextView
@@ -32,7 +32,7 @@
      android:layout_marginLeft="3dp"
      android:layout_marginRight="3dp"
      android:orientation="vertical"
-     android:background="@drawable/drill_stat_cell"
+     android:background="?attr/historyInset"
      android:paddingTop="7dp"
      android:paddingBottom="7dp">
     <com.cube.nanotimer.util.view.FontFitTextView
@@ -51,7 +51,7 @@
      android:layout_weight="1"
      android:layout_marginLeft="3dp"
      android:orientation="vertical"
-     android:background="@drawable/drill_stat_cell"
+     android:background="?attr/historyInset"
      android:paddingTop="7dp"
      android:paddingBottom="7dp">
     <com.cube.nanotimer.util.view.FontFitTextView

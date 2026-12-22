@@ -1,6 +1,7 @@
 package com.cube.nanotimer.gui;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.Intent;
 import android.preference.PreferenceManager;
@@ -38,8 +39,11 @@ final class MainTabs {
     tab.setOnClickListener(id == selected ? null : v -> action.run());
   }
 
+  @SuppressWarnings("deprecation")
   static void show(Activity activity, Intent intent) {
     intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-    activity.startActivity(intent);
+    activity.startActivity(intent, ActivityOptions.makeCustomAnimation(activity, 0, 0).toBundle());
+    // Some Android versions still animate the task change when the target already exists.
+    activity.overridePendingTransition(0, 0);
   }
 }

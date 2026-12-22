@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="about_and_updates">关于与更新</string>
   <string name="update_check">检查更新</string>
   <string name="update_version">当前版本：%1$s</string>
   <string name="update_checking">正在检查 GitHub 更新…</string>

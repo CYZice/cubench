@@ -16,14 +16,14 @@
      android:id="@+id/menuGlyphTile"
      android:layout_width="32dp"
      android:layout_height="32dp"
-     android:background="@drawable/hero_glyph">
+     android:background="?attr/historyInset">
 
     <ImageView
        android:id="@+id/imgIcon"
        android:layout_width="19dp"
        android:layout_height="19dp"
        android:layout_gravity="center"
-       android:tint="@color/lightblue"
+       android:tint="?attr/timerAccentInk"
        android:contentDescription="@null"/>
   </FrameLayout>
 

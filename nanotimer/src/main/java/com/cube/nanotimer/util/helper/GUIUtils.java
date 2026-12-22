@@ -25,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.util.TypedValue;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.FormatterService;
 
@@ -98,6 +99,12 @@ public class GUIUtils {
     anim.setFillAfter(true);
     view.startAnimation(anim);
   }*/
+
+  public static int themeColor(Context context, int attribute, int fallback) {
+    TypedValue value = new TypedValue();
+    return context.getTheme().resolveAttribute(attribute, value, true) ? value.data
+        : androidx.core.content.ContextCompat.getColor(context, fallback);
+  }
 
   public static int getColorCodeBetween(int color1, int color2, float stepProgression) {
     int a1 = (color1 >> 24) & 0xFF;

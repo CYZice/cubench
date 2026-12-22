@@ -26,6 +26,7 @@
 
       <LinearLayout
          android:id="@+id/llDrillHero"
+         android:background="?attr/historyCard"
          android:layout_width="match_parent"
          android:layout_height="wrap_content"
          android:orientation="vertical"
@@ -48,7 +49,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:layout_marginTop="10dp"
-           android:background="@drawable/hero_selector_row"
+           android:background="?attr/historyInset"
            android:clickable="true"
            android:focusable="true"
            android:orientation="vertical">
@@ -84,7 +85,7 @@
                  android:layout_height="wrap_content"
                  android:ellipsize="end"
                  android:maxLines="1"
-                 android:textColor="@color/white"
+                 android:textColor="?attr/timerInk"
                  android:textSize="22sp"
                  android:textStyle="bold"/>
             </LinearLayout>
@@ -152,7 +153,7 @@
                android:id="@+id/tvDrillPictureTitle"
                android:layout_width="wrap_content"
                android:layout_height="wrap_content"
-               android:textColor="@color/white"
+               android:textColor="?attr/timerInk"
                android:textSize="22sp"
                android:textStyle="bold"/>
           </LinearLayout>
@@ -164,7 +165,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:layout_marginTop="12dp"
-           android:background="@drawable/view_segment_group"
+           android:background="?attr/historyInset"
            android:orientation="horizontal"
            android:padding="3dp"
            android:visibility="gone"/>
@@ -175,7 +176,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:layout_marginTop="8dp"
-           android:background="@drawable/view_segment_group"
+           android:background="?attr/historyInset"
            android:orientation="horizontal"
            android:padding="3dp"
            android:visibility="gone"/>
@@ -187,7 +188,7 @@
            android:layout_marginTop="@dimen/space_s"
            android:paddingLeft="@dimen/space_xs"
            android:paddingRight="@dimen/space_xs"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="13sp"/>
       </LinearLayout>
 
@@ -220,14 +221,14 @@
              android:layout_marginLeft="@dimen/space_m"
              android:layout_weight="1"
              android:text="@string/drill_reps"
-             android:textColor="@color/white"
+             android:textColor="?attr/timerInk"
              android:textSize="15sp"/>
 
           <LinearLayout
              android:id="@+id/llDrillReps"
              android:layout_width="wrap_content"
              android:layout_height="wrap_content"
-             android:background="@drawable/view_segment_group"
+             android:background="?attr/historyInset"
              android:orientation="horizontal"
              android:padding="2dp"/>
         </LinearLayout>
@@ -242,7 +243,7 @@
           <View
              android:layout_width="match_parent"
              android:layout_height="1dp"
-             android:background="@color/listview_divider"/>
+             android:background="?attr/timerDivider"/>
 
           <LinearLayout
              android:id="@+id/llDrillRecordRow"
@@ -266,7 +267,7 @@
                android:layout_marginLeft="@dimen/space_m"
                android:layout_weight="1"
                android:text="@string/drill_record"
-               android:textColor="@color/white"
+               android:textColor="?attr/timerInk"
                android:textSize="15sp"/>
 
             <Switch
@@ -296,7 +297,7 @@
           <View
              android:layout_width="match_parent"
              android:layout_height="1dp"
-             android:background="@color/listview_divider"/>
+             android:background="?attr/timerDivider"/>
 
           <LinearLayout
              android:id="@+id/llDrillCrossPlanning"
@@ -319,7 +320,7 @@
                android:layout_marginLeft="@dimen/space_m"
                android:layout_weight="1"
                android:text="@string/drill_planning_limit"
-               android:textColor="@color/white"
+               android:textColor="?attr/timerInk"
                android:textSize="15sp"/>
 
             <LinearLayout
@@ -346,7 +347,7 @@
                  android:paddingRight="10dp"
                  android:paddingTop="4dp"
                  android:paddingBottom="4dp"
-                 android:textColor="@color/lightblue"
+                 android:textColor="?attr/timerAccentInk"
                  android:textSize="15sp"/>
 
               <TextView
@@ -354,7 +355,7 @@
                  android:layout_height="wrap_content"
                  android:layout_marginLeft="6dp"
                  android:text="@string/drill_planning_seconds"
-                 android:textColor="@color/secondary_text"
+                 android:textColor="?attr/timerMutedInk"
                  android:textSize="13sp"/>
             </LinearLayout>
 
@@ -371,7 +372,7 @@
         <View
            android:layout_width="match_parent"
            android:layout_height="1dp"
-           android:background="@color/listview_divider"/>
+           android:background="?attr/timerDivider"/>
 
         <LinearLayout
            android:id="@+id/llDrillLayerColour"
@@ -403,7 +404,7 @@
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:text="@string/last_layer_colour"
-               android:textColor="@color/white"
+               android:textColor="?attr/timerInk"
                android:textSize="15sp"/>
 
             <!-- Says the pick is the app-wide setting, not this screen's own. -->
@@ -412,7 +413,7 @@
                android:layout_height="wrap_content"
                android:layout_marginTop="2dp"
                android:text="@string/drill_layer_colour_shared"
-               android:textColor="@color/secondary_text"
+               android:textColor="?attr/timerMutedInk"
                android:textSize="12sp"/>
           </LinearLayout>
 

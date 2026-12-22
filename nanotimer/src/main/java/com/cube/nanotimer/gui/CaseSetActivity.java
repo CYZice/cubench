@@ -2,7 +2,6 @@ package com.cube.nanotimer.gui;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.SpannableString;
@@ -47,7 +46,6 @@ import com.cube.nanotimer.vo.CaseHistory;
 import com.cube.nanotimer.vo.drill.DrillCaseStats;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -86,7 +84,6 @@ public class CaseSetActivity extends NanoTimerActivity
   public static final String EXTRA_SORT = "caseSetSort";
   private static final String EXTRA_PICK = "caseSetPick";
   private static final String EXTRA_SUGGESTED = "caseSetSuggested";
-  private static final String EXTRA_NOT_STANDARD = "caseSetNotStandard";
 
   public static final int SORT_ORDER = 0;
   public static final int SORT_STATUS = 1;
@@ -100,7 +97,6 @@ public class CaseSetActivity extends NanoTimerActivity
   private static final int TILE_MIN_DP = 80;
   private static final String KEY_WINDOW = "stats_window";
   private static final String KEY_STATUSES = "caseSetStatuses";
-  private static final String KEY_NOT_STANDARD = "caseSetNotStandard";
   /** A standing the group picked leaves empty: still pickable, but read as holding nothing. */
   private static final float EMPTY_ALPHA = 0.4f;
 
@@ -127,10 +123,6 @@ public class CaseSetActivity extends NanoTimerActivity
   private CaseFilterBar groups;
   private View groupChip;
   private TextView statusChip;
-  private TextView unusualChip;
-  /** The cases the Analysis card counted as not standard, when it opened this screen on them. */
-  private final Set<String> notStandard = new HashSet<String>();
-  private boolean notStandardOnly;
   private MenuItem sortItem;
   private DrillStatsTable table;
   private CaseListHero hero;
@@ -162,14 +154,6 @@ public class CaseSetActivity extends NanoTimerActivity
   public static Intent learn(Context context, String family, List<String> suggested) {
     Intent intent = pick(context, family);
     intent.putStringArrayListExtra(EXTRA_SUGGESTED, new ArrayList<String>(suggested));
-    return intent;
-  }
-
-  /** The set narrowed to the cases the Analysis card counted as not standard. */
-  public static Intent notStandard(Context context, String setId, Collection<String> cases) {
-    Intent intent = new Intent(context, CaseSetActivity.class);
-    intent.putExtra(EXTRA_SET, setId);
-    intent.putStringArrayListExtra(EXTRA_NOT_STANDARD, new ArrayList<String>(cases));
     return intent;
   }
 
@@ -208,25 +192,6 @@ public class CaseSetActivity extends NanoTimerActivity
     statusChip.setOnClickListener(v -> pickStatus());
     statusChip.setVisibility(View.GONE); // until a standing is known
     filters.addView(statusChip);
-    unusualChip = (TextView) inflater.inflate(R.layout.case_filter_chip_small, filters, false);
-    unusualChip.setText(R.string.analysis_algorithms_not_standard);
-    float density = getResources().getDisplayMetrics().density;
-    Drawable cross = DrawableCompat.wrap(
-        ContextCompat.getDrawable(this, R.drawable.ic_cancel_solve).mutate());
-    DrawableCompat.setTint(cross, ContextCompat.getColor(this, R.color.lightblue));
-    cross.setBounds(0, 0, (int) (16 * density), (int) (16 * density));
-    unusualChip.setCompoundDrawablesRelative(null, null, cross, null);
-    unusualChip.setCompoundDrawablePadding((int) (6 * density));
-    unusualChip.setPaddingRelative(unusualChip.getPaddingStart(), 0, (int) (10 * density), 0);
-    unusualChip.setOnClickListener(v -> {
-      notStandardOnly = false; // only the Analysis card turns it on
-      show();
-    });
-    filters.addView(unusualChip);
-    List<String> handed = getIntent().getStringArrayListExtra(EXTRA_NOT_STANDARD);
-    if (handed != null) {
-      notStandard.addAll(handed);
-    }
     // The room for the names is only known once the group chip is laid out.
     filters.addOnLayoutChangeListener(
         (v, l, t, r, b, ol, ot, or, ob) -> statusChip.post(this::paintChips));
@@ -241,8 +206,6 @@ public class CaseSetActivity extends NanoTimerActivity
       statusFilter.clear();
       statusFilter.addAll(savedInstanceState.getIntegerArrayList(KEY_STATUSES));
     }
-    notStandardOnly = savedInstanceState == null ? !notStandard.isEmpty()
-        : savedInstanceState.getBoolean(KEY_NOT_STANDARD);
     paintChips();
   }
 
@@ -250,7 +213,6 @@ public class CaseSetActivity extends NanoTimerActivity
   protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putIntegerArrayList(KEY_STATUSES, new ArrayList<Integer>(statusFilter));
-    outState.putBoolean(KEY_NOT_STANDARD, notStandardOnly);
   }
 
   private boolean isPicking() {
@@ -442,8 +404,7 @@ public class CaseSetActivity extends NanoTimerActivity
 
   /** The same, leaving out the group or the standing filter, to count what picking one would show. */
   private boolean passes(String code, boolean byGroup, boolean byStatus) {
-    if (!set.contains(code) || byGroup && !groups.shows(code)
-        || notStandardOnly && !notStandard.contains(code)) {
+    if (!set.contains(code) || byGroup && !groups.shows(code)) {
       return false;
     }
     if (isLearning() && byStatus && !statusNarrowed() && picked.contains(code)) {
@@ -764,8 +725,6 @@ public class CaseSetActivity extends NanoTimerActivity
       statusChip.setText(label); // only on a change: setting it relays out, which calls back here
     }
     statusChip.setSelected(!statusFilter.isEmpty());
-    unusualChip.setSelected(true);
-    unusualChip.setVisibility(notStandardOnly ? View.VISIBLE : View.GONE);
   }
 
   /** "Status" for every case, else the standings ticked, as many named as fit beside the group. */
@@ -783,7 +742,6 @@ public class CaseSetActivity extends NanoTimerActivity
     View row = (View) statusChip.getParent().getParent();
     float room = row.getWidth() - row.getPaddingLeft() - row.getPaddingRight()
         - groupChip.getWidth() - 2 * chipMargin() - statusChip.getPaddingLeft()
-        - (unusualChip.getVisibility() == View.VISIBLE ? unusualChip.getWidth() + chipMargin() : 0)
         - statusChip.getPaddingRight() - statusChip.getPaint().measureText(arrow);
     CharSequence fitted = row.getWidth() == 0 ? names : TextUtils.commaEllipsize(names,
         statusChip.getPaint(), Math.max(0, room), "+1", "+%d");
@@ -854,7 +812,7 @@ public class CaseSetActivity extends NanoTimerActivity
 
   /** Whether any filter leaves cases out, so All / None act on just the shown. */
   private boolean narrowed() {
-    return groups.getGroup() != null || statusNarrowed() || notStandardOnly;
+    return groups.getGroup() != null || statusNarrowed();
   }
 
   /** Whether the standing filter departs from the default, so All / None act on just the shown. */

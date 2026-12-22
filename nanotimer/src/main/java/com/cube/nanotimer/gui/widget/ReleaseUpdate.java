@@ -9,6 +9,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.preference.Preference;
 import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.pm.PackageInfoCompat;
@@ -19,62 +21,77 @@ import com.cube.nanotimer.util.update.GitHubRelease;
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public final class ReleaseUpdate {
   private ReleaseUpdate() {}
 
   public static void bind(Activity activity, Preference row) {
+    bind(activity, action -> row.setOnPreferenceClickListener(preference -> {
+      action.run();
+      return true;
+    }), row::setSummary, row::setEnabled, () -> true);
+  }
+
+  public static void bind(Activity activity, View button, TextView status, BooleanSupplier visible) {
+    bind(activity, action -> button.setOnClickListener(view -> action.run()),
+        status::setText, button::setEnabled, visible);
+  }
+
+  private static void bind(Activity activity, Consumer<Runnable> onClick,
+      Consumer<CharSequence> summary, Consumer<Boolean> enabled, BooleanSupplier visible) {
     PackageInfo installed;
     try {
       installed = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
     } catch (PackageManager.NameNotFoundException e) {
-      row.setSummary(R.string.update_error);
-      row.setEnabled(false);
+      summary.accept(activity.getText(R.string.update_error));
+      enabled.accept(false);
       return;
     }
     long currentCode = PackageInfoCompat.getLongVersionCode(installed);
     String currentVersion = activity.getString(R.string.update_version, installed.versionName);
-    row.setSummary(currentVersion);
-    row.setOnPreferenceClickListener(preference -> {
-      row.setEnabled(false);
-      row.setSummary(R.string.update_checking);
+    summary.accept(currentVersion);
+    onClick.accept(() -> {
+      enabled.accept(false);
+      summary.accept(activity.getText(R.string.update_checking));
       new Thread(() -> {
         try {
           GitHubRelease release = GitHubRelease.fetchLatest();
-          activity.runOnUiThread(() -> complete(activity, row, currentVersion, currentCode, release));
+          activity.runOnUiThread(() -> {
+            if (active(activity) && visible.getAsBoolean()) {
+              complete(activity, summary, enabled, currentVersion, currentCode, release);
+            }
+          });
         } catch (IOException | JSONException e) {
           Log.w("ReleaseUpdate", "Could not check GitHub release", e);
           activity.runOnUiThread(() -> {
-            if (active(activity)) {
-              row.setSummary(R.string.update_error);
-              row.setEnabled(true);
+            if (active(activity) && visible.getAsBoolean()) {
+              summary.accept(activity.getText(R.string.update_error));
+              enabled.accept(true);
             }
           });
         }
       }, "github-release-check").start();
-      return true;
     });
   }
 
-  private static void complete(Activity activity, Preference row, String currentVersion,
-      long currentCode, GitHubRelease release) {
-    if (!active(activity)) {
-      return;
-    }
-    row.setEnabled(true);
+  private static void complete(Activity activity, Consumer<CharSequence> summary,
+      Consumer<Boolean> enabled, String currentVersion, long currentCode, GitHubRelease release) {
+    enabled.accept(true);
     if (release == null) {
-      row.setSummary(R.string.update_no_release);
+      summary.accept(activity.getText(R.string.update_no_release));
       return;
     }
     if (release.apkUrl == null) {
-      row.setSummary(R.string.update_no_apk);
+      summary.accept(activity.getText(R.string.update_no_apk));
       return;
     }
     if (release.versionCode <= currentCode) {
-      row.setSummary(activity.getString(R.string.update_up_to_date, currentVersion));
+      summary.accept(activity.getString(R.string.update_up_to_date, currentVersion));
       return;
     }
-    row.setSummary(currentVersion);
+    summary.accept(currentVersion);
     String message = activity.getString(R.string.update_download_hint);
     if (!release.notes.isEmpty()) {
       String notes = release.notes.length() <= 3000 ? release.notes

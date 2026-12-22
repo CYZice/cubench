@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the mark inside the adaptive icon safe zone without changing its proportions. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+   android:drawable="@drawable/cubench_icon_mark"
+   android:inset="18%"/>

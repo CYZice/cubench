@@ -144,7 +144,8 @@ public class OptionsActivity extends NanoTimerActivity implements SelectionHandl
       if (coach == null || coachId == null || plansFor == null || notifications == null) {
         return;
       }
-      if (!SmartCubeGate.ENABLED || CoachClient.configured(getActivity()) == null) {
+      if (!AnalysisActivity.COACH_ENTRY_VISIBLE || !SmartCubeGate.ENABLED
+          || CoachClient.configured(getActivity()) == null) {
         getPreferenceScreen().removePreference(coach);
         return;
       }

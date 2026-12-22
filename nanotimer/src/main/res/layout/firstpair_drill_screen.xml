@@ -50,7 +50,7 @@
            android:layout_height="wrap_content"
            android:layout_marginTop="6px"
            android:gravity="center_horizontal"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="19px"/>
 
         <com.cube.nanotimer.gui.widget.SolveStepBar
@@ -64,7 +64,7 @@
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
            android:layout_marginTop="2px"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="17px"/>
       </LinearLayout>
 
@@ -76,7 +76,7 @@
          android:gravity="center_horizontal"
          android:letterSpacing="0.15"
          android:textAllCaps="true"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="15px"/>
 
       <com.cube.nanotimer.util.view.FontFitTextView
@@ -125,7 +125,7 @@
        android:gravity="center_horizontal"
        android:paddingLeft="16dp"
        android:paddingRight="16dp"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="15sp"/>
 
     <!-- Gives up a botched rep (a cross built wrong): it spends the rep, as on the case drill. -->
@@ -153,7 +153,7 @@
      android:id="@+id/drillSummary"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
-     android:background="@color/graybg"
+     android:background="?attr/timerPaper"
      android:orientation="vertical"
      android:visibility="gone">
 
@@ -183,10 +183,10 @@
      android:id="@+id/tvDrillUnavailable"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
-     android:background="@color/graybg"
+     android:background="?attr/timerPaper"
      android:gravity="center"
      android:padding="32dp"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="16sp"
      android:visibility="gone"/>
 

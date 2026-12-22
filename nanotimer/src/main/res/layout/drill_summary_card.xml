@@ -30,12 +30,12 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:layout_marginLeft="@dimen/space_s"
-       android:background="@drawable/drill_summary_pill"
+       android:background="@drawable/row_chip"
        android:paddingLeft="10dp"
        android:paddingRight="10dp"
        android:paddingTop="3dp"
        android:paddingBottom="3dp"
-       android:textColor="@color/secondary_text"
+       android:textColor="?android:attr/textColorSecondary"
        android:textSize="12sp"/>
   </LinearLayout>
 
@@ -54,7 +54,7 @@
        android:fontFeatureSettings="tnum"
        android:includeFontPadding="false"
        android:maxLines="1"
-       android:textColor="@color/white"
+       android:textColor="?android:attr/textColorPrimary"
        android:textSize="50sp"
        android:textStyle="bold"/>
 
@@ -68,7 +68,7 @@
        android:includeFontPadding="false"
        android:maxLines="1"
        android:paddingBottom="@dimen/drill_summary_of_drop"
-       android:textColor="@color/secondary_text"
+       android:textColor="?android:attr/textColorSecondary"
        android:textSize="24sp"
        android:textStyle="bold"
        android:visibility="gone"/>
@@ -82,7 +82,7 @@
        android:includeFontPadding="false"
        android:maxLines="2"
        android:paddingBottom="@dimen/drill_summary_unit_drop"
-       android:textColor="@color/secondary_text"
+       android:textColor="?android:attr/textColorSecondary"
        android:textSize="15sp"/>
   </LinearLayout>
 
@@ -93,7 +93,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="2dp"
      android:lineSpacingMultiplier="1.1"
-     android:textColor="@color/white"
+     android:textColor="?android:attr/textColorPrimary"
      android:textSize="14sp"
      android:visibility="gone"/>
 
@@ -103,7 +103,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="6dp"
-     android:textColor="@color/white"
+     android:textColor="?android:attr/textColorPrimary"
      android:textSize="17sp"
      android:visibility="gone"/>
 
@@ -237,7 +237,7 @@
            android:layout_height="wrap_content"
            android:layout_marginTop="2dp"
            android:maxLines="1"
-           android:textColor="@color/secondary_text"
+           android:textColor="?android:attr/textColorSecondary"
            android:textSize="11sp"/>
       </LinearLayout>
     </LinearLayout>

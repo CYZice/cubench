@@ -20,9 +20,12 @@ public final class SmartCubeMarkLabel {
   }
 
   public static CharSequence of(Context context, CharSequence text, int sizeDp) {
+    return of(context, text, sizeDp, ContextCompat.getColor(context, R.color.lightblue));
+  }
+
+  public static CharSequence of(Context context, CharSequence text, int sizeDp, int ink) {
     Drawable mark = ContextCompat.getDrawable(context, R.drawable.ic_smart_cube).mutate();
-    mark.setColorFilter(ContextCompat.getColor(context, R.color.lightblue),
-        PorterDuff.Mode.SRC_IN);
+    mark.setColorFilter(ink, PorterDuff.Mode.SRC_IN);
     int size = Math.round(sizeDp * context.getResources().getDisplayMetrics().density);
     mark.setBounds(0, 0, size, size);
     SpannableString label = new SpannableString("  " + text);

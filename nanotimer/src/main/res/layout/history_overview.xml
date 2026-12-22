@@ -1,122 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-   android:layout_width="match_parent"
-   android:layout_height="wrap_content"
-   android:orientation="vertical"
-   android:paddingStart="@dimen/space_m"
-   android:paddingEnd="@dimen/space_m">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/space_m"
+    android:paddingEnd="@dimen/space_m"
+    android:paddingTop="@dimen/space_s"
+    android:paddingBottom="@dimen/space_m">
 
-  <LinearLayout
-     android:id="@+id/historyStatsRow"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:orientation="horizontal"
-     android:visibility="gone">
+  <LinearLayout style="@style/StatisticsCard">
 
-    <LinearLayout android:id="@+id/statCellOne" style="@style/HistoryStatCell">
-      <TextView android:id="@+id/tvStatKeyOne" style="@style/HistoryStatKey"/>
-      <TextView android:id="@+id/tvStatValueOne" style="@style/HistoryStatValue"/>
+    <LinearLayout style="@style/StatisticsHeader">
+      <TextView android:text="@string/history_stats_summary" style="@style/StatisticsTitle"/>
+      <TextView android:id="@+id/tvSolvesCount" style="@style/StatisticsNote"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/statCellTwo" style="@style/HistoryStatCell">
-      <TextView android:id="@+id/tvStatKeyTwo" style="@style/HistoryStatKey"/>
-      <TextView android:id="@+id/tvStatValueTwo" style="@style/HistoryStatValue"/>
-    </LinearLayout>
-    <LinearLayout android:id="@+id/statCellThree" style="@style/HistoryStatCell">
-      <TextView android:id="@+id/tvStatKeyThree" style="@style/HistoryStatKey"/>
-      <TextView android:id="@+id/tvStatValueThree" style="@style/HistoryStatValue"/>
-    </LinearLayout>
-
-  </LinearLayout>
-
-  <LinearLayout
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:gravity="center_vertical"
-     android:orientation="horizontal">
-    <TextView android:id="@+id/openHistoryGraphs" android:text="@string/statistics_charts"
-       style="@style/HistoryAction"/>
-    <TextView android:id="@+id/openAllStatistics"
-       android:text="@string/history_all_statistics"
-       android:layout_marginStart="@dimen/space_m"
-       style="@style/HistoryAction"/>
-    <Space
-       android:layout_width="0dp"
-       android:layout_height="0dp"
-       android:layout_weight="1"/>
-    <TextView
-       android:id="@+id/tvSolvesCount"
-       android:layout_width="wrap_content"
-       android:layout_height="wrap_content"
-       android:layout_marginStart="@dimen/space_s"
-       android:maxLines="1"
-       android:textSize="12sp"
-       android:textColor="?attr/timerMutedInk"/>
-  </LinearLayout>
-
-  <com.github.mikephil.charting.charts.LineChart
-     android:id="@+id/statisticsTrend"
-     android:layout_width="match_parent"
-     android:layout_height="192dp"
-     android:layout_marginTop="@dimen/space_s"/>
-
-  <LinearLayout
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:gravity="center_vertical"
-     android:orientation="horizontal">
-
-    <TextView android:id="@+id/openSmartAnalysis"
-       android:text="@string/history_smart_analysis"
-       android:layout_marginEnd="20dp"
-       android:visibility="gone"
-       style="@style/HistoryAction"/>
-
-    <TextView android:id="@+id/openAlgorithmLibrary"
-       android:text="@string/history_algorithm_library"
-       style="@style/HistoryAction"/>
-  </LinearLayout>
-
-  <LinearLayout
-     android:id="@+id/stepBarBlock"
-     android:orientation="vertical"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:layout_marginTop="@dimen/space_s"
-     android:paddingLeft="@dimen/space_xs"
-     android:paddingRight="@dimen/space_xs"
-     android:paddingTop="5dp"
-     android:paddingBottom="5dp"
-     android:background="@drawable/hero_sparkline"
-     android:clickable="true"
-     android:focusable="true"
-     android:visibility="gone">
-
-    <TextView
-       android:id="@+id/tvHistoryStepScope"
-       android:layout_width="wrap_content"
-       android:layout_height="wrap_content"
-       android:layout_marginBottom="@dimen/space_xs"
-       android:textColor="?attr/timerMutedInk"
-       android:textSize="14sp"/>
 
     <LinearLayout
+       android:id="@+id/historyStatsRow"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
-       android:gravity="center_vertical"
-       android:orientation="horizontal">
+       android:orientation="horizontal"
+       android:visibility="gone">
 
+      <LinearLayout android:id="@+id/statCellOne" style="@style/HistoryStatCell">
+        <TextView android:id="@+id/tvStatKeyOne" style="@style/HistoryStatKey"/>
+        <TextView android:id="@+id/tvStatValueOne" style="@style/HistoryStatValue"/>
+      </LinearLayout>
+      <LinearLayout android:id="@+id/statCellTwo" style="@style/HistoryStatCell">
+        <TextView android:id="@+id/tvStatKeyTwo" style="@style/HistoryStatKey"/>
+        <TextView android:id="@+id/tvStatValueTwo" style="@style/HistoryStatValue"/>
+      </LinearLayout>
+      <LinearLayout android:id="@+id/statCellThree" style="@style/HistoryStatCell">
+        <TextView android:id="@+id/tvStatKeyThree" style="@style/HistoryStatKey"/>
+        <TextView android:id="@+id/tvStatValueThree" style="@style/HistoryStatValue"/>
+      </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView android:id="@+id/openAllStatistics"
+        android:text="@string/history_all_statistics" style="@style/HistoryAction"/>
+  </LinearLayout>
+
+  <LinearLayout style="@style/StatisticsCard">
+    <LinearLayout style="@style/StatisticsHeader">
+      <TextView android:id="@+id/tvStatisticsTrendTitle" style="@style/StatisticsTitle"/>
+      <TextView android:id="@+id/openHistoryGraphs"
+          android:text="@string/history_chart_details" style="@style/HistoryAction"/>
+    </LinearLayout>
+
+    <com.github.mikephil.charting.charts.LineChart
+        android:id="@+id/statisticsTrend"
+        android:layout_width="match_parent"
+        android:layout_height="176dp"/>
+  </LinearLayout>
+
+  <LinearLayout android:id="@+id/statisticsAnalysis" style="@style/StatisticsCard"
+      android:visibility="gone">
+    <LinearLayout style="@style/StatisticsHeader">
+      <TextView android:text="@string/history_step_heading" style="@style/StatisticsTitle"/>
+      <TextView android:id="@+id/openSmartAnalysis"
+          android:text="@string/history_smart_analysis" style="@style/HistoryAction"/>
+    </LinearLayout>
+
+    <TextView android:id="@+id/tvHistoryStepScope" style="@style/StatisticsNote"/>
+    <TextView android:id="@+id/statisticsNoSplits" android:text="@string/history_no_step_data"
+        android:layout_marginTop="@dimen/space_xs" android:visibility="gone"
+        style="@style/StatisticsNote"/>
+    <LinearLayout android:id="@+id/stepBarBlock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
       <com.cube.nanotimer.util.view.SolveStepBarView
-         android:id="@+id/heroStepBar"
-         android:layout_width="0dp"
-         android:layout_weight="1"
-         android:layout_height="14dp"/>
-      <ImageView
-         android:layout_width="16dp"
-         android:layout_height="16dp"
-         android:layout_marginStart="@dimen/space_xs"
-         android:src="@drawable/ic_chevron_right"
-         android:contentDescription="@null"/>
+          android:id="@+id/heroStepBar"
+          android:layout_width="match_parent"
+          android:layout_height="12dp"
+          android:layout_marginTop="@dimen/space_s"/>
+      <LinearLayout android:id="@+id/statisticsStepValues"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:layout_marginTop="@dimen/space_xs"/>
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/statisticsCaseLinks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:orientation="vertical">
+      <TextView android:text="@string/history_case_analysis" style="@style/StatisticsNote"/>
+      <LinearLayout style="@style/StatisticsHeader">
+        <TextView android:id="@+id/openCrossCases" android:text="@string/smartcube_step_cross"
+            style="@style/StatisticsShortcut"/>
+        <TextView android:id="@+id/openF2lCases" android:text="F2L"
+            style="@style/StatisticsShortcut"/>
+        <TextView android:id="@+id/openOllCases" android:text="OLL"
+            android:contentDescription="@string/history_cases_oll" style="@style/StatisticsShortcut"/>
+        <TextView android:id="@+id/openPllCases" android:text="PLL"
+            android:contentDescription="@string/history_cases_pll" style="@style/StatisticsShortcut"/>
+        <TextView android:id="@+id/openCmllCases" android:text="CMLL"
+            android:contentDescription="@string/history_cases_cmll" style="@style/StatisticsShortcut"/>
+      </LinearLayout>
     </LinearLayout>
   </LinearLayout>
 
+  <LinearLayout style="@style/StatisticsCard">
+    <LinearLayout style="@style/StatisticsHeader">
+      <TextView android:text="@string/history_algorithm_library" style="@style/StatisticsTitle"/>
+      <TextView android:id="@+id/openAlgorithmLibrary"
+          android:text="@string/history_library_all" style="@style/HistoryAction"/>
+    </LinearLayout>
+    <LinearLayout style="@style/StatisticsHeader">
+      <TextView android:id="@+id/openF2lAlgorithms" android:text="F2L" style="@style/StatisticsShortcut"/>
+      <TextView android:id="@+id/openOllAlgorithms" android:text="OLL" style="@style/StatisticsShortcut"/>
+      <TextView android:id="@+id/openPllAlgorithms" android:text="PLL" style="@style/StatisticsShortcut"/>
+      <TextView android:id="@+id/openCmllAlgorithms" android:text="CMLL" style="@style/StatisticsShortcut"/>
+    </LinearLayout>
+  </LinearLayout>
 </LinearLayout>

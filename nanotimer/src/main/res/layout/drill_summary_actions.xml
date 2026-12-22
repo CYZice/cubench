@@ -20,7 +20,7 @@
      android:contentDescription="@string/drill_again"
      android:scaleType="center"
      android:src="@drawable/ic_drill_reset"
-     android:tint="@color/lightblue"/>
+     android:tint="?attr/timerAccentInk"/>
 
   <androidx.appcompat.widget.AppCompatButton
      android:id="@+id/btDrillDone"

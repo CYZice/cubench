@@ -35,6 +35,7 @@ import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import com.github.mikephil.charting.charts.LineChart;
@@ -53,6 +54,8 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.SmartCubeChip;
 import com.cube.nanotimer.cube.SmartCubeGate;
+import com.cube.nanotimer.cases.CaseSet;
+import com.cube.nanotimer.cases.CaseSets;
 import com.cube.nanotimer.gui.widget.AboutDialog;
 import com.cube.nanotimer.gui.widget.CoachPurchaseSheet;
 import com.cube.nanotimer.gui.widget.ReleaseNotes;
@@ -78,10 +81,8 @@ import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.exportimport.ErrorListener;
 import com.cube.nanotimer.util.exportimport.csvimport.CSVImporter;
 import com.cube.nanotimer.util.helper.DialogUtils;
-import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.helper.TimeColorScale;
 import com.cube.nanotimer.util.helper.Utils;
-import com.cube.nanotimer.util.view.EnterAnimation;
 import com.cube.nanotimer.util.view.HeroStat;
 import com.cube.nanotimer.util.view.PuzzleIcons;
 import com.cube.nanotimer.util.view.SolveTypeIcons;
@@ -117,12 +118,12 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private View historyGraphs;
   private LineChart statisticsTrend;
   private int trendRequest;
+  private long trendSolveTypeId = -1;
   private View stepBarBlock;
   private SolveStepBarView heroStepBar;
   private Map<String, Long> heroStepPauses = new HashMap<>();
   private long heroPauseSolveTypeId = -1;
   private int stepBarRequest;
-  private View smartAnalysis;
   private View tvNoSolves;
   private boolean lightTheme;
   private boolean openTimerOnStart;
@@ -159,18 +160,16 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
    * section labels are rows that are no entry at all, so an index counted off the screen would mean
    * a different entry depending on both.
    */
-  private static final int MENU_SETTINGS = 0;
-  private static final int MENU_GRAPHS = 1;
+  private static final int MENU_GRAPHS = 0;
   /** The algorithm library: outside the smart cube section, since it works without one. */
-  private static final int MENU_ALGORITHMS = 2;
-  private static final int MENU_IMPORT_EXPORT = 3;
-  private static final int MENU_DRILLS = 4;
-  private static final int MENU_ANALYSIS = 5;
-  private static final int MENU_COACHING = 6;
+  private static final int MENU_ALGORITHMS = 1;
+  private static final int MENU_DRILLS = 2;
+  private static final int MENU_ANALYSIS = 3;
+  private static final int MENU_COACHING = 4;
+  private static final int MENU_SETTINGS = 5;
+  private static final int MENU_IMPORT_EXPORT = 6;
   private static final String COACH_INVITE_TAG = "coach_invite";
-  private static final int MENU_SHOP = 7;
-  private static final int MENU_ABOUT = 8;
-  private static final int MENU_RATE = 9;
+  private static final int MENU_ABOUT = 7;
 
   /** A row that names the group under it rather than leading anywhere, and cannot be tapped. */
   private static final int MENU_HEADER = -1;
@@ -306,6 +305,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     statisticsTrend.getXAxis().setTextColor(timeInk);
     statisticsTrend.getAxisRight().setEnabled(false);
     statisticsTrend.getAxisLeft().setTextColor(timeInk);
+    statisticsTrend.getAxisLeft().setGridColor(MainTabs.color(this, R.attr.timerDivider));
+    statisticsTrend.getAxisLeft().setDrawAxisLine(false);
+    statisticsTrend.getAxisLeft().setLabelCount(4);
     statisticsTrend.setDragEnabled(true);
     statisticsTrend.setScaleXEnabled(true);
     statisticsTrend.setScaleYEnabled(false);
@@ -327,7 +329,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     });
     stepBarBlock = findViewById(R.id.stepBarBlock);
     heroStepBar = findViewById(R.id.heroStepBar);
-    smartAnalysis = findViewById(R.id.openSmartAnalysis);
     tvNoSolves = findViewById(R.id.tvNoSolves);
 
     findViewById(R.id.cubeTypeRow).setOnClickListener(new OnClickListener() {
@@ -343,11 +344,20 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       }
     });
     historyGraphs.setOnClickListener(view -> openGraph(GraphActivity.Period.LAST_SOLVES));
-    ((TextView) historyGraphs).setText(getString(R.string.history_recent_charts, TREND_SIZE));
+    ((TextView) findViewById(R.id.tvStatisticsTrendTitle))
+        .setText(getString(R.string.history_recent_charts, TREND_SIZE));
     findViewById(R.id.openAllStatistics).setOnClickListener(view -> openStatPicker(-1));
-    stepBarBlock.setOnClickListener(view -> openAnalysis());
-    smartAnalysis.setOnClickListener(view -> openAnalysis());
+    findViewById(R.id.openSmartAnalysis).setOnClickListener(view -> openAnalysis());
+    bindCaseShortcut(R.id.openCrossCases, "cross");
+    bindCaseShortcut(R.id.openF2lCases, CaseSets.F2L.id());
+    bindCaseShortcut(R.id.openOllCases, CaseSets.OLL.id());
+    bindCaseShortcut(R.id.openPllCases, CaseSets.PLL.id());
+    bindCaseShortcut(R.id.openCmllCases, CaseSets.CMLL.id());
     findViewById(R.id.openAlgorithmLibrary).setOnClickListener(view -> openAlgorithmLibrary());
+    bindAlgorithmShortcut(R.id.openF2lAlgorithms, CaseSets.F2L);
+    bindAlgorithmShortcut(R.id.openOllAlgorithms, CaseSets.OLL);
+    bindAlgorithmShortcut(R.id.openPllAlgorithms, CaseSets.PLL);
+    bindAlgorithmShortcut(R.id.openCmllAlgorithms, CaseSets.CMLL);
     for (int cell = 0; cell < STAT_CELL_IDS.length; cell++) {
       final int cellIndex = cell;
       findViewById(STAT_CELL_IDS[cell]).setOnClickListener(new OnClickListener() {
@@ -473,6 +483,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     List<Integer> entries = new ArrayList<>();
     boolean sectionOpened = false;
     for (int entry = 0; entry < labels.length; entry++) {
+      if (entry == MENU_COACHING && !AnalysisActivity.COACH_ENTRY_VISIBLE) {
+        continue;
+      }
       if (isSmartCubeEntry(entry)) {
         // The section shows whether or not a cube has ever been connected: it is how somebody who
         // does not own one finds out the feature exists. Only a build without it drops the rows.
@@ -485,12 +498,13 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           shown.add(getString(R.string.menu_section_smartcube));
         }
       }
-      if (entry == MENU_SHOP) {
+      if (entry == MENU_SETTINGS) {
         entries.add(MENU_HEADER);
         shown.add(getString(R.string.menu_section_app));
       }
       entries.add(entry);
-      shown.add(labels[entry]);
+      shown.add(entry == MENU_ABOUT && getResources().getBoolean(R.bool.github_updates_enabled)
+          ? getString(R.string.about_and_updates) : labels[entry]);
     }
     menuEntries = new int[entries.size()];
     for (int row = 0; row < menuEntries.length; row++) {
@@ -509,6 +523,18 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   private void openAlgorithmLibrary() {
     startActivity(new Intent(this, LibraryActivity.class));
+  }
+
+  private void bindAlgorithmShortcut(int viewId, CaseSet set) {
+    findViewById(viewId).setOnClickListener(view -> startActivity(new Intent(this, CaseSetActivity.class)
+        .putExtra(CaseSetActivity.EXTRA_SET, set.id())));
+  }
+
+  private void bindCaseShortcut(int viewId, String family) {
+    findViewById(viewId).setOnClickListener(view -> startActivity(new Intent(this, AnalysisActivity.class)
+        .putExtra(AnalysisActivity.EXTRA_SOLVE_TYPE, curSolveType)
+        .putExtra(AnalysisActivity.EXTRA_TAB, AnalysisActivity.TAB_CASES)
+        .putExtra(AnalysisActivity.EXTRA_FAMILY, family)));
   }
 
   /** A hub row the current solve type cannot open: dimmed and untappable, but still listed. */
@@ -653,14 +679,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         ArrayList<Integer> icons = new ArrayList<>(Arrays.asList(R.drawable.import_icon, R.drawable.export_icon));
         DialogUtils.showFragment(this, SelectorFragmentDialog.newInstance(ID_IMPORTEXPORT, items, icons, null, true, this));
         break;
-      case MENU_SHOP:
-        ShopLink.open(this);
-        break;
       case MENU_ABOUT:
         DialogUtils.showFragment(this, AboutDialog.newInstance());
-        break;
-      case MENU_RATE:
-        Utils.openPlayStorePage(this, getPackageName());
         break;
     }
   }
@@ -890,15 +910,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         historyGraphs.setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
         findViewById(R.id.openAllStatistics)
             .setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
-        smartAnalysis.setVisibility(SmartCubeGate.ENABLED && AnalysisActivity.canAnalyse(curSolveType)
-            ? View.VISIBLE : View.GONE);
-        heroStatsRow.setVisibility(curSolveType != null && !liHistory.isEmpty() ? View.VISIBLE : View.GONE);
+        updateStatisticsAnalysisLinks();
+        heroStatsRow.setVisibility(curSolveType != null ? View.VISIBLE : View.GONE);
+        if (statisticsSelected) {
+          refreshStepBar();
+        }
       }
     });
     refreshStatCells();
-    if (statisticsSelected) {
-      refreshStepBar();
-    }
   }
 
   private void refreshStepBar() {
@@ -959,9 +978,27 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       });
   }
 
+  private void updateStatisticsAnalysisLinks() {
+    boolean supported = SmartCubeGate.ENABLED && AnalysisActivity.canAnalyse(curSolveType);
+    findViewById(R.id.statisticsAnalysis).setVisibility(supported ? View.VISIBLE : View.GONE);
+    if (!supported) {
+      return;
+    }
+    CubeMethod method = SolveTypeMethod.of(curSolveType);
+    boolean cfop = method == CubeMethod.CFOP;
+    boolean roux = method == CubeMethod.ROUX;
+    findViewById(R.id.statisticsCaseLinks).setVisibility(cfop || roux ? View.VISIBLE : View.GONE);
+    findViewById(R.id.openCrossCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
+    findViewById(R.id.openF2lCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
+    findViewById(R.id.openOllCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
+    findViewById(R.id.openPllCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
+    findViewById(R.id.openCmllCases).setVisibility(roux ? View.VISIBLE : View.GONE);
+  }
+
   private void showStepBar(MethodStatistics statistics) {
     List<StepStats> families = statistics.getFamilies();
     stepBarBlock.setVisibility(families.isEmpty() ? View.GONE : View.VISIBLE);
+    findViewById(R.id.statisticsNoSplits).setVisibility(families.isEmpty() ? View.VISIBLE : View.GONE);
     if (families.isEmpty()) {
       return;
     }
@@ -976,6 +1013,18 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       colors[i] = palette.colorFor(families.get(i).getCode());
     }
     heroStepBar.setSteps(SolveStepBars.averages(families, heroStepPauses), colors);
+    LinearLayout values = findViewById(R.id.statisticsStepValues);
+    values.removeAllViews();
+    for (int i = 0; i < families.size(); i++) {
+      StepStats step = families.get(i);
+      View row = getLayoutInflater().inflate(R.layout.statistics_step_value, values, false);
+      ((TextView) row.findViewById(R.id.statStepName)).setText(
+          Utils.toSmartCubeStepLocalizedName(this, step.getCode(), i));
+      ((TextView) row.findViewById(R.id.statStepTime)).setText(
+          FormatterService.INSTANCE.formatSolveTime(step.getMeanMs()));
+      row.findViewById(R.id.statStepColor).setBackgroundColor(colors[i]);
+      values.addView(row);
+    }
   }
 
   /**
@@ -999,8 +1048,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
             }
             shownAverages = averages;
             showStatCells();
-            EnterAnimation.stagger(findViewById(STAT_CELL_IDS[0]),
-              findViewById(STAT_CELL_IDS[1]), findViewById(STAT_CELL_IDS[2]));
           }
         });
       }
@@ -1016,7 +1063,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     for (int cell = 0; cell < STAT_CELL_IDS.length; cell++) {
       HeroStat stat = Options.INSTANCE.getHeroStat(cell, blind);
       ((TextView) findViewById(STAT_KEY_IDS[cell])).setText(stat.label(this));
-      ((TextView) findViewById(STAT_VALUE_IDS[cell])).setText(stat.value(this, shownAverages));
+      String value = stat.value(this, shownAverages);
+      ((TextView) findViewById(STAT_VALUE_IDS[cell]))
+          .setText(getString(R.string.NA).equals(value) ? "—" : value);
     }
   }
 
@@ -1122,11 +1171,15 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }
   }
 
-  /** Recent solves determine the record list’s fast-to-slow color scale. */
+  /** Updates the current group's trend without flashing an empty chart on tab changes. */
   private void refreshStatisticsTrend() {
     int request = ++trendRequest;
     SolveType selection = curSolveType;
-    statisticsTrend.clear();
+    long selectionId = selection == null ? -1 : selection.getId();
+    if (selectionId != trendSolveTypeId) {
+      statisticsTrend.clear();
+      trendSolveTypeId = selectionId;
+    }
     if (selection == null || selection.getId() <= 0) {
       return;
     }
@@ -1146,7 +1199,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
                   points.add(new Entry(solves.size() - i, solve.getTime() / 1000f, solve));
                 }
               }
-              if (!points.isEmpty()) {
+              if (points.isEmpty()) {
+                statisticsTrend.clear();
+              } else {
                 LineDataSet series = new LineDataSet(points, getString(R.string.statistics_charts));
                 int accent = MainTabs.color(MainScreenActivity.this, R.attr.timerAccentInk);
                 series.setColor(accent);
@@ -1496,7 +1551,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private void setSolvesCount(int solvesCount) {
     this.solvesCount = solvesCount;
     // The empty list already says when there are no solves.
-    tvSolvesCount.setText(solvesCount == 0 ? "" : solvesCount + " " + getString(R.string.solves));
+    tvSolvesCount.setText(getResources().getQuantityString(
+        R.plurals.export_solves_count, solvesCount, solvesCount));
   }
 
   private void setCurCubeType(CubeType cubeType) {
@@ -1636,14 +1692,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     pill.setTextColor(ContextCompat.getColor(this, beta ? R.color.on_accent : R.color.graybg));
   }
 
-  /** The shop row's discount, in the coach tag's place: green, a saving rather than the amber cost. */
-  private void showShopTag(TextView pill) {
-    pill.setVisibility(View.VISIBLE);
-    pill.setBackgroundResource(R.drawable.discount_tag);
-    pill.setText(R.string.shop_discount);
-    pill.setTextColor(ContextCompat.getColor(this, R.color.graybg));
-  }
-
   private class MenuListAdapter extends ArrayAdapter<String> {
     private LayoutInflater inflater;
     private String[] objects;
@@ -1712,27 +1760,12 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           case MENU_IMPORT_EXPORT:
             imageResource = R.drawable.menu_import_export;
             break;
-          case MENU_SHOP:
-            imageResource = R.drawable.menu_shop;
-            break;
           case MENU_ABOUT:
             imageResource = R.drawable.menu_about;
-            break;
-          case MENU_RATE:
-            imageResource = R.drawable.menu_rate;
             break;
         }
         if (imageResource != null) {
           icon.setImageResource(imageResource);
-        }
-
-        boolean shop = menuEntries[position] == MENU_SHOP;
-        icon.setColorFilter(MainTabs.color(MainScreenActivity.this,
-            shop ? R.attr.timerReadyInk : R.attr.timerAccentInk));
-        view.findViewById(R.id.menuGlyphTile).setBackgroundResource(
-            shop ? R.drawable.menu_glyph_shop : R.drawable.hero_glyph);
-        if (shop) {
-          showShopTag((TextView) view.findViewById(R.id.tvMenuPremium));
         }
 
         TextView tvName = (TextView) view.findViewById(R.id.tvText);
@@ -1749,9 +1782,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         tvSubtext.setTextColor(MainTabs.color(MainScreenActivity.this, R.attr.timerMutedInk));
         // A dimmed row says why; otherwise the beta says it is free, to a newcomer only.
         boolean free = tag == CoachBetaLook.Drawer.BETA_FREE;
-        tvSubtext.setVisibility(unavailable || free || shop ? View.VISIBLE : View.GONE);
-        tvSubtext.setText(shop ? R.string.shop_drawer_sub
-            : unavailable ? coaching ? R.string.menu_coach_unavailable
+        tvSubtext.setVisibility(unavailable || free ? View.VISIBLE : View.GONE);
+        tvSubtext.setText(unavailable ? coaching ? R.string.menu_coach_unavailable
             : R.string.menu_hub_unavailable : R.string.coach_beta_drawer_free);
       }
       return view;

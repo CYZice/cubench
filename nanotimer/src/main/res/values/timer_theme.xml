@@ -15,6 +15,7 @@
   <attr name="practiceSelection" format="color"/>
   <attr name="practiceChip" format="reference"/>
   <attr name="practiceTrack" format="color"/>
+  <attr name="analysisFilterDialogTheme" format="reference"/>
   <attr name="historyCard" format="reference"/>
   <attr name="historyInset" format="reference"/>
   <attr name="historyRecordInk" format="color"/>
@@ -73,6 +74,7 @@
     <item name="practiceSelection">#E9D8CA</item>
     <item name="practiceChip">@drawable/history_inset_light</item>
     <item name="practiceTrack">#E6DCD0</item>
+    <item name="analysisFilterDialogTheme">@style/CubenchAnalysisFilterLightDialog</item>
     <item name="historyCard">@drawable/history_card_light</item>
     <item name="historyInset">@drawable/history_inset_light</item>
     <item name="colorPrimary">?attr/timerPaper</item>
@@ -80,6 +82,16 @@
     <item name="actionBarStyle">@style/CubenchPracticeLightActionBar</item>
     <item name="actionOverflowMenuStyle">@style/Widget.AppCompat.Light.PopupMenu.Overflow</item>
     <item name="popupMenuStyle">@style/Widget.AppCompat.Light.PopupMenu</item>
+  </style>
+
+  <style name="CubenchAnalysisFilterLightDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+    <item name="android:windowBackground">@drawable/history_card_light</item>
+    <item name="android:windowMinWidthMinor">92%</item>
+    <item name="android:windowMinWidthMajor">70%</item>
+    <item name="timerDivider">#267B6555</item>
+    <item name="colorAccent">#9D4C33</item>
+    <item name="android:textColorPrimary">@color/timer_light_ink</item>
+    <item name="android:textColorSecondary">@color/timer_light_muted_ink</item>
   </style>
 
   <style name="CubenchPracticeLightActionBar" parent="NanoTimerActionBar">

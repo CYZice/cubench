@@ -344,6 +344,10 @@
   <string name="scramble_view_3d">3D</string>
   <string name="no_solve_for_action">暂无可应用此操作的复原</string>
   <string name="last_solve">最近一次复原</string>
+  <string name="timer_review_solve">本次复盘</string>
+  <plurals name="timer_review_suggestions">
+    <item quantity="other">%d 条公式建议</item>
+  </plurals>
   <string name="last_solve_hint">智能魔方记录了这次复原。点按此处查看分段、复原过程和 3D 回放。</string>
 
   <string name="breakdown">分段</string>
@@ -1335,6 +1339,20 @@
   <string name="analysis_shape_groups_known">%2$d 个形状组中已全部掌握 %1$d 个</string>
   <string name="analysis_knowledge_of">共 %d 种</string>
   <string name="analysis_knowledge_unseen">尚未出现</string>
+  <string name="analysis_review_algorithms">解法优化</string>
+  <string name="analysis_review_pauses">停顿优化</string>
+  <string name="analysis_review_cross">十字分析</string>
+  <string name="analysis_review_waits">阶段间等待</string>
+  <string name="analysis_review_stops">阶段内长停顿</string>
+  <string name="analysis_review_cross_moves">实际 %1$d 步 · 最短 %2$d 步</string>
+  <string name="analysis_review_pause_sample">%1$s · %2$s 秒</string>
+  <string name="analysis_review_pause_mean">每次复原平均 %1$s 秒</string>
+  <string name="analysis_review_before_stage">%1$s 开始前</string>
+  <string name="analysis_algorithms_shortest">最短</string>
+  <string name="analysis_algorithms_extra_cross">多走</string>
+  <string name="analysis_algorithms_standard_or_shortest">标准／最短</string>
+  <string name="analysis_algorithms_nonstandard_or_extra">非标准／多走</string>
+  <string name="analysis_review_no_algorithms">暂无可比较的解法</string>
   <string name="analysis_algorithms_label">标准公式</string>
   <string name="analysis_algorithms_extra">多余步数</string>
   <string name="analysis_algorithms_count">%1$d / %2$d</string>
@@ -1844,8 +1862,13 @@
     <item quantity="other">%d 次十字有步数数据</item>
   </plurals>
   <string name="history_case_analysis">情况分析</string>
-  <string name="analysis_nonstandard_filter">常用非标准解法  ×</string>
-  <string name="analysis_nonstandard_clear">清除常用非标准解法筛选</string>
-  <string name="analysis_nonstandard_no_times">这些情况暂无可比较的用时。</string>
-  <string name="analysis_nonstandard_untimed">暂无可比较用时</string>
+  <string name="analysis_filter_solutions">解法筛选</string>
+  <string name="analysis_filter_all_solutions">全部解法</string>
+  <string name="analysis_filter_all">全部</string>
+  <string name="analysis_nonstandard_filter">非标准</string>
+  <string name="analysis_filter_no_matches">没有符合筛选条件的情况。</string>
+  <string name="analysis_filter_type">情况类型</string>
+  <string name="analysis_filter_all_types">全部类型</string>
+  <string name="analysis_filter_matches">符合条件的情况</string>
+  <string name="analysis_filter_other_matches">其他符合条件的情况</string>
 </resources>

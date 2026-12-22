@@ -1,6 +1,8 @@
 package com.cube.nanotimer.gui.widget.cases;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.util.TypedValue;
 import android.content.res.Configuration;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.cases.CaseGroup;
 import com.cube.nanotimer.cases.CaseSet;
 import com.cube.nanotimer.cases.CaseSets;
@@ -58,6 +61,7 @@ public final class CaseFilterBar {
   private List<CaseGroup> offered;
   private CaseGroup group;
   private TextView chip;
+  private boolean analysis;
 
   public CaseFilterBar(Context context, CaseSet set, Listener listener) {
     this.context = context;
@@ -109,6 +113,19 @@ public final class CaseFilterBar {
     return this;
   }
 
+  /** Analysis uses the picker to narrow the list, without repeating mastery figures. */
+  public CaseFilterBar forAnalysis() {
+    analysis = true;
+    return this;
+  }
+
+  public static AlertDialog.Builder analysisDialog(Context context) {
+    TypedValue theme = new TypedValue();
+    int style = context.getTheme().resolveAttribute(R.attr.analysisFilterDialogTheme, theme, true)
+        ? theme.resourceId : R.style.NanoTimerDialogTheme;
+    return new AlertDialog.Builder(context, style);
+  }
+
   public boolean hasGroups() {
     return !offered.isEmpty();
   }
@@ -136,14 +153,23 @@ public final class CaseFilterBar {
 
   /** The chip in a layout of its own size, {@code case_filter_chip_small} inside a dialog. */
   public TextView chip(LayoutInflater inflater, ViewGroup row, int layoutResId) {
-    chip = (TextView) inflater.inflate(layoutResId, row, false);
-    chip.setOnClickListener(new View.OnClickListener() {
-      @Override
-      public void onClick(View v) {
-        pick();
-      }
-    });
+    chip = inflateChip(inflater, row, layoutResId);
+    chip.setOnClickListener(v -> pick());
     paintChip();
+    return chip;
+  }
+
+  public static TextView inflateChip(LayoutInflater inflater, ViewGroup row, int layoutResId) {
+    TextView chip = (TextView) inflater.inflate(layoutResId, row, false);
+    Context chipContext = chip.getContext();
+    TypedValue selection = new TypedValue();
+    if (chipContext.getTheme().resolveAttribute(R.attr.practiceSelection, selection, true)) {
+      chip.setBackgroundResource(R.drawable.practice_filter_chip);
+      int active = GUIUtils.themeColor(chipContext, R.attr.timerInk, R.color.white);
+      int muted = GUIUtils.themeColor(chipContext, R.attr.timerMutedInk, R.color.secondary_text);
+      chip.setTextColor(new ColorStateList(
+          new int[][] {{android.R.attr.state_selected}, {}}, new int[] {active, muted}));
+    }
     return chip;
   }
 
@@ -152,8 +178,9 @@ public final class CaseFilterBar {
       return;
     }
     chip.setText(context.getString(R.string.analysis_window_chip,
-        group == null ? context.getString(isShapes() ? R.string.analysis_shape_title
-            : R.string.case_filter_group) : group.getName(context)));
+        group == null ? context.getString(analysis ? allLabel()
+            : isShapes() ? R.string.analysis_shape_title : R.string.case_filter_group)
+            : group.getName(context)));
     chip.setSelected(group != null);
   }
 
@@ -161,12 +188,19 @@ public final class CaseFilterBar {
     return set == CaseSets.OLL;
   }
 
+  private int allLabel() {
+    return isShapes() ? R.string.analysis_shape_all
+        : analysis ? R.string.analysis_filter_all_types : R.string.case_filter_all_groups;
+  }
+
   private void pick() {
     LayoutInflater inflater = LayoutInflater.from(context);
     View body = inflater.inflate(R.layout.analysis_shape_picker, null);
     LinearLayout grid = body.findViewById(R.id.llShapeGrid);
-    final AlertDialog dialog = new AlertDialog.Builder(context, R.style.NanoTimerDialogTheme)
-        .setTitle(isShapes() ? R.string.analysis_shape_title : R.string.case_filter_group)
+    final AlertDialog dialog = (analysis ? analysisDialog(context)
+        : new AlertDialog.Builder(context, R.style.NanoTimerDialogTheme))
+        .setTitle(isShapes() ? R.string.analysis_shape_title
+            : analysis ? R.string.analysis_filter_type : R.string.case_filter_group)
         .setView(body)
         .create();
 
@@ -178,15 +212,17 @@ public final class CaseFilterBar {
     groupsKnown.setText(context.getString(R.string.analysis_shape_groups_known, complete,
         set.groups().size()));
     // An F2L pair never gets a standing, so its set says nothing rather than "0 known".
-    final boolean standings = set.picture() != CaseSet.Picture.PAIR;
+    final boolean standings = !analysis && set.picture() != CaseSet.Picture.PAIR;
     groupsKnown.setVisibility(standings ? View.VISIBLE : View.GONE);
     TextView all = body.findViewById(R.id.tvShapeAll);
-    String allLabel = context.getString(isShapes() ? R.string.analysis_shape_all
-        : R.string.case_filter_all_groups);
+    String allLabel = context.getString(allLabel());
     all.setText(matching == null ? allLabel
         : context.getString(R.string.known_algorithms_status_count, allLabel, matching.size()));
     all.setSelected(group == null);
     all.setOnClickListener(picking(dialog, null));
+    if (analysis) {
+      styleAnalysisOption(all, all);
+    }
     int columns = context.getResources().getConfiguration().orientation
         == Configuration.ORIENTATION_LANDSCAPE ? COLUMNS_WIDE : COLUMNS;
     LinearLayout row = null;
@@ -215,7 +251,8 @@ public final class CaseFilterBar {
         }
         tile.setAlpha(here == 0 ? EMPTY_ALPHA : 1f);
       }
-      ((TextView) tile.findViewById(R.id.tvShapeName)).setText(each.getName(context));
+      TextView name = tile.findViewById(R.id.tvShapeName);
+      name.setText(each.getName(context));
       int knownHere = 0;
       for (String code : each.getCases()) {
         knownHere += known.contains(code) ? 1 : 0;
@@ -225,6 +262,9 @@ public final class CaseFilterBar {
       count.setText(context.getString(R.string.analysis_shape_known, knownHere,
           each.getCases().size()));
       count.setVisibility(standings ? View.VISIBLE : View.GONE);
+      if (analysis) {
+        styleAnalysisOption(tile, name);
+      }
       if (whole) {
         count.setTextColor(ContextCompat.getColor(context, R.color.lightblue));
       }
@@ -239,6 +279,11 @@ public final class CaseFilterBar {
       row.addView(spacer);
     }
     dialog.show();
+  }
+
+  private void styleAnalysisOption(View option, TextView label) {
+    option.setBackgroundResource(R.drawable.practice_filter_chip);
+    label.setTextColor(GUIUtils.themeColor(context, R.attr.timerInk, R.color.white));
   }
 
   private View.OnClickListener picking(final AlertDialog dialog, final CaseGroup picked) {

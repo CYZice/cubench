@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.cube.nanotimer.coach.CrossTurn;
 import com.cube.nanotimer.coach.PairExecution;
 import com.cube.nanotimer.coach.PairRotation;
 import com.cube.nanotimer.session.AlgorithmFigures;
@@ -74,6 +75,32 @@ public class SolveReadingTest {
       assertEquals(family, fresh.get(family).getExtraMoves(), again.get(family).getExtraMoves());
     }
     assertTrue("the fixture should have said something", fresh.get("pll").getStandard() > 0);
+  }
+
+  @Test
+  public void reviewSeparatesEntryWaitsFromStopsAndKeepsXCrossOutOfTheSamples() {
+    List<SolveTime> solves = solves();
+    SolveTime solve = solves.get(0);
+    SolveReading reading = new SolveReading(Collections.emptyList(), Arrays.asList(
+        new SolveReading.Turning("cross", 2000, 7, 1, 800, 700, 1100),
+        new SolveReading.Turning("f2l", 3000, 12, 0, 40, 0, 500),
+        new SolveReading.Turning("oll_skip", 0, 0, 0, 0, 0, 2100)),
+        true, Collections.emptyList(), new CrossTurn(solve.getId(), 4, 7, 1), null);
+    SolveReadings kept = new SolveReadings(Collections.singletonMap(
+        (long) solve.getId(), SolveReading.toJson(reading)));
+
+    AnalysisReview review = AnalysisReview.read(solves, kept);
+
+    assertTrue(kept.unkept().isEmpty());
+    assertEquals(500, review.getMeanWaitMs());
+    assertEquals(700, review.getMeanStopMs());
+    assertEquals("f2l", review.getWaits().get(0).stage);
+    assertEquals(500, review.getWaits().get(0).millis);
+    assertEquals("cross", review.getStops().get(0).stage);
+    assertEquals(700, review.getStops().get(0).millis);
+    assertEquals(solve.getId(), review.getStops().get(0).solve.getId());
+    assertEquals(1, review.getCrossCounts()[3]);
+    assertTrue(review.getCrosses().isEmpty());
   }
 
   /** One window's reading serves the other reader, since both fold the same executions. */

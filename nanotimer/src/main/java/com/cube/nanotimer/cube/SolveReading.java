@@ -53,9 +53,9 @@ public final class SolveReading {
    * the halves of any listed algorithm as one, whatever the pause, version 14 a Roux solve's CMLL,
    * version 15 marks each pair turned with moves undone or stopped inside, version 16 the F2L
    * lists counted per slot and per spelling, version 17 a stricter rule for a standard algorithm,
-   * version 18 counts a turn the gyro frame split as one move.
+   * version 18 counts a turn the gyro frame split as one move; version 19 keeps stage-entry waits.
    */
-  public static final int VERSION = 18;
+  public static final int VERSION = 19;
 
   private static final String RESTART_PART_SUFFIX = "restart";
 
@@ -163,12 +163,19 @@ public final class SolveReading {
     private final int stalls;
     private final long stallMs;
     private final long stopMs;
+    private final long entryWaitMs;
 
     /**
      * @param code the step as the breakdown names it, {@code cross}, {@code f2l}, {@code pll_ja} or
      *     {@code oll_skip}, so a skip can be told from a step that was turned
      */
     public Turning(String code, long timeMs, int moves, int stalls, long stallMs, long stopMs) {
+      this(code, timeMs, moves, stalls, stallMs, stopMs, 0);
+    }
+
+    Turning(String code, long timeMs, int moves, int stalls, long stallMs, long stopMs,
+        long entryWaitMs) {
+      this.entryWaitMs = entryWaitMs;
       this.code = code;
       this.timeMs = timeMs;
       this.moves = moves;
@@ -199,6 +206,11 @@ public final class SolveReading {
 
     public long getStopMs() {
       return stopMs;
+    }
+
+    /** Time before the first move of the stage, not the sum of all F2L pair recognition times. */
+    public long getEntryWaitMs() {
+      return entryWaitMs;
     }
   }
 
@@ -312,7 +324,8 @@ public final class SolveReading {
         if (!SolveBreakdown.UNFINISHED_STEP.equals(step.getName())) { // after a stop inside PLL
           turnings.add(new Turning(step.getName(), step.getTotalMs(),
               turned.getMoveCount(), turned.getStops(), turned.getPauseMs(),
-              turned.getStopMs()));
+              turned.getStopMs(), F2L.equals(step.getName()) && !step.getSubSteps().isEmpty()
+                  ? step.getSubSteps().get(0).getRecognitionMs() : step.getRecognitionMs()));
         }
         if (F2L.equals(step.getName())) {
           long stopMs = 2 * SolveSolution.turnMsOf(SolveSolution.timedSolution(replay.getMoves()));
@@ -342,7 +355,7 @@ public final class SolveReading {
         if (!SolveBreakdown.UNFINISHED_STEP.equals(step.getName())) {
           turnings.add(new Turning(step.getName(), step.getTotalMs(),
               turned.getMoveCount(), turned.getStops(), turned.getPauseMs(),
-              turned.getStopMs()));
+              turned.getStopMs(), step.getRecognitionMs()));
         }
         readLastLayer(step, turned, executions); // only the CMLL names a case
       }
@@ -508,6 +521,7 @@ public final class SolveReading {
         json.put("stalls", turning.stalls);
         json.put("stall_ms", turning.stallMs);
         json.put("stop_ms", turning.stopMs);
+        json.put("entry_wait_ms", turning.entryWaitMs);
         steps.put(json);
       }
       JSONObject json = new JSONObject();
@@ -575,7 +589,7 @@ public final class SolveReading {
         JSONObject json = array.getJSONObject(i);
         turnings.add(new Turning(json.getString("code"), json.getLong("time_ms"),
             json.getInt("moves"), json.getInt("stalls"), json.getLong("stall_ms"),
-            json.getLong("stop_ms")));
+            json.getLong("stop_ms"), json.getLong("entry_wait_ms")));
       }
       List<PairRotation> rotations = new ArrayList<PairRotation>();
       array = reading.optJSONArray("rotations");

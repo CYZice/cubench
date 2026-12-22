@@ -6,15 +6,17 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.cube.AnalysisReview;
 import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.cases.CaseGroup;
 import com.cube.nanotimer.cases.CaseSet;
 import com.cube.nanotimer.cases.CaseSets;
 import com.cube.nanotimer.gui.widget.cases.CaseFilterBar;
 import com.cube.nanotimer.gui.widget.cases.CaseTile;
+import com.cube.nanotimer.session.AlgorithmFigures;
 import com.cube.nanotimer.session.CaseKnowledge;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.smartcube.step.CmllCases;
@@ -30,7 +32,6 @@ import com.cube.nanotimer.vo.StepStats;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -38,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntConsumer;
 
 /**
  * The Analysis hub's Cases tab: one step's whole set, the cases the window holds figures for
@@ -134,6 +136,9 @@ public class AnalysisCases {
     void onRecommendedDrills(String family);
   }
 
+  private List<AnalysisReview.CrossExample> crossExamples = Collections.emptyList();
+  private IntConsumer openCrossExample;
+
   private final Context context;
   private final View root;
   private final Listener listener;
@@ -151,7 +156,21 @@ public class AnalysisCases {
   private String family;
   /** The group the family is narrowed to, or null for all of it. */
   private CaseGroup group;
-  private final Set<String> notStandard = new HashSet<String>();
+  public enum SolutionFilter {
+    ALL(R.string.analysis_filter_all),
+    NONSTANDARD(R.string.analysis_nonstandard_filter);
+
+    final int label;
+
+    SolutionFilter(int label) {
+      this.label = label;
+    }
+  }
+
+  private SolutionFilter solutionFilter = SolutionFilter.ALL;
+  private Map<String, AlgorithmFigures> algorithmFigures = Collections.emptyMap();
+  private boolean algorithmsReading;
+  private Set<String> matchingSolutions = Collections.emptySet();
   private int[] crossCounts;
   private boolean crossReading;
   private boolean coachAvailable;
@@ -171,12 +190,6 @@ public class AnalysisCases {
     headings.setLabel(R.string.analysis_column_case);
     headings.rankableLabel(false); // a set opens at its first case, which is OLL 1 and PLL Aa
     headings.reserveChevron(true); // every case opens its algorithms, so every row carries one
-    TextView filter = root.findViewById(R.id.clearAnalysisNonstandard);
-    filter.setSelected(true);
-    filter.setOnClickListener(v -> {
-      notStandard.clear();
-      redraw();
-    });
     root.findViewById(R.id.llAnalysisRecommended).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -189,20 +202,24 @@ public class AnalysisCases {
   public void setFamily(String family) {
     this.family = "f2l".equals(family) ? "pair" : family;
     group = null;
-    notStandard.clear();
+    solutionFilter = SolutionFilter.ALL;
   }
 
   public String getFamily() {
     return family;
   }
 
-  public Set<String> getNotStandard() {
-    return Collections.unmodifiableSet(notStandard);
+  public SolutionFilter getSolutionFilter() {
+    return solutionFilter;
   }
 
-  public void filterNotStandard(Collection<String> codes) {
-    notStandard.clear();
-    notStandard.addAll(codes);
+  public void setSolutionFilter(SolutionFilter filter) {
+    solutionFilter = filter;
+  }
+
+  public void setAlgorithmFigures(Map<String, AlgorithmFigures> figures, boolean reading) {
+    algorithmFigures = figures == null ? Collections.emptyMap() : figures;
+    algorithmsReading = reading;
   }
 
   public boolean showsCross() {
@@ -215,6 +232,12 @@ public class AnalysisCases {
     if (showsCross()) {
       showCross();
     }
+  }
+
+  public void setCrossReview(AnalysisReview review, boolean reading, IntConsumer openExample) {
+    crossExamples = review == null ? Collections.emptyList() : review.getCrosses();
+    openCrossExample = openExample;
+    setCrossCounts(review == null ? null : review.getCrossCounts(), reading);
   }
 
   public void setCoachAvailable(boolean available) {
@@ -247,8 +270,7 @@ public class AnalysisCases {
     root.findViewById(R.id.llAnalysisKnowledgeCard)
         .setVisibility(anything ? View.VISIBLE : View.GONE);
     root.findViewById(R.id.svAnalysisFamilies).setVisibility(anything ? View.VISIBLE : View.GONE);
-    root.findViewById(R.id.llAnalysisGroupFilter).setVisibility(View.GONE);
-    root.findViewById(R.id.clearAnalysisNonstandard).setVisibility(View.GONE);
+    root.findViewById(R.id.svAnalysisCaseFilters).setVisibility(View.GONE);
     root.findViewById(R.id.llAnalysisCaseTable).setVisibility(anything ? View.VISIBLE : View.GONE);
     showRecommended();
     root.findViewById(R.id.llAnalysisCross).setVisibility(View.GONE);
@@ -279,6 +301,9 @@ public class AnalysisCases {
 
   /** The segments, the ring, the table and the rest of the set as the pick now leaves them. */
   private void redraw() {
+    AlgorithmFigures figures = algorithmFigures.get("pair".equals(family) ? "f2l" : family);
+    matchingSolutions = figures == null || solutionFilter == SolutionFilter.ALL
+        ? Collections.emptySet() : figures.getNotStandardCases();
     showFamilies();
     showRecommended();
     showCross();
@@ -289,8 +314,8 @@ public class AnalysisCases {
       root.findViewById(R.id.llAnalysisRestGroups).setVisibility(View.GONE);
       return;
     }
-    ((TextView) root.findViewById(R.id.tvAnalysisCasesNone)).setText(!notStandard.isEmpty()
-        ? R.string.analysis_nonstandard_no_times
+    ((TextView) root.findViewById(R.id.tvAnalysisCasesNone)).setText(filtersSolutions()
+        ? algorithmsReading ? R.string.analysis_algorithms_reading : R.string.analysis_filter_no_matches
         : "pair".equals(family) ? R.string.analysis_pairs_none : R.string.analysis_cases_none);
     showKnowledge();
     showCases();
@@ -344,15 +369,48 @@ public class AnalysisCases {
     LinearLayout filter = root.findViewById(R.id.llAnalysisGroupFilter);
     segments.removeAllViews();
     filter.removeAllViews();
-    filter.setVisibility(View.GONE);
     LayoutInflater inflater = LayoutInflater.from(context);
     for (String code : families) {
       addSegment(segments, inflater, code, "pair".equals(code) ? CaseSets.F2L.title()
           : Utils.toSmartCubeStepLocalizedName(context, code, 0));
     }
+    String figuresFamily = "pair".equals(family) ? "f2l" : family;
+    if (!showsCross() && (algorithmFigures.containsKey(figuresFamily) || filtersSolutions()
+        || (algorithmsReading && CaseSets.ofFamily(family) != null))) {
+      addSolutionFilter(filter, inflater);
+    }
     showGroupFilter(filter, inflater);
-    root.findViewById(R.id.clearAnalysisNonstandard)
-        .setVisibility(notStandard.isEmpty() ? View.GONE : View.VISIBLE);
+    root.findViewById(R.id.svAnalysisCaseFilters)
+        .setVisibility(filter.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+  }
+
+  private boolean filtersSolutions() {
+    return solutionFilter != SolutionFilter.ALL;
+  }
+
+  private void addSolutionFilter(LinearLayout row, LayoutInflater inflater) {
+    TextView chip = CaseFilterBar.inflateChip(inflater, row, R.layout.case_filter_chip);
+    chip.setId(R.id.analysisSolutionFilter);
+    chip.setText(context.getString(R.string.analysis_window_chip,
+        context.getString(filtersSolutions() ? solutionFilter.label
+            : R.string.analysis_filter_all_solutions)));
+    chip.setSelected(filtersSolutions());
+    chip.setOnClickListener(v -> {
+      SolutionFilter[] filters = SolutionFilter.values();
+      CharSequence[] labels = new CharSequence[filters.length];
+      for (int i = 0; i < filters.length; i++) {
+        labels[i] = context.getText(filters[i].label);
+      }
+      CaseFilterBar.analysisDialog(context)
+          .setTitle(R.string.analysis_filter_solutions)
+          .setSingleChoiceItems(labels, solutionFilter.ordinal(), (dialog, which) -> {
+            setSolutionFilter(filters[which]);
+            dialog.dismiss();
+            redraw();
+          })
+          .show();
+    });
+    row.addView(chip);
   }
 
   private void showRecommended() {
@@ -370,6 +428,8 @@ public class AnalysisCases {
     TextView summary = panel.findViewById(R.id.tvAnalysisCrossSummary);
     LinearLayout groups = panel.findViewById(R.id.llAnalysisCrossGroups);
     groups.removeAllViews();
+    LinearLayout examples = panel.findViewById(R.id.llAnalysisCrossExamples);
+    examples.removeAllViews();
     int total = 0;
     if (crossCounts != null) {
       for (int count : crossCounts) {
@@ -389,6 +449,12 @@ public class AnalysisCases {
       ((TextView) key.findViewById(R.id.tvAnalysisKeyName)).setTextSize(14);
       ((TextView) key.findViewById(R.id.tvAnalysisKeyCount)).setTextSize(14);
     }
+    for (AnalysisReview.CrossExample example : crossExamples) {
+      AnalysisReviewRows.add(examples, context.getString(R.string.analysis_review_cross_moves,
+          example.turn.getTurnedMoves(), example.turn.getOptimalMoves()),
+          FormatterService.INSTANCE.formatDateTime(example.solve.getTimestamp()),
+          view -> openCrossExample.accept(example.solve.getId()));
+    }
   }
 
   /**
@@ -406,23 +472,12 @@ public class AnalysisCases {
         group = picked;
         redraw();
       }
-    }).offer(notStandard.isEmpty() ? drawnCodes(family) : notStandard)
-        .known(knownCodes()).setGroup(group);
+    }).forAnalysis().offer(drawnCodes(family))
+        .matching(filtersSolutions() ? matchingSolutions : null).setGroup(group);
     if (!filter.hasGroups()) {
       return;
     }
     row.addView(filter.chip(inflater, row));
-    row.setVisibility(View.VISIBLE);
-  }
-
-  private Set<String> knownCodes() {
-    Set<String> known = new HashSet<String>();
-    for (Map.Entry<String, CaseKnowledge.Status> entry : statuses.entrySet()) {
-      if (entry.getValue() != null && entry.getValue().isLearned()) {
-        known.add(entry.getKey());
-      }
-    }
-    return known;
   }
 
   /** Whether the window drew any of the group's cases, which is what offers it. */
@@ -460,7 +515,7 @@ public class AnalysisCases {
    * inventing its own denominator.
    */
   private void showKnowledge() {
-    List<String> set = "pair".equals(family) || !notStandard.isEmpty()
+    List<String> set = "pair".equals(family) || filtersSolutions()
         ? Collections.emptyList() : closedSet();
     View card = root.findViewById(R.id.llAnalysisKnowledgeCard);
     card.setVisibility(set.isEmpty() ? View.GONE : View.VISIBLE);
@@ -491,21 +546,22 @@ public class AnalysisCases {
     LinearLayout keys = root.findViewById(R.id.llAnalysisKnowledgeKeys);
     keys.removeAllViews();
     LayoutInflater inflater = LayoutInflater.from(context);
-    addArcKey(keys, inflater, hue, OPAQUE, R.string.known_algorithms_status_known, knownCount);
-    addArcKey(keys, inflater, hue, KnowledgeRingView.REVIEW_ALPHA,
+    int track = GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset);
+    addArcKey(keys, inflater, hue, track, OPAQUE, R.string.known_algorithms_status_known, knownCount);
+    addArcKey(keys, inflater, hue, track, KnowledgeRingView.REVIEW_ALPHA,
         R.string.known_algorithms_status_review, reviewCount);
-    addArcKey(keys, inflater, hue, KnowledgeRingView.SEEN_ALPHA,
+    addArcKey(keys, inflater, hue, track, KnowledgeRingView.SEEN_ALPHA,
         R.string.known_algorithms_status_to_learn, toLearnCount);
-    addArcKey(keys, inflater, GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset), OPAQUE,
+    addArcKey(keys, inflater, track, track, OPAQUE,
         R.string.analysis_knowledge_unseen, set.size() - knownCount - reviewCount - toLearnCount);
   }
 
   /** One of the ring's arcs, named and counted beside the swatch that is drawn in that arc. */
-  private void addArcKey(LinearLayout keys, LayoutInflater inflater, int color, int alpha, int name,
+  private void addArcKey(LinearLayout keys, LayoutInflater inflater, int color, int track, int alpha, int name,
       int count) {
     View key = addKey(keys, inflater, name, String.valueOf(count));
     key.findViewById(R.id.vAnalysisKeySwatch)
-        .setBackgroundColor(color & 0x00FFFFFF | alpha << 24);
+        .setBackgroundColor(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, alpha), track));
   }
 
   private View addKey(LinearLayout keys, LayoutInflater inflater, int name, String count) {
@@ -558,7 +614,7 @@ public class AnalysisCases {
     rows.removeAllViews();
     root.findViewById(R.id.llAnalysisCaseTable)
         .setVisibility(cases.isEmpty() ? View.GONE : View.VISIBLE);
-    boolean noResults = cases.isEmpty() && (notStandard.isEmpty() || closedSet().isEmpty());
+    boolean noResults = cases.isEmpty() && (!filtersSolutions() || closedSet().isEmpty());
     root.findViewById(R.id.tvAnalysisCasesNone)
         .setVisibility(noResults ? View.VISIBLE : View.GONE);
     LayoutInflater inflater = LayoutInflater.from(context);
@@ -633,13 +689,15 @@ public class AnalysisCases {
     LinearLayout groups = root.findViewById(R.id.llAnalysisRestGroups);
     groups.removeAllViews();
     // The F2L library shows the full set; analysis only lists measured pairs.
-    List<String> rest = "pair".equals(family) && notStandard.isEmpty()
+    List<String> rest = "pair".equals(family) && !filtersSolutions()
         ? Collections.emptyList() : restOfSet();
     groups.setVisibility(rest.isEmpty() ? View.GONE : View.VISIBLE);
     LayoutInflater inflater = LayoutInflater.from(context);
-    if (!notStandard.isEmpty()) {
+    if (filtersSolutions()) {
       if (!rest.isEmpty()) {
-        groups.addView(restGroup(inflater, groups, R.string.analysis_nonstandard_untimed, rest));
+        int label = rows.getChildCount() == 0 ? R.string.analysis_filter_matches
+            : R.string.analysis_filter_other_matches;
+        groups.addView(restGroup(inflater, groups, label, rest));
       }
       return;
     }
@@ -705,7 +763,7 @@ public class AnalysisCases {
 
   private boolean matchesFilters(String code) {
     return (group == null || group.contains(code))
-        && (notStandard.isEmpty() || notStandard.contains(code));
+        && (!filtersSolutions() || matchingSolutions.contains(code));
   }
 
   /** The set the segments and the picker leave, less every case the table above already holds. */

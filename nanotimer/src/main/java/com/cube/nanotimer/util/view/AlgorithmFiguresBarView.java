@@ -9,9 +9,8 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 /**
  * A step's case set as one bar: standard, not standard and not seen. The ring's one hue in three
@@ -35,8 +34,8 @@ public class AlgorithmFiguresBarView extends View {
 
   public AlgorithmFiguresBarView(Context context, AttributeSet attributes) {
     super(context, attributes);
-    trackColor = ContextCompat.getColor(context, R.color.hero_inset);
-    color = ContextCompat.getColor(context, R.color.lightblue);
+    trackColor = GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset);
+    color = GUIUtils.themeColor(context, R.attr.timerAccentInk, R.color.lightblue);
   }
 
   public void setCounts(int standard, int notStandard, int total) {

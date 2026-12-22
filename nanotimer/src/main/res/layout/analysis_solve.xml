@@ -141,7 +141,7 @@
          android:layout_height="wrap_content"
          android:layout_weight="1"
          android:letterSpacing="0.09"
-         android:text="@string/analysis_algorithms_label"
+         android:text="@string/analysis_review_algorithms"
          android:textAllCaps="true"
          android:textColor="?attr/timerMutedInk"
          android:textSize="11sp"/>
@@ -186,6 +186,12 @@
          android:textSize="13sp"/>
     </LinearLayout>
 
+    <TextView
+       android:id="@+id/tvAnalysisNoAlgorithms"
+       android:text="@string/analysis_review_no_algorithms"
+       android:visibility="gone"
+       style="@style/StatisticsNote"/>
+
     <LinearLayout
        android:id="@+id/llAnalysisAlgorithmsRows"
        android:layout_width="match_parent"
@@ -199,4 +205,22 @@
        android:layout_marginTop="10dp"/>
   </LinearLayout>
 
+  <LinearLayout
+     android:id="@+id/llAnalysisPauseReview"
+     style="@style/StatisticsCard"
+     android:layout_marginTop="16dp"
+     android:visibility="gone">
+    <TextView
+       style="@style/StatisticsNote"
+       android:layout_marginTop="14dp"
+       android:text="@string/analysis_review_pauses"
+       android:textColor="?attr/timerInk"
+       android:textSize="16sp"/>
+    <LinearLayout
+       android:id="@+id/llAnalysisPauseTotals"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_marginTop="6dp"
+       android:orientation="vertical"/>
+  </LinearLayout>
 </LinearLayout>

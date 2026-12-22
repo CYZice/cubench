@@ -58,7 +58,6 @@ import com.cube.nanotimer.gui.widget.SessionDetailDialog;
 import com.cube.nanotimer.gui.widget.SmartCubeConnectDialog;
 import com.cube.nanotimer.gui.widget.SolveStepBar;
 import com.cube.nanotimer.gui.widget.SpotlightOverlay;
-import com.cube.nanotimer.gui.widget.StepSplitsView;
 import com.cube.nanotimer.gui.widget.TimeChangedHandler;
 import com.cube.nanotimer.gui.widget.dialog.AddNewTimeDialog;
 import com.cube.nanotimer.gui.widget.dialog.BlindSetupPrompt;
@@ -96,11 +95,6 @@ import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.util.view.SolveTypeIcons;
-import com.cube.nanotimer.smartcube.step.StepDetector;
-import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
-import com.cube.nanotimer.smartcube.step.RouxStepDetector;
-import com.cube.nanotimer.smartcube.step.LblStepDetector;
-import com.cube.nanotimer.smartcube.step.BlindStepDetector;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.ScrambleType;
@@ -202,8 +196,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private SolveStepBar solveStepBar;
   private boolean finishedCfopBreakdown;
   private View stepBreakdown; // the bar and its stats as one block, so a solve can move both
-  private StepSplitsView stepSplits;
-  private CubeMethod splitColumnsMethod;
+  private TextView solveReview;
+  private boolean finishedCubeReview;
+  private int reviewSuggestions;
   private TextView tvSolveStats; // "N moves · X.X TPS" shown under the bar after a smart-cube solve
   private ParticleView particleView; // full-screen confetti overlay, fired on a personal best
   private InspectionRingView inspectionRing; // full-screen overlay, drawn only while inspecting
@@ -590,7 +585,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         lightTimer ? R.array.timer_light_step_colors : R.array.solve_step_colors);
     solveStepBar.setPalette(stepColors, timerColor(R.attr.timerInk));
     stepBreakdown = findViewById(R.id.stepBreakdown);
-    stepSplits = (StepSplitsView) findViewById(R.id.stepSplits);
+    solveReview = findViewById(R.id.solveReview);
+    solveReview.setOnClickListener(view -> {
+      if (finishedCubeReview && lastSolveTime != null && canSwitchTimerPage()) {
+        DialogUtils.showFragment(this,
+            HistoryDetailDialog.forReview(lastSolveTime, cubeType, this));
+      }
+    });
     tvSolveStats = (TextView) findViewById(R.id.tvSolveStats);
     followedScramble = new FollowedScramble(tvScramble, this::renderScramble,
         new FollowedScramble.Palette(timerColor(R.attr.timerInk), timerColor(R.attr.timerMutedInk),
@@ -606,7 +607,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       tvScramble.setTextSize(TypedValue.COMPLEX_UNIT_PX, scrambleTextSize);
     }
 
-    splitColumnsMethod = null;
     if (solveType.hasSteps()) {
       solveStepBar.prepareLegend(solveType.getSteps().length);
     }
@@ -794,6 +794,15 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     solveStepBar.setClickable(openable);
     solveStepBar.setFocusable(openable);
     solveStepBar.setContentDescription(openable ? getText(R.string.last_solve) : null);
+    boolean reviewable = finishedCubeReview && lastSolveTime != null
+        && timerState == TimerState.STOPPED && !recordPending && pendingWrites == 0;
+    if (reviewable) {
+      solveReview.setText(reviewSuggestions > 0
+          ? getResources().getQuantityString(R.plurals.timer_review_suggestions, reviewSuggestions,
+              reviewSuggestions)
+          : getText(R.string.timer_review_solve));
+    }
+    solveReview.setVisibility(reviewable ? View.VISIBLE : View.GONE);
   }
 
   /**
@@ -1296,7 +1305,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     CharSequence text = getString(R.string.last_solve_hint);
     // Gives up when the bar has no room for the button: the hint is not worth a dimmed screen.
     lastSolveHint = SpotlightOverlay.show(this,
-        () -> finishedCfopBreakdown ? solveStepBar : findViewById(R.id.itLastSolve), text, () -> {
+        () -> findViewById(R.id.itLastSolve), text, () -> {
       dismissLastSolveHint();
       openLastSolve();
     }, this::dismissLastSolveHint);
@@ -1504,6 +1513,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       }
       renderScramble();
       restoreStepBreakdown();
+      updateStepBarAction();
 
       if (solveAverages != null) {
         refreshAvgFields(false, false);
@@ -1638,6 +1648,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     captureSolveDetails(solveDuration);
     finishedCfopBreakdown = save && !solveType.hasSteps()
         && lastSolveMethod == CubeMethod.CFOP && !lastSolveSteps.isEmpty();
+    finishedCubeReview = save && !lastSolveMoves.isEmpty();
     if (save) {
       saveTime(timeToSave, autoPenalty());
     } else {
@@ -1801,10 +1812,10 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // A cross-button stop already asks; asking twice would be the same question.
     fastSolvePending = !skipRecordPanel && isSuspiciouslyFast(solveTime.getTime());
     boolean cubeTimed = time > 0 && !lastSolveMoves.isEmpty();
-    if (cubeTimed && !finishedCfopBreakdown) {
+    if (cubeTimed && !finishedCubeReview) {
       putLastSolveInBar();
     }
-    lastSolveHintDue = cubeTimed && !Options.INSTANCE.isLastSolveHintSeen();
+    lastSolveHintDue = cubeTimed && !finishedCubeReview && !Options.INSTANCE.isLastSolveHintSeen();
 
     addTimeToUI(solveTime);
     save(solveTime);
@@ -2211,6 +2222,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         SolveStepBars.paledPauses(solution, breakdown, lastSolveMethod));
     solveStepBar.animateIn();
     showSolveStats(solution);
+    reviewSuggestions = HistoryDetailDialog.countAlgorithmSuggestions(breakdown, solution);
   }
 
   /**
@@ -2312,6 +2324,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void hideStepBreakdown() {
     finishedCfopBreakdown = false;
+    finishedCubeReview = false;
+    reviewSuggestions = 0;
     updateStepBarAction();
     shownSteps = Collections.emptyList();
     shownStepNames = null;
@@ -2329,7 +2343,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   /** Keep the bar's height reserved where it rides in the gap, so a solve never shifts the layout. */
   private void reserveStepBreakdownSpace() {
-    if (solveStepBar.getVisibility() != View.VISIBLE) { // never hide the solve just finished
+    if (!finishedCubeReview && solveStepBar.getVisibility() != View.VISIBLE) {
       hideStepBreakdown();
     }
   }
@@ -2434,20 +2448,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void renderCompactAverages() {
     SolveAverages stats = solveAverages == null ? new SolveAverages() : solveAverages;
-    boolean smartCube = solveController.isCubeDriven();
-    findViewById(R.id.timerSummaryStats).setVisibility(smartCube ? View.GONE : View.VISIBLE);
-    stepSplits.setVisibility(smartCube ? View.VISIBLE : View.GONE);
-    if (smartCube) {
-      CubeMethod method = SolveTypeMethod.of(solveType);
-      if (splitColumnsMethod != method) {
-        stepSplits.setStepNames(smartCubePhaseNames(method), SolveStepBars.stepColors(this,
-            lightTimer ? R.array.timer_light_step_colors : R.array.solve_step_colors));
-        splitColumnsMethod = method;
-      }
-      SolveAverages splits = stats.getSmartCubeSplits(method);
-      stepSplits.setAverages(splits == null ? new SolveAverages() : splits);
-      return;
-    }
     boolean blind = solveType.isBlind();
     setTimerStat(R.id.tvTimerShort, blind ? R.string.mo3_label : R.string.ao5_label,
         blind ? stats.getMeanOf3() : stats.getAvgOf5());
@@ -2459,28 +2459,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     setTimerStat(R.id.tvTimerWorst, R.string.timer_worst, stats.getWorstOfLifetime());
     ((TextView) findViewById(R.id.tvTimerCount)).setText(getString(R.string.timer_compact_average,
         getString(R.string.timer_count), String.valueOf(historySolvesCount)));
-  }
-
-  private String[] smartCubePhaseNames(CubeMethod method) {
-    StepDetector detector;
-    switch (method) {
-      case BLIND:
-        detector = new BlindStepDetector();
-        break;
-      case ROUX:
-        detector = new RouxStepDetector();
-        break;
-      case LBL:
-        detector = new LblStepDetector();
-        break;
-      default:
-        detector = new CFOPStepDetector();
-    }
-    String[] names = new String[detector.stepCount()];
-    for (int i = 0; i < names.length; i++) {
-      names[i] = detector.stepName(i).toUpperCase(java.util.Locale.ROOT);
-    }
-    return names;
   }
 
   private void setTimerStat(int viewId, int label, Long value) {

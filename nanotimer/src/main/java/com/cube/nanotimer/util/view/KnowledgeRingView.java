@@ -8,9 +8,8 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 /**
  * How far through a set of cases the solver is: known, seen but not yet known, and never seen, as
@@ -55,8 +54,8 @@ public class KnowledgeRingView extends View {
 
   public KnowledgeRingView(Context context, AttributeSet attributes) {
     super(context, attributes);
-    trackColor = ContextCompat.getColor(context, R.color.hero_inset);
-    color = ContextCompat.getColor(context, R.color.lightblue);
+    trackColor = GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset);
+    color = GUIUtils.themeColor(context, R.attr.timerAccentInk, R.color.lightblue);
     paint.setStyle(Paint.Style.STROKE);
   }
 

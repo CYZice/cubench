@@ -1,11 +1,12 @@
 package com.cube.nanotimer.gui.widget;
 
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 /**
  * The heading strip over a case list, which is also its sort.
@@ -48,7 +49,7 @@ public class CaseTableHeadings {
   private int label;
   private boolean labelRankable;
   private boolean labelOpensDescending;
-  /** The ranked heading's colour, or 0 for white. */
+  /** The ranked heading's colour, or 0 for the primary text color. */
   private int accent;
 
   /**
@@ -63,6 +64,15 @@ public class CaseTableHeadings {
   public CaseTableHeadings(View root, int[] labels, boolean[] opensDescending, int column,
       Listener listener) {
     this.root = root;
+    View rule = root.findViewById(R.id.vCaseTableRule);
+    if (rule != null) { // Full-page stats tables have their own section layout instead.
+      int color = GUIUtils.themeColor(root.getContext(), R.attr.timerDivider, R.color.hero_divider);
+      rule.setBackgroundColor(color);
+      LinearLayout rows = root.findViewById(R.id.llCaseTableRows);
+      Drawable divider = rows.getDividerDrawable().mutate();
+      divider.setTint(color);
+      rows.invalidate();
+    }
     this.labels = labels;
     this.opensDescending = opensDescending;
     this.listener = listener;
@@ -129,7 +139,8 @@ public class CaseTableHeadings {
   /** Names the list itself, on the line the headings share. */
   public void setLabel(int label) {
     this.label = label;
-    ((TextView) root.findViewById(R.id.tvCaseTableLabel)).setText(label);
+    draw((TextView) root.findViewById(R.id.tvCaseTableLabel), root.getContext().getString(label),
+        labelRankable && column == LABEL_COLUMN);
   }
 
   public int column() {
@@ -159,8 +170,9 @@ public class CaseTableHeadings {
   private void draw(TextView heading, String name, boolean ranked) {
     heading.setText(ranked ? root.getContext().getString(R.string.drill_summary_column_sorted,
         name, descending ? DESCENDING : ASCENDING) : name);
-    heading.setTextColor(ranked && accent != 0 ? accent : ContextCompat.getColor(
-        root.getContext(), ranked ? R.color.white : R.color.secondary_text));
+    heading.setTextColor(ranked && accent != 0 ? accent : GUIUtils.themeColor(
+        root.getContext(), ranked ? R.attr.timerInk : R.attr.timerMutedInk,
+        ranked ? R.color.white : R.color.secondary_text));
   }
 
   private void rank(int picked) {

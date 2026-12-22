@@ -6,9 +6,8 @@ import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 /**
  * One step's share against what that step usually takes, as a bar growing either way from a rule
@@ -44,7 +43,7 @@ public class DeltaBarView extends View {
 
   public DeltaBarView(Context context, AttributeSet attributes) {
     super(context, attributes);
-    ruleColor = ContextCompat.getColor(context, R.color.white_wash_25);
+    ruleColor = GUIUtils.themeColor(context, R.attr.timerDivider, R.color.white_wash_25);
     barPx = BAR_DP * context.getResources().getDisplayMetrics().density;
   }
 

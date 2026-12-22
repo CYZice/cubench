@@ -54,6 +54,7 @@
   </LinearLayout>
 
   <View
+     android:id="@+id/vCaseTableRule"
      android:layout_width="match_parent"
      android:layout_height="1dp"
      android:background="@color/hero_divider"/>

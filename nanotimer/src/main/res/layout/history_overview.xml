@@ -83,25 +83,6 @@
           android:layout_marginTop="@dimen/space_xs"/>
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/statisticsCaseLinks"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_s"
-        android:orientation="vertical">
-      <TextView android:text="@string/history_case_analysis" style="@style/StatisticsNote"/>
-      <LinearLayout style="@style/StatisticsHeader">
-        <TextView android:id="@+id/openCrossCases" android:text="@string/smartcube_step_cross"
-            style="@style/StatisticsShortcut"/>
-        <TextView android:id="@+id/openF2lCases" android:text="F2L"
-            style="@style/StatisticsShortcut"/>
-        <TextView android:id="@+id/openOllCases" android:text="OLL"
-            android:contentDescription="@string/history_cases_oll" style="@style/StatisticsShortcut"/>
-        <TextView android:id="@+id/openPllCases" android:text="PLL"
-            android:contentDescription="@string/history_cases_pll" style="@style/StatisticsShortcut"/>
-        <TextView android:id="@+id/openCmllCases" android:text="CMLL"
-            android:contentDescription="@string/history_cases_cmll" style="@style/StatisticsShortcut"/>
-      </LinearLayout>
-    </LinearLayout>
   </LinearLayout>
 
   <LinearLayout style="@style/StatisticsCard">

@@ -3313,46 +3313,27 @@ public class ServiceProviderImpl implements ServiceProvider {
   }
 
   public SolveTime getSolveTime(int solveTimeId) {
-    StringBuilder q = new StringBuilder();
-    q.append("SELECT ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_ID);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_TIME);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_TIMESTAMP);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_SCRAMBLE);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_COMMENT);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_PLUSTWO);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_PB);
-    q.append("     , ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_ID);
-    q.append("     , ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_SOLVETYPE_NAME);
-    q.append("     , ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_SOLVETYPE_BLIND);
-    q.append("     , ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_SOLVETYPE_SCRAMBLE_TYPE);
-    q.append("     , ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_SOLVETYPE_CUBETYPE_ID);
-    q.append("     , ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_TIME_BEFORE_DNF);
-    q.append(" FROM ").append(DB.TABLE_TIMEHISTORY);
-    q.append(" JOIN ").append(DB.TABLE_SOLVETYPE);
-    q.append("   ON ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_TIMEHISTORY_SOLVETYPE_ID);
-    q.append("    = ").append(DB.TABLE_SOLVETYPE).append(".").append(DB.COL_ID);
-    q.append(" WHERE ").append(DB.TABLE_TIMEHISTORY).append(".").append(DB.COL_ID).append(" = ?");
-    Cursor cursor = db.rawQuery(q.toString(), getStringArray(solveTimeId));
-    SolveTime st = null;
-    if (cursor != null) {
-      if (cursor.moveToFirst()) {
-        st = new SolveTime();
-        st.setId(cursor.getInt(0));
-        st.setTime(cursor.getInt(1));
-        st.setTimestamp(cursor.getLong(2));
-        st.setScramble(cursor.getString(3));
-        st.setComment(cursor.getString(4));
-        st.setPlusTwo(cursor.getInt(5) == 1, false);
-        st.setPb(cursor.getInt(6) == 1);
-        st.setTimeBeforeDnf(getCursorLong(cursor, 12));
-
-        int cubeTypeId = cursor.getInt(11);
-        CubeType cubeType = CubeType.getCubeType(cubeTypeId);
-        st.setSolveType(new SolveType(cursor.getInt(7), cursor.getString(8), (cursor.getInt(9) == 1), toScrambleType(cubeType, cursor.getString(10)), cubeTypeId));
+    Cursor cursor = db.rawQuery("SELECT " + DB.COL_TIMEHISTORY_SOLVETYPE_ID
+        + " FROM " + DB.TABLE_TIMEHISTORY + " WHERE " + DB.COL_ID + " = ?",
+        getStringArray(solveTimeId));
+    int typeId;
+    try {
+      if (!cursor.moveToFirst()) {
+        return null;
       }
+      typeId = cursor.getInt(0);
+    } finally {
       cursor.close();
     }
-    return st;
+    SolveType solveType = getSolveType(typeId);
+    if (solveType == null) {
+      return null;
+    }
+    String query = historySelect(false).append(" AND ").append(DB.COL_ID).append(" = ?")
+        .toString();
+    List<SolveTime> record = readHistoryTimes(solveType, query,
+        getStringArray(typeId, solveTimeId), false);
+    return record.isEmpty() ? null : record.get(0);
   }
 
   public List<FrequencyData> getFrequencyData(SolveType solveType, long from, int lastSolves) {

@@ -374,6 +374,11 @@
   <string name="scramble_view_3d">3D</string>
   <string name="no_solve_for_action">No solve to apply this to yet</string>
   <string name="last_solve">Last solve</string>
+  <string name="timer_review_solve">Review this solve</string>
+  <plurals name="timer_review_suggestions">
+    <item quantity="one">%d algorithm suggestion</item>
+    <item quantity="other">%d algorithm suggestions</item>
+  </plurals>
   <string name="last_solve_hint">Your cube recorded this solve. Tap here to see its breakdown, reconstruction and 3D replay.</string>
 
   <string name="breakdown">Breakdown</string>
@@ -1457,6 +1462,20 @@
   <string name="analysis_shape_groups_known">%1$d of %2$d groups fully known</string>
   <string name="analysis_knowledge_of">of %d</string>
   <string name="analysis_knowledge_unseen">Not yet seen</string>
+  <string name="analysis_review_algorithms">Algorithm review</string>
+  <string name="analysis_review_pauses">Pause review</string>
+  <string name="analysis_review_cross">Cross analysis</string>
+  <string name="analysis_review_waits">Between stages</string>
+  <string name="analysis_review_stops">Long stops within a stage</string>
+  <string name="analysis_review_cross_moves">%1$d moves · shortest %2$d</string>
+  <string name="analysis_review_pause_sample">%1$s · %2$s s paused</string>
+  <string name="analysis_review_pause_mean">%1$s s per solve</string>
+  <string name="analysis_review_before_stage">Before %1$s</string>
+  <string name="analysis_algorithms_shortest">Shortest</string>
+  <string name="analysis_algorithms_extra_cross">Extra moves</string>
+  <string name="analysis_algorithms_standard_or_shortest">Standard / shortest</string>
+  <string name="analysis_algorithms_nonstandard_or_extra">Nonstandard / longer</string>
+  <string name="analysis_review_no_algorithms">No algorithm comparisons yet</string>
   <string name="analysis_algorithms_label">Standard algorithms</string>
   <string name="analysis_algorithms_extra">Extra moves</string>
   <string name="analysis_algorithms_count">%1$d of %2$d</string>
@@ -2060,8 +2079,13 @@
     <item quantity="other">%d crosses with move data</item>
   </plurals>
   <string name="history_case_analysis">Case analysis</string>
-  <string name="analysis_nonstandard_filter">Usually non-standard  ×</string>
-  <string name="analysis_nonstandard_clear">Clear the usually non-standard filter</string>
-  <string name="analysis_nonstandard_no_times">No comparable times for these cases.</string>
-  <string name="analysis_nonstandard_untimed">Without comparable times</string>
+  <string name="analysis_filter_solutions">Solutions</string>
+  <string name="analysis_filter_all_solutions">All solutions</string>
+  <string name="analysis_filter_all">All</string>
+  <string name="analysis_nonstandard_filter">Non-standard</string>
+  <string name="analysis_filter_no_matches">No cases match these filters.</string>
+  <string name="analysis_filter_type">Case type</string>
+  <string name="analysis_filter_all_types">All types</string>
+  <string name="analysis_filter_matches">Matching cases</string>
+  <string name="analysis_filter_other_matches">Other matching cases</string>
 </resources>

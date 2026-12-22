@@ -93,6 +93,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   private static final String ARG_SOLVETIME = "solvetime";
   private static final String ARG_CUBETYPE = "cubetype";
   private static final String ARG_CASE = "case";
+  private static final String ARG_REVIEW = "review";
   /** The step a CFOP solve opens on, the only one the cross solver has anything to say about. */
   private static final String CROSS_STEP = "cross";
 
@@ -102,11 +103,19 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   private SolveTime solveTime; // the solve on show, which a swipe moves along the list
   private CubeType cubeType;
   private String shownCase; // the case the sheet was opened for, lit in every solve swiped to
+  private boolean focusReview;
   private View view;
   private BottomSheetDialog dialog;
 
   public static HistoryDetailDialog newInstance(SolveTime solveTime, CubeType cubeType, TimeChangedHandler handler) {
     return newInstance(solveTime, cubeType, handler, null);
+  }
+
+  public static HistoryDetailDialog forReview(SolveTime solveTime, CubeType cubeType,
+      TimeChangedHandler handler) {
+    HistoryDetailDialog sheet = newInstance(solveTime, cubeType, handler);
+    sheet.requireArguments().putBoolean(ARG_REVIEW, true);
+    return sheet;
   }
 
   /** With a navigator the sheet can be swiped along the list the solve was opened from. */
@@ -138,6 +147,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     solveTime = (SolveTime) args.getSerializable(ARG_SOLVETIME);
     cubeType = (CubeType) args.getSerializable(ARG_CUBETYPE);
     shownCase = args.getString(ARG_CASE);
+    focusReview = args.getBoolean(ARG_REVIEW);
 
     dialog = new BottomSheetDialog(getActivity(), getTheme());
     dialog.setContentView(view);
@@ -967,6 +977,15 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       pickStep(v, shownStep, false);
     } else if (shownPart != null) {
       scrollRowIntoView(v, shownPart);
+    } else if (focusReview) {
+      for (FlaggedCase flagged : flaggedCases) {
+        if (flagged.shown) {
+          pickStep(v, flagged.step, false);
+          scrollRowIntoView(v, flagged.mark);
+          return;
+        }
+      }
+      scrollRowIntoView(v, breakdownRows.get(0).row);
     }
   }
 
@@ -1205,7 +1224,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     });
     ViewCompat.replaceAccessibilityAction(chip, AccessibilityActionCompat.ACTION_CLICK,
         getString(R.string.case_algorithms_case_open), null);
-    if (turned != null && CaseAlgorithms.isWorthPointingOut(caseCode, turned)) {
+    if (CaseAlgorithms.isWorthPointingOut(caseCode, turned)) {
       flaggedCases.add(new FlaggedCase(chip, true, index, caseCode, turned));
     }
     return chip;
@@ -1375,6 +1394,32 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       ViewCompat.replaceAccessibilityAction(target, AccessibilityActionCompat.ACTION_CLICK,
           action, null);
     }
+  }
+
+  /** Counts the same unmuted algorithm bulbs as the reconstruction, without inflating its views. */
+  public static int countAlgorithmSuggestions(List<SolveStep> steps, SolveSolution solution) {
+    int count = 0;
+    for (int i = 0; i < steps.size() && i < solution.getSteps().size(); i++) {
+      SolveStep step = steps.get(i);
+      if (step.getSubSteps().isEmpty()) {
+        if (Utils.toSmartCubeStoppedInCode(step) == null) {
+          String code = CaseExecutions.caseOfStep(step.getName());
+          String moves = partMovesOf(solution, i, 0);
+          if (CaseAlgorithms.isWorthPointingOut(code, moves) && !CaseFlags.isTheirs(code, moves)) {
+            count++;
+          }
+        }
+      } else {
+        for (int part = 0; part < step.getSubSteps().size(); part++) {
+          String code = CaseExecutions.caseOfPart(step, part);
+          String moves = partMovesOf(solution, i, part);
+          if (CaseAlgorithms.isWorthPointingOut(code, moves) && !CaseFlags.isTheirs(code, moves)) {
+            count++;
+          }
+        }
+      }
+    }
+    return count;
   }
 
   /**
@@ -1553,7 +1598,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         ? solution.getSteps().get(stepIndex).getMoveCount() : 0;
   }
 
-  private String partMovesOf(SolveSolution solution, int stepIndex, int part) {
+  private static String partMovesOf(SolveSolution solution, int stepIndex, int part) {
     return stepIndex < solution.getSteps().size()
         ? solution.getSteps().get(stepIndex).getPartMoves(part) : null;
   }

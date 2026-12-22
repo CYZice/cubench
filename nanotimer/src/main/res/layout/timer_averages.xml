@@ -35,10 +35,4 @@
     </TableRow>
 
   </TableLayout>
-
-  <com.cube.nanotimer.gui.widget.StepSplitsView
-     android:id="@+id/stepSplits"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:visibility="gone"/>
 </LinearLayout>

@@ -2,4 +2,5 @@
 <resources>
   <!-- Marks a view ScalingLinearLayout has already scaled, so scaling it again is a no-op. -->
   <item name="tag_scaled" type="id"/>
+  <item name="analysisSolutionFilter" type="id"/>
 </resources>

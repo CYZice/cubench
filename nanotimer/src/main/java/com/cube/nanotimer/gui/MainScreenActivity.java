@@ -220,6 +220,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     { R.id.tvStatValueOne, R.id.tvStatValueTwo, R.id.tvStatValueThree };
 
   private static final int IMPORT_REQUEST_CODE = 1;
+  private static final int ANALYSIS_REQUEST_CODE = 2;
 
   /** What the picker offers: a backup zip, or a CSV. Everything else is noise to scroll past. */
   private static final String[] IMPORTABLE_MIME_TYPES = {
@@ -348,11 +349,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         .setText(getString(R.string.history_recent_charts, TREND_SIZE));
     findViewById(R.id.openAllStatistics).setOnClickListener(view -> openStatPicker(-1));
     findViewById(R.id.openSmartAnalysis).setOnClickListener(view -> openAnalysis());
-    bindCaseShortcut(R.id.openCrossCases, "cross");
-    bindCaseShortcut(R.id.openF2lCases, CaseSets.F2L.id());
-    bindCaseShortcut(R.id.openOllCases, CaseSets.OLL.id());
-    bindCaseShortcut(R.id.openPllCases, CaseSets.PLL.id());
-    bindCaseShortcut(R.id.openCmllCases, CaseSets.CMLL.id());
     findViewById(R.id.openAlgorithmLibrary).setOnClickListener(view -> openAlgorithmLibrary());
     bindAlgorithmShortcut(R.id.openF2lAlgorithms, CaseSets.F2L);
     bindAlgorithmShortcut(R.id.openOllAlgorithms, CaseSets.OLL);
@@ -530,13 +526,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         .putExtra(CaseSetActivity.EXTRA_SET, set.id())));
   }
 
-  private void bindCaseShortcut(int viewId, String family) {
-    findViewById(viewId).setOnClickListener(view -> startActivity(new Intent(this, AnalysisActivity.class)
-        .putExtra(AnalysisActivity.EXTRA_SOLVE_TYPE, curSolveType)
-        .putExtra(AnalysisActivity.EXTRA_TAB, AnalysisActivity.TAB_CASES)
-        .putExtra(AnalysisActivity.EXTRA_FAMILY, family)));
-  }
-
   /** A hub row the current solve type cannot open: dimmed and untappable, but still listed. */
   private boolean isUnavailableHubEntry(int entry) {
     if (entry != MENU_ANALYSIS && entry != MENU_COACHING) {
@@ -578,7 +567,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     Intent i = new Intent(this, AnalysisActivity.class);
     i.putExtra(AnalysisActivity.EXTRA_SOLVE_TYPE, solveType);
     i.putExtra(AnalysisActivity.EXTRA_TAB, tab);
-    startActivity(i);
+    startActivityForResult(i, ANALYSIS_REQUEST_CODE);
   }
 
   /** @param period the period to open on, or null to open on whichever was last used */
@@ -937,8 +926,12 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     AnalysisWindow window =
         AnalysisWindow.of(Options.INSTANCE.getAnalysisWindow(AnalysisWindow.HUNDRED.ordinal()));
     int solves = window.solves();
-    ((TextView) findViewById(R.id.tvHistoryStepScope)).setText(
-        getString(R.string.history_step_scope, getString(window.getLabelId())));
+    runOnUiThread(() -> {
+      if (request == stepBarRequest && curSolveType == solveType) {
+        ((TextView) findViewById(R.id.tvHistoryStepScope)).setText(
+            getString(R.string.history_step_scope, getString(window.getLabelId())));
+      }
+    });
     final CubeMethod method = SolveTypeMethod.of(solveType);
     App.INSTANCE.getService().getMethodStatistics(solveType, method, solves,
       new DataCallback<MethodStatistics>() {
@@ -981,18 +974,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private void updateStatisticsAnalysisLinks() {
     boolean supported = SmartCubeGate.ENABLED && AnalysisActivity.canAnalyse(curSolveType);
     findViewById(R.id.statisticsAnalysis).setVisibility(supported ? View.VISIBLE : View.GONE);
-    if (!supported) {
-      return;
-    }
-    CubeMethod method = SolveTypeMethod.of(curSolveType);
-    boolean cfop = method == CubeMethod.CFOP;
-    boolean roux = method == CubeMethod.ROUX;
-    findViewById(R.id.statisticsCaseLinks).setVisibility(cfop || roux ? View.VISIBLE : View.GONE);
-    findViewById(R.id.openCrossCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
-    findViewById(R.id.openF2lCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
-    findViewById(R.id.openOllCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
-    findViewById(R.id.openPllCases).setVisibility(cfop ? View.VISIBLE : View.GONE);
-    findViewById(R.id.openCmllCases).setVisibility(roux ? View.VISIBLE : View.GONE);
   }
 
   private void showStepBar(MethodStatistics statistics) {
@@ -1511,6 +1492,11 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == ANALYSIS_REQUEST_CODE && resultCode == RESULT_OK) {
+      refreshHistory();
+      refreshHero();
+      return;
+    }
     if (requestCode != IMPORT_REQUEST_CODE || resultCode != RESULT_OK
         || data == null || data.getData() == null) {
       return;

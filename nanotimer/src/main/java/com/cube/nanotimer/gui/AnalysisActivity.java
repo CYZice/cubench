@@ -28,19 +28,19 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.coach.CoachGlossary;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
-import com.cube.nanotimer.coach.CrossTurn;
 import com.cube.nanotimer.coach.StepBaseline;
 import com.cube.nanotimer.coach.StoredCoachPlan;
 import com.cube.nanotimer.cube.AlgorithmFiguresReader;
+import com.cube.nanotimer.cube.AnalysisReview;
 import com.cube.nanotimer.cube.SolveReading;
 import com.cube.nanotimer.cube.SolveReadings;
 import com.cube.nanotimer.cube.SolveTypeMethod;
 import com.cube.nanotimer.cube.StepPauses;
 import com.cube.nanotimer.cube.TurningFigures;
-import com.cube.nanotimer.cases.CaseSet;
-import com.cube.nanotimer.cases.CaseSets;
 import com.cube.nanotimer.gui.widget.AnalysisCases;
+import com.cube.nanotimer.gui.widget.AnalysisCases.SolutionFilter;
 import com.cube.nanotimer.gui.widget.AnalysisHelpDialog;
+import com.cube.nanotimer.gui.widget.AnalysisReviewRows;
 import com.cube.nanotimer.gui.widget.CaseRow;
 import com.cube.nanotimer.gui.widget.CaseTableHeadings;
 import com.cube.nanotimer.gui.widget.CoachPlanFeedbackView;
@@ -51,6 +51,8 @@ import com.cube.nanotimer.gui.widget.CoachTodayView;
 import com.cube.nanotimer.gui.widget.CoachDailyView;
 import com.cube.nanotimer.gui.widget.cases.CaseSheet;
 import com.cube.nanotimer.gui.widget.SegmentedControl;
+import com.cube.nanotimer.gui.widget.HistoryDetailDialog;
+import com.cube.nanotimer.gui.widget.TimeChangedHandler;
 import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.SelectorFragmentDialog;
 import com.cube.nanotimer.services.db.DataCallback;
@@ -129,7 +131,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   static final boolean COACH_ENTRY_VISIBLE = false;
   private static final String KEY_TAB = "analysisTab";
   private static final String KEY_CASE_FAMILY = "analysisCaseFamily";
-  private static final String KEY_NOT_STANDARD = "analysisNotStandard";
+  private static final String KEY_SOLUTION_FILTER = "analysisSolutionFilter";
 
   /** Room left above a card scrolled to, so it does not sit flush on the tab strip. */
   private static final int PRACTICE_SCROLL_GAP_DP = 16;
@@ -209,6 +211,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   private boolean knownRead;
   /** The standard-algorithms card's figures over the whole history, null until read. */
   private Map<String, AlgorithmFigures> algorithmFigures;
+  private AnalysisReview analysisReview;
+  private int loadVersion;
+  private int algorithmVersion;
   /** The mean pauses of the steps planned without recognition, by step code; empty until read. */
   private Map<String, Long> stepPauses = Collections.emptyMap();
   /** Whether that read is on its way, which is what the card shows in place of its rows. */
@@ -275,10 +280,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       cases.setFamily(getIntent().getStringExtra(EXTRA_FAMILY));
     } else {
       cases.setFamily(savedInstanceState.getString(KEY_CASE_FAMILY));
-      List<String> filter = savedInstanceState.getStringArrayList(KEY_NOT_STANDARD);
-      if (filter != null) {
-        cases.filterNotStandard(filter);
-      }
+      cases.setSolutionFilter(SolutionFilter.valueOf(
+          savedInstanceState.getString(KEY_SOLUTION_FILTER, SolutionFilter.ALL.name())));
     }
     planView = new CoachPlanView(this, (LinearLayout) findViewById(R.id.llAnalysisPlanAreas),
         solveType);
@@ -307,7 +310,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     super.onSaveInstanceState(outState);
     outState.putInt(KEY_TAB, tab);
     outState.putString(KEY_CASE_FAMILY, cases.getFamily());
-    outState.putStringArrayList(KEY_NOT_STANDARD, new ArrayList<String>(cases.getNotStandard()));
+    outState.putString(KEY_SOLUTION_FILTER, cases.getSolutionFilter().name());
   }
 
   @Override
@@ -693,7 +696,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   }
 
   private void load() {
-    loadTurning();
+    final int version = ++loadVersion;
+    loadTurning(version);
     App.INSTANCE.getService().getMethodStatistics(solveType, ownMethod(), window.solves(),
         new DataCallback<MethodStatistics>() {
           @Override
@@ -705,7 +709,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
                     runOnUiThread(new Runnable() {
                       @Override
                       public void run() {
-                        show(statistics, oneAlgorithm);
+                        if (version == loadVersion && !isFinishing() && !isDestroyed()) {
+                          show(statistics, oneAlgorithm);
+                        }
                       }
                     });
                   }
@@ -719,14 +725,16 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
    * and drops an answer that lands after the window has changed again. What it had to read is
    * handed back to be kept, so opening this tab again reads nothing.
    */
-  private void loadTurning() {
+  private void loadTurning(int version) {
     stepPauses = Collections.emptyMap();
     turningFigures = null;
-    final AnalysisWindow asked = window;
     final CubeMethod solved = SolveTypeMethod.of(solveType);
     turningReading = readAsSolve() && solved != CubeMethod.BLIND; // the method solves query skips blind
     showTurning();
-    cases.setCrossCounts(null, turningReading && solved == CubeMethod.CFOP);
+    cases.setCrossReview(null, turningReading && solved == CubeMethod.CFOP, this::openReviewSolve);
+    analysisReview = null;
+    showPauseReview();
+    showAlgorithmFigures();
     if (!turningReading) {
       return;
     }
@@ -735,7 +743,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           @Override
           public void onData(final List<SolveTime> solves) {
             if (!StepPauses.pales(solved)) { // nothing kept to read through: read them here
-              showTurningRead(asked, TurningFigures.readFrom(solves, SolveReadings.none(), solved),
+              showTurningRead(version, TurningFigures.readFrom(solves, SolveReadings.none(), solved),
                   Collections.<String, Long>emptyMap(), null);
               return;
             }
@@ -746,10 +754,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
                     SolveReadings readings = new SolveReadings(kept);
                     Map<String, Long> pauses = StepPauses.fromReadings(solves, readings, solved);
                     TurningFigures turning = TurningFigures.readFrom(solves, readings, solved);
+                    AnalysisReview review = AnalysisReview.read(solves, readings);
                     App.INSTANCE.getService().saveSolveReadings(readings.unkept(),
                         SolveReading.VERSION, null);
-                    showTurningRead(asked, turning, pauses,
-                        solved == CubeMethod.CFOP ? countCrosses(solves, readings) : null);
+                    showTurningRead(version, turning, pauses, review);
                   }
                 });
           }
@@ -758,10 +766,12 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   /** Whole history, not the window: a rare case's last say can be hundreds of solves back. */
   private void loadAlgorithmFigures() {
+    final int version = ++algorithmVersion;
     algorithmFigures = null;
     final CubeMethod solved = SolveTypeMethod.of(solveType);
     algorithmsReading = (solved == CubeMethod.CFOP || solved == CubeMethod.ROUX) && readAsSolve();
     showAlgorithmFigures();
+    showCases();
     if (!algorithmsReading) {
       return;
     }
@@ -778,7 +788,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
                         AlgorithmFiguresReader.readFrom(solves, readings, solved);
                     App.INSTANCE.getService().saveSolveReadings(readings.unkept(),
                         SolveReading.VERSION, null);
-                    showAlgorithmsRead(figures);
+                    showAlgorithmsRead(version, figures);
                   }
                 });
           }
@@ -786,56 +796,126 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   }
 
   /** Hands the algorithm figures read off the main thread to their card. */
-  private void showAlgorithmsRead(final Map<String, AlgorithmFigures> figures) {
+  private void showAlgorithmsRead(int version, final Map<String, AlgorithmFigures> figures) {
     runOnUiThread(new Runnable() {
       @Override
       public void run() {
-        if (!isFinishing()) {
+        if (version == algorithmVersion && !isFinishing() && !isDestroyed()) {
           algorithmFigures = figures;
           algorithmsReading = false;
           showAlgorithmFigures();
+          showCases();
         }
       }
     });
   }
 
-  /** Hands figures read off the main thread to the strip and the bar, unless the window changed. */
-  private static int[] countCrosses(List<SolveTime> solves, SolveReadings readings) {
-    int[] counts = new int[4];
-    for (SolveTime solve : solves) {
-      CrossTurn cross = readings.readingOf(solve).getCross();
-      if (cross != null) {
-        int extra = cross.getExtraMoves();
-        if (cross.isXCross()) {
-          counts[3]++;
-        } else if (extra == 0) {
-          counts[0]++;
-        } else if (extra <= 2) {
-          counts[1]++;
-        } else {
-          counts[2]++;
-        }
-      }
-    }
-    return counts;
-  }
-
-  private void showTurningRead(final AnalysisWindow asked, final TurningFigures figures,
-      final Map<String, Long> pauses, final int[] crossCounts) {
+  /** Hands figures read off the main thread to the strip and the bar. */
+  private void showTurningRead(int version, final TurningFigures figures,
+      final Map<String, Long> pauses, final AnalysisReview review) {
     runOnUiThread(new Runnable() {
       @Override
       public void run() {
-        if (asked == window && !isFinishing()) {
+        if (version == loadVersion && !isFinishing() && !isDestroyed()) {
           turningFigures = figures;
           turningReading = false;
           stepPauses = pauses;
-          cases.setCrossCounts(crossCounts, false);
+          cases.setCrossReview(review, false, AnalysisActivity.this::openReviewSolve);
+          analysisReview = review;
+          showPauseReview();
+          showAlgorithmFigures();
           showComposition();
           if (!steps.isEmpty()) {
             showSteps(); // its meters split as the bar does
           }
           showTurning();
         }
+      }
+    });
+  }
+
+  private void showPauseReview() {
+    View section = findViewById(R.id.llAnalysisPauseReview);
+    LinearLayout rows = section.findViewById(R.id.llAnalysisPauseTotals);
+    rows.removeAllViews();
+    boolean available = analysisReview != null && analysisReview.getSolveCount() > 0;
+    section.setVisibility(available ? View.VISIBLE : View.GONE);
+    if (available) {
+      addPauseSummary(rows, R.string.analysis_review_waits, analysisReview.getMeanWaitMs(),
+          analysisReview.getWaits(), true);
+      addPauseSummary(rows, R.string.analysis_review_stops, analysisReview.getMeanStopMs(),
+          analysisReview.getStops(), false);
+    }
+  }
+
+  private void addPauseSummary(LinearLayout rows, int label, long meanMs,
+      List<AnalysisReview.Pause> samples, boolean beforeStage) {
+    FormatterService format = FormatterService.INSTANCE;
+    LinearLayout details = new LinearLayout(this);
+    details.setOrientation(LinearLayout.VERTICAL);
+    details.setVisibility(View.GONE);
+    View row = AnalysisReviewRows.add(rows, getText(label),
+        getString(R.string.analysis_review_pause_mean, format.formatSolveTime(meanMs)), v -> {
+          boolean expanded = details.getVisibility() != View.VISIBLE;
+          details.setVisibility(expanded ? View.VISIBLE : View.GONE);
+          v.findViewById(R.id.ivReviewChevron).setRotation(expanded ? 90f : 0f);
+        });
+    if (samples.isEmpty()) {
+      row.setOnClickListener(null);
+      row.setClickable(false);
+      row.setFocusable(false);
+      row.findViewById(R.id.ivReviewChevron).setVisibility(View.INVISIBLE);
+    }
+    rows.addView(details);
+    for (AnalysisReview.Pause sample : samples) {
+      String stage = Utils.toSmartCubeStepLocalizedName(this,
+          MethodStatistics.familyOf(sample.stage), 0);
+      if (beforeStage) {
+        stage = getString(R.string.analysis_review_before_stage, stage);
+      }
+      AnalysisReviewRows.add(details, getString(R.string.analysis_review_pause_sample, stage,
+          format.formatSolveTime(sample.millis)), format.formatDateTime(sample.solve.getTimestamp()),
+          v -> openReviewSolve(sample.solve.getId()));
+    }
+  }
+
+  private void openReviewSolve(int id) {
+    App.INSTANCE.getService().getSolveTime(id, new DataCallback<SolveTime>() {
+      @Override
+      public void onData(SolveTime solve) {
+        runOnUiThread(() -> {
+          if (solve == null || isFinishing() || isDestroyed()) {
+            return;
+          }
+          DialogUtils.showFragment(AnalysisActivity.this, HistoryDetailDialog.newInstance(solve,
+              CubeType.THREE_BY_THREE, new TimeChangedHandler() {
+                @Override
+                public void onTimeChanged(SolveTime changed) {
+                  refreshAfterReviewChange();
+                }
+
+                @Override
+                public void onTimeDeleted(SolveTime deleted) {
+                  refreshAfterReviewChange();
+                }
+
+                @Override
+                public void onBlindMethodChanged(SolveType type) {
+                  // These examples only come from sighted solves.
+                }
+              }));
+        });
+      }
+    });
+  }
+
+  private void refreshAfterReviewChange() {
+    runOnUiThread(() -> {
+      if (!isFinishing() && !isDestroyed()) {
+        setResult(RESULT_OK);
+        loadKnowledge();
+        loadAlgorithmFigures();
+        load();
       }
     });
   }
@@ -887,7 +967,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         any |= figures.getNotSeen() < figures.getSetSize();
       }
     }
-    boolean shown = any || reading;
+    boolean cross = analysisReview != null && analysisReview.getOrdinaryCrossCount() > 0;
+    boolean shown = any || cross || reading || (shownFigures != null && readAsSolve());
     card.setVisibility(shown ? View.VISIBLE : View.GONE);
     LinearLayout rows = findViewById(R.id.llAnalysisAlgorithmsRows);
     ViewGroup key = findViewById(R.id.llAnalysisAlgorithmsKey);
@@ -895,44 +976,61 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     // reader has already scrolled past.
     findViewById(R.id.llAnalysisAlgorithmsReading)
         .setVisibility(reading ? View.VISIBLE : View.GONE);
-    rows.setVisibility(reading ? View.GONE : View.VISIBLE);
-    key.setVisibility(reading ? View.GONE : View.VISIBLE);
-    if (!shown || reading) {
+    findViewById(R.id.tvAnalysisNoAlgorithms).setVisibility(shown && !reading && !any && !cross
+        ? View.VISIBLE : View.GONE);
+    boolean showRows = !reading && (any || cross);
+    rows.setVisibility(showRows ? View.VISIBLE : View.GONE);
+    key.setVisibility(showRows ? View.VISIBLE : View.GONE);
+    if (!showRows) {
       return;
     }
     rows.removeAllViews();
     LayoutInflater inflater = LayoutInflater.from(this);
-    for (Map.Entry<String, AlgorithmFigures> family : shownFigures.entrySet()) {
+    if (cross) {
+      int shortest = analysisReview.getCrossCounts()[0];
+      int total = analysisReview.getOrdinaryCrossCount();
+      View row = addAlgorithmRow(rows, inflater, getText(R.string.smartcube_step_cross),
+          shortest, total - shortest, total, analysisReview.getCrossExtraMoves());
+      linkAlgorithmRow(row, "cross", SolutionFilter.ALL);
+    }
+    Map<String, AlgorithmFigures> families = any ? shownFigures : Collections.emptyMap();
+    for (Map.Entry<String, AlgorithmFigures> family : families.entrySet()) {
       AlgorithmFigures figures = family.getValue();
-      View row = inflater.inflate(R.layout.analysis_algorithms_row, rows, false);
-      ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsName))
-          .setText(Utils.toSmartCubeStepLocalizedName(this, family.getKey(), 0));
-      ((AlgorithmFiguresBarView) row.findViewById(R.id.vAnalysisAlgorithmsBar)).setCounts(
-          figures.getStandard(), figures.getNotStandard(), figures.getSetSize());
-      ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsCount)).setText(getString(
-          R.string.analysis_algorithms_count, figures.getStandard(), figures.getSetSize()));
-      ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsExtra))
-          .setText(String.valueOf(figures.getExtraMoves()));
-      final Set<String> notStandard = figures.getNotStandardCases();
-      final CaseSet set = notStandard.isEmpty() ? null
-          : CaseSets.ofCase(notStandard.iterator().next());
-      if (set != null) {
-        row.findViewById(R.id.ivAnalysisAlgorithmsChevron).setVisibility(View.VISIBLE);
-        TypedValue ripple = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
-        row.setBackgroundResource(ripple.resourceId);
-        row.setOnClickListener(v -> openCases(set.id(), notStandard));
+      View row = addAlgorithmRow(rows, inflater,
+          Utils.toSmartCubeStepLocalizedName(this, family.getKey(), 0),
+          figures.getStandard(), figures.getNotStandard(), figures.getSetSize(),
+          figures.getExtraMoves());
+      if (figures.getNotStandard() > 0) {
+        linkAlgorithmRow(row, family.getKey(), SolutionFilter.NONSTANDARD);
       }
-      rows.addView(row);
     }
 
     key.removeAllViews();
     int hue = MainTabs.color(this, R.attr.timerAccentInk);
-    addAlgorithmsKey(key, inflater, hue, R.string.analysis_algorithms_standard);
-    addAlgorithmsKey(key, inflater, hue & 0x00FFFFFF | KnowledgeRingView.SEEN_ALPHA << 24,
-        R.string.analysis_algorithms_not_standard);
-    addAlgorithmsKey(key, inflater, MainTabs.color(this, R.attr.practiceTrack),
-        R.string.analysis_algorithms_not_seen);
+    addAlgorithmsKey(key, inflater, hue, cross
+        ? (any ? R.string.analysis_algorithms_standard_or_shortest : R.string.analysis_algorithms_shortest)
+        : R.string.analysis_algorithms_standard);
+    int track = MainTabs.color(this, R.attr.practiceTrack);
+    addAlgorithmsKey(key, inflater, ColorUtils.compositeColors(
+        ColorUtils.setAlphaComponent(hue, KnowledgeRingView.SEEN_ALPHA), track),
+        cross ? (any ? R.string.analysis_algorithms_nonstandard_or_extra : R.string.analysis_algorithms_extra_cross)
+            : R.string.analysis_algorithms_not_standard);
+    if (any) {
+      addAlgorithmsKey(key, inflater, track, R.string.analysis_algorithms_not_seen);
+    }
+  }
+
+  private View addAlgorithmRow(LinearLayout rows, LayoutInflater inflater, CharSequence name,
+      int primary, int secondary, int total, int extra) {
+    View row = inflater.inflate(R.layout.analysis_algorithms_row, rows, false);
+    ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsName)).setText(name);
+    ((AlgorithmFiguresBarView) row.findViewById(R.id.vAnalysisAlgorithmsBar))
+        .setCounts(primary, secondary, total);
+    ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsCount)).setText(
+        getString(R.string.analysis_algorithms_count, primary, total));
+    ((TextView) row.findViewById(R.id.tvAnalysisAlgorithmsExtra)).setText(String.valueOf(extra));
+    rows.addView(row);
+    return row;
   }
 
   private void addAlgorithmsKey(ViewGroup key, LayoutInflater inflater, int color, int name) {
@@ -1382,9 +1480,18 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     tvUncited.setText(getString(R.string.coach_uncited, invented));
   }
 
-  private void openCases(String family, Set<String> notStandard) {
+  private void linkAlgorithmRow(View row, String family, SolutionFilter filter) {
+    row.findViewById(R.id.ivAnalysisAlgorithmsChevron).setVisibility(View.VISIBLE);
+    TypedValue ripple = new TypedValue();
+    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+    row.setBackgroundResource(ripple.resourceId);
+    row.setFocusable(true);
+    row.setOnClickListener(v -> openCases(family, filter));
+  }
+
+  private void openCases(String family, SolutionFilter filter) {
     cases.setFamily(family);
-    cases.filterNotStandard(notStandard);
+    cases.setSolutionFilter(filter);
     tabs.setSelection(TAB_CASES);
     showTab(TAB_CASES);
     showCases();
@@ -1396,6 +1503,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       return;
     }
     cases.setCoachAvailable(coachClient != null);
+    cases.setAlgorithmFigures(algorithmFigures, algorithmsReading);
     cases.show(statistics, readOneAlgorithm, known, palette, method);
   }
 
@@ -1614,7 +1722,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         row.view().setOnClickListener(new View.OnClickListener() {
           @Override
           public void onClick(View v) {
-            openCases(family, Collections.emptySet());
+            openCases(family, SolutionFilter.ALL);
           }
         });
       }

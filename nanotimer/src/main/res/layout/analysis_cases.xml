@@ -28,29 +28,20 @@
        android:padding="3dp"/>
   </HorizontalScrollView>
 
-  <TextView
-     android:id="@+id/clearAnalysisNonstandard"
-     android:layout_width="wrap_content"
-     android:layout_height="wrap_content"
-     android:layout_marginTop="8dp"
-     android:minHeight="44dp"
-     android:gravity="center_vertical"
-     android:paddingStart="14dp"
-     android:paddingEnd="14dp"
-     android:background="@drawable/number_preset_chip"
-     android:textColor="@color/number_preset_chip_text"
-     android:text="@string/analysis_nonstandard_filter"
-     android:contentDescription="@string/analysis_nonstandard_clear"
-     android:visibility="gone"/>
-
-  <LinearLayout
-     android:id="@+id/llAnalysisGroupFilter"
+  <HorizontalScrollView
+     android:id="@+id/svAnalysisCaseFilters"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="8dp"
-     android:gravity="end"
-     android:orientation="horizontal"
-     android:visibility="gone"/>
+     android:scrollbars="none"
+     android:visibility="gone">
+
+    <LinearLayout
+       android:id="@+id/llAnalysisGroupFilter"
+       android:layout_width="wrap_content"
+       android:layout_height="wrap_content"
+       android:orientation="horizontal"/>
+  </HorizontalScrollView>
 
   <!-- How far through the set you are. A ring rather than a bar because this is progress through a
        fixed set, not the composition of a duration: it is the one figure here with a "complete". -->
@@ -124,6 +115,13 @@
      android:visibility="gone">
 
     <TextView
+       style="@style/StatisticsNote"
+       android:layout_marginBottom="6dp"
+       android:text="@string/analysis_review_cross"
+       android:textColor="?attr/timerInk"
+       android:textSize="16sp"/>
+
+    <TextView
        android:id="@+id/tvAnalysisCrossSummary"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
@@ -135,6 +133,12 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="8dp"
+       android:orientation="vertical"/>
+
+    <LinearLayout
+       android:id="@+id/llAnalysisCrossExamples"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
        android:orientation="vertical"/>
   </LinearLayout>
 

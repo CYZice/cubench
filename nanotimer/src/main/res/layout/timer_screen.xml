@@ -173,6 +173,7 @@
                android:textColor="?attr/timerMutedInk"
                android:textSize="19px"
                android:visibility="gone"/>
+            <include layout="@layout/timer_solve_review"/>
           </LinearLayout>
 
           <!-- The verdict on the solve just finished. The slot is here whether or not there is a

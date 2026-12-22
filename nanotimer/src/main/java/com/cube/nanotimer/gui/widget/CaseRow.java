@@ -6,6 +6,7 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.core.content.res.ResourcesCompat;
@@ -14,6 +15,7 @@ import com.cube.nanotimer.R;
 import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.LastLayerDiagram;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.view.DrillRepParts;
 import com.cube.nanotimer.util.view.DrillSplitBarView;
 import com.cube.nanotimer.util.view.StepPalette;
@@ -40,7 +42,7 @@ public class CaseRow {
       R.id.tvCaseRowValueThree};
 
   /** What a column that is not the ranked one is worth: still coloured, but standing back. */
-  private static final float UNRANKED_ALPHA = 0.6f;
+  private static final float UNRANKED_ALPHA = 0.85f;
 
   /** The lead figure's size, the one a table is read by. */
   private static final float LEAD_SP = 19f;
@@ -53,6 +55,12 @@ public class CaseRow {
 
   public CaseRow(View line) {
     this.line = line;
+    int ink = GUIUtils.themeColor(line.getContext(), R.attr.timerInk, R.color.white);
+    int muted = GUIUtils.themeColor(line.getContext(), R.attr.timerMutedInk, R.color.secondary_text);
+    ((TextView) line.findViewById(R.id.tvCaseRowName)).setTextColor(ink);
+    ((TextView) line.findViewById(R.id.tvCaseRowCount)).setTextColor(muted);
+    ((TextView) line.findViewById(R.id.tvCaseRowNote)).setTextColor(muted);
+    ((ImageView) line.findViewById(R.id.ivCaseRowChevron)).setColorFilter(muted);
   }
 
   public View view() {

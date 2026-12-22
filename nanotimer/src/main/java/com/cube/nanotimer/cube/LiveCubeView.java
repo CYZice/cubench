@@ -138,6 +138,12 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
     }
   }
 
+  public void holdHeadingForCase() {
+    if (cube != null) {
+      cube.holdHeadingForCase();
+    }
+  }
+
   public void stop() {
     SmartCubeManager.INSTANCE.removeConnectionListener(this);
     SmartCubeManager.INSTANCE.removeMoveListener(this);
@@ -279,8 +285,6 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
       cubeWeb = cubeLayout.findViewById(R.id.wvLiveCube);
       cube = new VirtualCube((WebView) cubeWeb, touchListener, this);
       cube.setGyroFollowing(true);
-      // A gyro's yaw drifts and nothing else takes it back out: a GAN loses about 2° per slice.
-      cube.setSquaring(true);
       if (floor) {
         cube.setFloor(true);
       }

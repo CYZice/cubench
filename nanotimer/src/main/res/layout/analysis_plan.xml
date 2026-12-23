@@ -11,6 +11,54 @@
    android:layout_height="wrap_content"
    android:orientation="vertical">
 
+  <LinearLayout
+     android:id="@+id/llPersonalCoach"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginBottom="@dimen/space_m"
+     android:background="?attr/historyCard"
+     android:padding="16dp"
+     android:orientation="vertical"
+     android:visibility="gone">
+
+    <TextView
+       android:id="@+id/tvPersonalCoachStatus"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_marginBottom="12dp"
+       android:textSize="14sp"
+       android:textColor="?attr/timerMutedInk"
+       android:accessibilityLiveRegion="polite"/>
+
+    <LinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:orientation="horizontal">
+
+      <androidx.appcompat.widget.AppCompatButton
+         android:id="@+id/buPersonalCoachGenerate"
+         style="@style/Widget.AppCompat.Button.Borderless"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:background="?attr/practiceChip"
+         android:paddingStart="16dp"
+         android:paddingEnd="16dp"
+         android:textAllCaps="false"
+         android:textColor="?attr/timerAccentInk"
+         android:text="@string/personal_coach_generate"/>
+
+      <androidx.appcompat.widget.AppCompatButton
+         android:id="@+id/buPersonalCoachKey"
+         style="@style/Widget.AppCompat.Button.Borderless"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:textAllCaps="false"
+         android:textColor="?attr/timerMutedInk"
+         android:text="@string/personal_coach_key"
+         android:visibility="gone"/>
+    </LinearLayout>
+  </LinearLayout>
+
   <!-- Where the coach stands, above everything else: when the next plan comes (docked into the
        plan's card while there is one), where the plans go, or that the access has ended. Gone for an install that never had the coach, which reads
        the offer in the card further down. -->
@@ -117,7 +165,7 @@
      android:id="@+id/llAnalysisPlanWritten"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
-     android:background="@drawable/coach_plan_hero"
+     android:background="?attr/historyCard"
      android:orientation="vertical"
      android:paddingLeft="16dp"
      android:paddingRight="16dp"
@@ -134,7 +182,7 @@
       <ImageView
          android:layout_width="44dp"
          android:layout_height="44dp"
-         android:background="@drawable/coach_hero_icon_tile"
+         android:background="?attr/practiceChip"
          android:importantForAccessibility="no"
          android:padding="10dp"
          android:src="@drawable/ic_coach_target"/>
@@ -162,7 +210,7 @@
              android:layout_weight="1"
              android:fontFamily="@font/roboto"
              android:text="@string/coach_plan_title"
-             android:textColor="@color/white"
+             android:textColor="?attr/timerInk"
              android:textSize="20sp"
              android:textStyle="bold"/>
 
@@ -178,7 +226,7 @@
            android:id="@+id/tvAnalysisPlanDate"
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="12.5sp"/>
       </LinearLayout>
     </LinearLayout>
@@ -192,13 +240,14 @@
        android:drawableLeft="@drawable/ic_trend_up"
        android:drawableStart="@drawable/ic_trend_up"
        android:drawablePadding="10dp"
+       android:drawableTint="?attr/timerReadyInk"
        android:fontFamily="@font/roboto_medium"
        android:lineSpacingMultiplier="1.15"
        android:paddingLeft="12dp"
        android:paddingRight="12dp"
        android:paddingTop="10dp"
        android:paddingBottom="10dp"
-       android:textColor="@color/green_soft"
+       android:textColor="?attr/timerReadyInk"
        android:textSize="14sp"
        android:visibility="gone"/>
 
@@ -209,7 +258,7 @@
        android:layout_marginTop="12dp"
        android:fontFamily="@font/roboto_medium"
        android:lineSpacingMultiplier="1.15"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="19sp"/>
 
     <!-- One coach_hero_chip per focus, scrolling sideways when they do not fit. -->
@@ -240,7 +289,7 @@
       <View
          android:layout_width="match_parent"
          android:layout_height="1dp"
-         android:background="@color/hero_divider"/>
+         android:background="?attr/timerDivider"/>
     </LinearLayout>
   </LinearLayout>
 
@@ -259,7 +308,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="@dimen/space_m"
      android:gravity="center"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12.5sp"
      android:visibility="gone"/>
 
@@ -542,7 +591,7 @@
     <View
        android:layout_width="match_parent"
        android:layout_height="1dp"
-       android:background="@color/hero_divider"/>
+       android:background="?attr/timerDivider"/>
 
     <LinearLayout
        android:layout_width="match_parent"
@@ -556,11 +605,9 @@
          android:layout_height="wrap_content"
          android:layout_weight="1"
          android:fontFamily="@font/roboto_medium"
-         android:letterSpacing="0.08"
          android:text="@string/coach_practice_title"
-         android:textAllCaps="true"
-         android:textColor="@color/secondary_text"
-         android:textSize="12.5sp"/>
+         android:textColor="?attr/timerInk"
+         android:textSize="16sp"/>
     </LinearLayout>
 
     <TextView
@@ -570,7 +617,7 @@
        android:layout_marginTop="4dp"
        android:lineSpacingMultiplier="1.2"
        android:text="@string/coach_practice_body"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="13.5sp"/>
 
     <LinearLayout

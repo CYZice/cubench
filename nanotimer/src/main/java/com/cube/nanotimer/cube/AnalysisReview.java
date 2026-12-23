@@ -4,6 +4,7 @@ import com.cube.nanotimer.coach.CrossTurn;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -32,9 +33,9 @@ public final class AnalysisReview {
       if (cross != null) {
         int extra = cross.getExtraMoves();
         review.crossCounts[cross.isXCross() ? 3 : extra == 0 ? 0 : extra <= 2 ? 1 : 2]++;
+        review.crosses.add(new CrossExample(solve, cross));
         if (!cross.isXCross()) {
           review.crossExtra += extra;
-          review.crosses.add(new CrossExample(solve, cross));
         }
       }
       Pause wait = null;
@@ -64,7 +65,6 @@ public final class AnalysisReview {
         review.stops.add(stop);
       }
     }
-    review.crosses.sort(Comparator.comparingInt((CrossExample c) -> c.turn.getExtraMoves()).reversed());
     Comparator<Pause> longest = Comparator.comparingLong((Pause p) -> p.millis).reversed();
     review.waits.sort(longest);
     review.stops.sort(longest);
@@ -84,7 +84,7 @@ public final class AnalysisReview {
   }
 
   public int getOrdinaryCrossCount() {
-    return crosses.size();
+    return crossCounts[0] + crossCounts[1] + crossCounts[2];
   }
 
   public int getCrossExtraMoves() {
@@ -96,7 +96,7 @@ public final class AnalysisReview {
   }
 
   public List<CrossExample> getCrosses() {
-    return samples(crosses);
+    return Collections.unmodifiableList(crosses);
   }
 
   public List<Pause> getWaits() {

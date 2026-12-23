@@ -3,6 +3,7 @@ package com.cube.nanotimer.gui.widget;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -39,6 +40,7 @@ import java.util.Set;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import com.cube.nanotimer.App;
@@ -71,6 +73,7 @@ import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.coach.CoachDayText;
 import com.cube.nanotimer.util.coach.CoachPractice;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.CenteredImageSpan;
 import com.cube.nanotimer.util.view.StepPalette;
@@ -110,6 +113,7 @@ public class CoachPlanView {
   private static final int CHOOSE_CHIP_ALPHA = 0x29;
 
   private final Activity activity;
+  private final boolean light;
   private final LinearLayout container;
   private final LayoutInflater inflater;
   /** Whose plan this is, for a drill that reads the solver's own recent solves. */
@@ -117,8 +121,9 @@ public class CoachPlanView {
   /** The plan on screen, for the expected case times it carries. */
   private CoachPlan plan;
 
-  public CoachPlanView(Activity activity, LinearLayout container, SolveType solveType) {
+  public CoachPlanView(Activity activity, LinearLayout container, SolveType solveType, boolean light) {
     this.activity = activity;
+    this.light = light;
     this.solveType = solveType;
     this.container = container;
     this.inflater = LayoutInflater.from(activity);
@@ -146,13 +151,22 @@ public class CoachPlanView {
         R.string.coach_written,
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(stored.getWrittenAt()))));
     String[] said = splitWin(stored.getPlan().getHeadline());
+    List<FocusArea> focus = stored.getPlan().getFocus();
+    List<String> names = new ArrayList<>();
+    for (FocusArea area : focus) {
+      names.add(shortName(area, stored.getPayload()));
+    }
+    if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
+      String advice = activity.getString(R.string.coach_priority_advice,
+          priorityName(names, title(focus.get(0), stored.getPayload())));
+      said[1] = said[1] == null ? advice : said[1] + " " + advice;
+    }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
     fill(hero, R.id.tvAnalysisPlanHeadline, said[1]);
     LinearLayout chips = hero.findViewById(R.id.llAnalysisPlanChips);
     chips.removeAllViews();
-    List<FocusArea> focus = stored.getPlan().getFocus();
     for (int i = 0; i < focus.size(); i++) {
-      chips.addView(chip(chips, i, focus.get(i), stored.getPayload()));
+      chips.addView(chip(chips, i, focus.get(i), names.get(i)));
     }
     // A single focus is the card right under it, so a chip would point at nothing new.
     hero.findViewById(R.id.hsAnalysisPlanChips)
@@ -196,6 +210,9 @@ public class CoachPlanView {
       TextView rank = chip.findViewById(R.id.tvCoachChipRank);
       rank.setText(String.valueOf(i + 1));
       tint(rank, colour);
+      if (light) {
+        rank.setTextColor(ContextCompat.getColor(activity, R.color.white));
+      }
       TextView name = chip.findViewById(R.id.tvCoachChipName);
       name.setText(Utils.toSmartCubeStepLocalizedName(activity, PREVIEW_FAMILIES[i], 0));
       chip.setClickable(false);
@@ -214,7 +231,9 @@ public class CoachPlanView {
     card.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
         FrameLayout.LayoutParams.WRAP_CONTENT));
     header(card, rank, family, colour);
-    PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
+    if (!light) {
+      PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
+    }
     FocusArea area = new FocusArea(reason.code(), Collections.<String>emptyList(),
         Collections.<Evidence>emptyList(), null, null);
     ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area));
@@ -281,12 +300,12 @@ public class CoachPlanView {
     view.getBackground().mutate();
   }
 
-  private View chip(LinearLayout parent, final int index, FocusArea area, CoachPayload payload) {
+  private View chip(LinearLayout parent, final int index, FocusArea area, String name) {
     View chip = inflater.inflate(R.layout.coach_hero_chip, parent, false);
     TextView rank = chip.findViewById(R.id.tvCoachChipRank);
     rank.setText(String.valueOf(index + 1));
     tint(rank, colour(area));
-    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(shortName(area, payload));
+    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(name);
     chip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -298,6 +317,12 @@ public class CoachPlanView {
     return chip;
   }
 
+  static String priorityName(List<String> names, String title) {
+    String first = names.get(0);
+    // The title alone can also match another step, e.g. freezes on both F2L and cross.
+    return names.lastIndexOf(first) > 0 && !first.equals(title) ? first + " — " + title : first;
+  }
+
   /** A focus in a word or two: its one case, else its step, else its title. */
   private String shortName(FocusArea area, CoachPayload payload) {
     if (area.getCodes().size() == 1
@@ -305,7 +330,8 @@ public class CoachPlanView {
       return Utils.toSmartCubeCaseHeadline(activity, area.getCodes().get(0));
     }
     String family = CoachFocusFigure.familyOf(area);
-    return family != null ? Utils.toSmartCubeStepLocalizedName(activity, family, 0) : title(area);
+    return family != null ? Utils.toSmartCubeStepLocalizedName(activity, family, 0)
+        : title(area, payload);
   }
 
   private void scrollTo(View target) {
@@ -416,11 +442,20 @@ public class CoachPlanView {
     ArrayAdapter<String> adapter = new ArrayAdapter<String>(activity,
         R.layout.pill_spinner_item, counts) {
       @Override
+      public View getView(int position, View convertView, ViewGroup group) {
+        TextView row = (TextView) super.getView(position, convertView, group);
+        int ink = GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white);
+        row.setTextColor(ink);
+        TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(ink));
+        return row;
+      }
+
+      @Override
       public View getDropDownView(int position, View convertView, ViewGroup group) {
         TextView row = (TextView) super.getDropDownView(position, convertView, group);
-        row.setTextColor(ContextCompat.getColor(activity,
-            position == spinner.getSelectedItemPosition() ? R.color.lightblue
-                : R.color.secondary_text));
+        row.setTextColor(position == spinner.getSelectedItemPosition()
+            ? GUIUtils.themeColor(activity, R.attr.timerAccentInk, R.color.lightblue)
+            : GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text));
         return row;
       }
     };
@@ -451,7 +486,7 @@ public class CoachPlanView {
   private void bindChoose(View card, final CoachPractice.Set set, final Set<String> learned) {
     TextView choose = card.findViewById(R.id.tvCoachPracticeChoose);
     final String family = set.getFamily() + "_";
-    int colour = StepPalette.cfop(activity).colorFor(family);
+    int colour = stepColour(set.getFamily());
     choose.setTextColor(colour);
     GradientDrawable chip = new GradientDrawable();
     chip.setCornerRadius(12 * activity.getResources().getDisplayMetrics().density);
@@ -633,7 +668,7 @@ public class CoachPlanView {
   /** The line under a drill's opening cases saying how many come after them. */
   private TextView moreCases(int left) {
     TextView more = new TextView(activity);
-    more.setTextColor(ContextCompat.getColor(activity, R.color.secondary_text));
+    more.setTextColor(GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text));
     more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
     more.setGravity(Gravity.CENTER_HORIZONTAL);
     more.setPadding(0, activity.getResources().getDimensionPixelSize(R.dimen.space_xs), 0, 0);
@@ -688,8 +723,11 @@ public class CoachPlanView {
     View card = inflater.inflate(R.layout.coach_focus_area, container, false);
     int colour = colour(area);
     header(card, rank, CoachFocusFigure.familyOf(area), colour);
-    PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
-    ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area));
+    showPotential(card, area.getPotential(), rank == 1 && area.isHighPriority(), colour);
+    if (!light) {
+      PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
+    }
+    ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area, payload));
     CoachFocusFigure figure = CoachFocusFigure.of(activity, area, payload);
     showFigure(card, figure, colour);
 
@@ -715,8 +753,7 @@ public class CoachPlanView {
     if (drill == null && needsUpdate(area)) {
       bindUpdate(card);
     }
-    // Every case the drill deals is shown: a card naming some gets rows for the rest, a card about
-    // a step gets the charts. Not for a cross or a pair drill, which have no flat picture to show.
+    // Last-layer drills also show cases beyond the ones named in the plan.
     if (drill != null && drill.getType() != DrillSpec.Type.CROSS
         && drill.getType() != DrillSpec.Type.F2L_PAIR
         && drill.getType() != DrillSpec.Type.F2L_BACK_SLOT
@@ -754,11 +791,48 @@ public class CoachPlanView {
     TextView tvRank = card.findViewById(R.id.tvCoachAreaRank);
     tvRank.setText(String.valueOf(rank));
     tint(tvRank, colour);
+    if (light) {
+      tvRank.setTextColor(ContextCompat.getColor(activity, R.color.white));
+    }
     TextView tvFamily = card.findViewById(R.id.tvCoachAreaFamily);
     tvFamily.setText(
         family == null ? null : Utils.toSmartCubeStepLocalizedName(activity, family, 0));
     tvFamily.setTextColor(colour);
     tvFamily.setVisibility(family == null ? View.GONE : View.VISIBLE);
+  }
+
+  private void showPotential(View card, int bars, boolean priority, int colour) {
+    if (bars == 0) {
+      return;
+    }
+    float dp = activity.getResources().getDisplayMetrics().density;
+    LinearLayout row = card.findViewById(R.id.llCoachPotential);
+    row.setVisibility(View.VISIBLE);
+    row.findViewById(R.id.tvCoachPotential).setContentDescription(
+        activity.getString(R.string.coach_potential_spoken, bars));
+    for (int i = 0; i < 5; i++) {
+      View segment = new View(activity);
+      GradientDrawable shape = new GradientDrawable();
+      shape.setCornerRadius(3 * dp);
+      shape.setColor(i < bars ? colour
+          : GUIUtils.themeColor(activity, R.attr.practiceTrack, R.color.hero_inset));
+      segment.setBackground(shape);
+      LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+          Math.round(16 * dp), Math.round(6 * dp));
+      size.setMarginStart(Math.round(3 * dp));
+      row.addView(segment, size);
+    }
+    if (priority) {
+      TextView badge = card.findViewById(R.id.tvCoachPriority);
+      GradientDrawable chip = new GradientDrawable();
+      chip.setCornerRadius(12 * dp);
+      chip.setColor(colour);
+      badge.setBackground(chip);
+      if (light) {
+        badge.setTextColor(ContextCompat.getColor(activity, R.color.white));
+      }
+      badge.setVisibility(View.VISIBLE);
+    }
   }
 
   private void showFigure(View card, CoachFocusFigure figure, int colour) {
@@ -805,7 +879,8 @@ public class CoachPlanView {
     weigh(row.findViewById(R.id.vCoachBarRest), SCALE - filled);
     row.findViewById(R.id.vCoachBarFill).getBackground().mutate()
         .setTint(bar.own ? colour : wash(colour));
-    int ink = ContextCompat.getColor(activity, bar.own ? R.color.white : R.color.secondary_text);
+    int ink = bar.own ? GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white)
+        : GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text);
     TextView label = row.findViewById(R.id.tvCoachBarLabel);
     label.setText(bar.label);
     label.setTextColor(ink);
@@ -851,6 +926,12 @@ public class CoachPlanView {
 
   /** A step's colour, as the step bar draws it, or the accent for none. */
   private int stepColour(String family) {
+    if (family == null) {
+      return GUIUtils.themeColor(activity, R.attr.timerAccentInk, R.color.lightblue);
+    }
+    if (light) {
+      return StepPalette.cfop(activity, R.array.timer_light_step_colors).colorFor(family);
+    }
     int colour = R.color.lightblue;
     if ("cross".equals(family)) {
       colour = R.color.step_cross;
@@ -885,6 +966,21 @@ public class CoachPlanView {
    */
   private String title(FocusArea area) {
     return CoachDayText.reasonTitle(activity, area.getReason());
+  }
+
+  private String title(FocusArea area, CoachPayload payload) {
+    return area.getReason() == FocusArea.Reason.RECOGNITION_HEAVY && !moreLooking(area, payload)
+        ? activity.getString(R.string.coach_reason_recognition) : title(area);
+  }
+
+  static boolean moreLooking(FocusArea area, CoachPayload payload) {
+    if (area.getCodes().isEmpty()) {
+      return false;
+    }
+    String step = "families." + area.getCodes().get(0);
+    Double looking = payload.value(step + ".recognition_ms");
+    Double mean = payload.value(step + ".mean_ms");
+    return looking != null && mean != null && looking * 2 > mean;
   }
 
   /**
@@ -1058,13 +1154,15 @@ public class CoachPlanView {
     };
   }
 
-  /**
-   * An F2L case, named by its most voted algorithm, the one its drill starts on, and never by its
-   * number, which is the site's and not something a solver knows it by. The button shows the case
-   * itself.
-   */
+  /** Show the top algorithm in the same orientation as the pair, rather than its internal number. */
   private View pairRow(LinearLayout parent, CoachPayload payload, final String code) {
-    View row = inflater.inflate(R.layout.coach_pair_row, parent, false);
+    View row = inflater.inflate(R.layout.coach_case_row, parent, false);
+    String picture = CaseAlgorithms.pairPicture(code);
+    if (picture != null) {
+      PairCaseView pair = row.findViewById(R.id.vCoachCasePair);
+      pair.setPicture(picture);
+      pair.setVisibility(View.VISIBLE);
+    }
     fill(row, R.id.tvCoachCaseName,
         CaseAlgorithms.asPictured(code, CaseAlgorithms.firstListed(code)));
     Double extra = payload.value("f2l_habits." + code + ".extra_moves");
@@ -1074,7 +1172,7 @@ public class CoachPlanView {
     Double offList = payload.value("f2l_habits." + code + ".off_list_rate");
     fill(row, R.id.tvCoachCaseCost, count == null || offList == null ? null
         : activity.getString(R.string.coach_pair_off_list, count.intValue(), rounded(offList)));
-    row.findViewById(R.id.buCoachPairCase).setOnClickListener(caseOpener(code));
+    row.setOnClickListener(caseOpener(code));
     return row;
   }
 

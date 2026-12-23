@@ -1576,6 +1576,7 @@
   <string name="coach_reason_slow_case">Cas qui vous coûtent du temps</string>
   <string name="coach_reason_slow_under_pressure">Connus, mais lents en résolution</string>
   <string name="coach_reason_recognition_heavy">Plus de temps en pause qu\'en exécution</string>
+  <string name="coach_reason_recognition">Temps passé en pause</string>
   <string name="coach_reason_two_look_oll">La dernière couche en 2-look</string>
   <string name="coach_reason_inconsistent_case">Cas qui tournent mal</string>
   <string name="coach_reason_slow_step">Une plus grande part de la résolution que d\'habitude</string>
@@ -1609,7 +1610,6 @@
   <string name="coach_rotations_cost">Chaque rotation ajoute %1$s&#160;s entre deux mouvements.</string>
   <string name="coach_pair_extra">%1$s mouvements en trop en moyenne</string>
   <string name="coach_pair_off_list">%1$d fois, %2$d %% hors des algorithmes habituels</string>
-  <string name="coach_pair_show">Voir le cas</string>
   <string name="coach_percent">%1$d %%</string>
   <string name="coach_plan_title">À travailler cette semaine</string>
   <string name="coach_preview_title">Votre plan ressemblerait à ceci</string>
@@ -1741,6 +1741,11 @@
   <string name="analysis_help_plan_body">Les plans font partie du coach Cubench. Le coach lit vos résolutions au smart cube, trouve ce qui vous coûte le plus de temps et en fait un plan pour la semaine, avec des drills pour vos points faibles.</string>
   <string name="analysis_help_plan_cards">À travailler cette semaine</string>
   <string name="analysis_help_plan_cards_body">Jusqu\'à trois points à travailler, le plus rentable en premier. Chacun explique ce qui se passe, pourquoi, et quoi faire.</string>
+  <string name="coach_potential">Potentiel de progression</string>
+  <string name="coach_potential_spoken">Potentiel de progression : %1$d sur 5</string>
+  <string name="coach_high_priority">Priorité élevée</string>
+  <string name="coach_priority_advice">Cette semaine, travaillez surtout ce point\u00a0: %1$s.</string>
+  <string name="analysis_help_plan_potential">Plus il y a de barres, plus vous pourriez gagner de temps par résolution en travaillant ce point. Si un point se démarque nettement, il porte la mention « Priorité élevée ». Consacrez-lui la majeure partie de votre temps de pratique cette semaine.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">Le bouton d\'un point ouvre un drill fait pour vous. Un cas sort du drill une fois que vous avez battu son objectif quelques fois.</string>
   <string name="analysis_help_plan_practice_body">Sous le plan, les cas qui vous coûtent le plus, à travailler entre deux plans.</string>

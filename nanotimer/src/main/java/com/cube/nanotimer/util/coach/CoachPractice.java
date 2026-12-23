@@ -139,7 +139,7 @@ public final class CoachPractice {
     List<String> learned = new ArrayList<String>(Options.INSTANCE.getLearnedCases());
     // The daily drill's cases are left to it, so the sets are asked again once it is in.
     List<String> daily = CoachDaily.keptCases(solveType);
-    String with = askKey(learned, daily);
+    String with = (client.isPersonal() ? "local:" : "") + askKey(learned, daily);
     int id = solveType.getId();
     if (!due(Options.INSTANCE.getCoachPractice(id), Options.INSTANCE.getCoachPracticeAt(id),
         Options.INSTANCE.getCoachPracticeWith(id), System.currentTimeMillis(), with,
@@ -209,8 +209,18 @@ public final class CoachPractice {
             new Thread(new Runnable() {
               @Override
               public void run() {
-                String reply = client.requestPractice(CoachClient.requestBody(
-                    payload.withLanguage(CoachAsk.planLanguage()), learned, daily));
+                String reply;
+                if (client.isPersonal()) {
+                  try {
+                    reply = PersonalCoachPractice.standing(payload, learned, daily,
+                        solveType.getId(), askedAt);
+                  } catch (JSONException e) {
+                    throw new IllegalStateException(e);
+                  }
+                } else {
+                  reply = client.requestPractice(CoachClient.requestBody(
+                      payload.withLanguage(CoachAsk.planLanguage()), learned, daily));
+                }
                 final List<Set> sets = parse(reply);
                 if (reply == null && !client.hasAccess()) {
                   main.post(new Runnable() {

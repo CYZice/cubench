@@ -19,7 +19,7 @@
      android:layout_marginLeft="10dp"
      android:layout_marginStart="10dp"
      android:layout_weight="1"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="14sp"/>
 
   <TextView
@@ -29,6 +29,6 @@
      android:layout_marginLeft="10dp"
      android:layout_marginStart="10dp"
      android:fontFeatureSettings="tnum"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="14sp"/>
 </LinearLayout>

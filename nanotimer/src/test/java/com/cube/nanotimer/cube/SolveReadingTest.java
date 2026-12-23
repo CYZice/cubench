@@ -78,7 +78,7 @@ public class SolveReadingTest {
   }
 
   @Test
-  public void reviewSeparatesEntryWaitsFromStopsAndKeepsXCrossOutOfTheSamples() {
+  public void reviewSeparatesEntryWaitsFromStopsAndExcludesXCrossFromOrdinaryCrossTotals() {
     List<SolveTime> solves = solves();
     SolveTime solve = solves.get(0);
     SolveReading reading = new SolveReading(Collections.emptyList(), Arrays.asList(
@@ -100,7 +100,9 @@ public class SolveReadingTest {
     assertEquals(700, review.getStops().get(0).millis);
     assertEquals(solve.getId(), review.getStops().get(0).solve.getId());
     assertEquals(1, review.getCrossCounts()[3]);
-    assertTrue(review.getCrosses().isEmpty());
+    assertEquals(0, review.getOrdinaryCrossCount());
+    assertEquals(0, review.getCrossExtraMoves());
+    assertTrue(review.getCrosses().get(0).turn.isXCross());
   }
 
   /** One window's reading serves the other reader, since both fold the same executions. */

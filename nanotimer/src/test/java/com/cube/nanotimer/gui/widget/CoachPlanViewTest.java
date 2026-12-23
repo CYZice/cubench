@@ -1,11 +1,44 @@
 package com.cube.nanotimer.gui.widget;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.cube.nanotimer.coach.CoachPayload;
+import com.cube.nanotimer.coach.FocusArea;
 
 import org.junit.Test;
 
-/** What went well is split off a plan's headline only where the headline was written with it. */
+import java.util.Arrays;
+import java.util.Collections;
+
 public class CoachPlanViewTest {
+
+  @Test
+  public void priorityKeepsTheStepWhenTheTitleCanAlsoDescribeAnotherStep() {
+    String title = "Freezes while turning";
+    assertEquals("F2L — Freezes while turning",
+        CoachPlanView.priorityName(Arrays.asList("F2L", "Cross", "F2L"), title));
+    assertEquals("F2L", CoachPlanView.priorityName(Arrays.asList("F2L", "Cross", "PLL"), title));
+  }
+
+  @Test
+  public void moreLookingThanTurningRequiresMoreThanHalfOfThatStep() {
+    FocusArea area = new FocusArea(FocusArea.Reason.RECOGNITION_HEAVY,
+        Collections.singletonList("f2l"), Collections.emptyList(), null, null);
+    assertFalse(CoachPlanView.moreLooking(area, looking("f2l", 900)));
+    assertFalse(CoachPlanView.moreLooking(area, looking("f2l", 1750)));
+    assertTrue(CoachPlanView.moreLooking(area, looking("f2l", 1751)));
+    assertFalse(CoachPlanView.moreLooking(area, looking("pll", 2000)));
+  }
+
+  private static CoachPayload looking(String step, long lookingMs) {
+    return CoachPayload.parse("{\"schema_version\":22,\"puzzle\":\"3x3\",\"method\":\"cfop\","
+        + "\"families\":[{\"code\":\"" + step + "\",\"count\":100,\"mean_ms\":3500,"
+        + "\"recognition_ms\":" + lookingMs + ",\"std_dev_ms\":100,\"best_ms\":100,"
+        + "\"rejection_rate\":0}]}");
+  }
 
   @Test
   public void splitsTheFirstOfTwoSentences() {

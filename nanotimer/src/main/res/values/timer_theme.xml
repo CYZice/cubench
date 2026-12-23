@@ -124,6 +124,12 @@
     <item name="historyRecordInk">?attr/timerAccentInk</item>
   </style>
 
+  <style name="CoachPracticeButton" parent="AccentGhostButton">
+    <item name="android:background">?attr/practiceChip</item>
+    <item name="android:textColor">?attr/timerAccentInk</item>
+    <item name="android:textAllCaps">false</item>
+  </style>
+
   <style name="CubenchMainTab">
     <item name="android:layout_width">0dp</item>
     <item name="android:layout_height">@dimen/main_tab_height</item>

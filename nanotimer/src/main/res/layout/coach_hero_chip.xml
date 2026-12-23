@@ -5,7 +5,7 @@
    android:layout_height="34dp"
    android:layout_marginEnd="6dp"
    android:layout_marginRight="6dp"
-   android:background="@drawable/coach_hero_chip"
+   android:background="?attr/practiceChip"
    android:gravity="center_vertical"
    android:orientation="horizontal"
    android:paddingLeft="8dp"
@@ -29,6 +29,6 @@
      android:layout_marginLeft="7dp"
      android:layout_marginStart="7dp"
      android:maxLines="1"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="13sp"/>
 </LinearLayout>

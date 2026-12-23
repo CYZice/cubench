@@ -104,6 +104,7 @@
   <string name="look_and_feel">外观</string>
   <string name="timer_light_mode">浅色模式</string>
   <string name="timer_light_mode_summary">计时、记录、统计和专项练习设置使用暖白底色</string>
+  <string name="timer_compact_average">%1$s：%2$s</string>
   <string name="timer_release_to_start">松手开始</string>
   <string name="timer_screen">计时界面</string>
   <string name="inspection_mode">观察模式</string>
@@ -1341,10 +1342,8 @@
   <string name="analysis_knowledge_unseen">尚未出现</string>
   <string name="analysis_review_algorithms">解法优化</string>
   <string name="analysis_review_pauses">停顿优化</string>
-  <string name="analysis_review_cross">十字分析</string>
   <string name="analysis_review_waits">阶段间等待</string>
   <string name="analysis_review_stops">阶段内长停顿</string>
-  <string name="analysis_review_cross_moves">实际 %1$d 步 · 最短 %2$d 步</string>
   <string name="analysis_review_pause_sample">%1$s · %2$s 秒</string>
   <string name="analysis_review_pause_mean">每次复原平均 %1$s 秒</string>
   <string name="analysis_review_before_stage">%1$s 开始前</string>
@@ -1511,6 +1510,7 @@
   <string name="coach_reason_slow_case">耗时较多的公式情况</string>
   <string name="coach_reason_slow_under_pressure">已掌握，但复原时较慢</string>
   <string name="coach_reason_recognition_heavy">观察多于转动</string>
+  <string name="coach_reason_recognition">观察耗时</string>
   <string name="coach_reason_two_look_oll">顶层需要分两步完成</string>
   <string name="coach_reason_inconsistent_case">容易出错的情况</string>
   <string name="coach_reason_slow_step">某阶段占比高于平常</string>
@@ -1544,7 +1544,6 @@
   <string name="coach_rotations_cost">每次转体会在两次转动之间增加 %1$s&#160;秒。</string>
   <string name="coach_pair_extra">平均多 %1$s 步</string>
   <string name="coach_pair_off_list">有 %1$d 次、占 %2$d%% 未使用常用公式</string>
-  <string name="coach_pair_show">显示情况</string>
   <string name="coach_percent">%1$d%%</string>
   <string name="coach_plan_title">本周重点</string>
   <string name="coach_preview_title">你的训练计划会是这个样子</string>
@@ -1658,6 +1657,26 @@
   <string name="analysis_help_plan_body">训练计划是 Cubench 教练的功能。教练会分析你的智能魔方复原，找出最耗时的环节，据此生成本周训练计划，并针对薄弱点安排专项练习。</string>
   <string name="analysis_help_plan_cards">本周重点</string>
   <string name="analysis_help_plan_cards_body">最多列出三项练习重点，收益最大的一项排在前面。每项都会说明现状、原因和应对方法。</string>
+  <string name="coach_potential">提速潜力</string>
+  <string name="personal_coach_generate">生成计划</string>
+  <string name="personal_coach_update">更新计划</string>
+  <string name="personal_coach_due">%1$s 可更新计划。</string>
+  <string name="personal_coach_after_session">最后一次复原结束 15 分钟后可更新，以便纳入本轮练习。</string>
+  <plurals name="personal_coach_more_solves">
+    <item quantity="other">当前分组还需完成 %1$d 次有效 CFOP 复原，才能生成计划。</item>
+  </plurals>
+  <string name="personal_coach_generating">正在生成训练计划…</string>
+  <string name="personal_coach_summary">发送当前分组的复原统计摘要，生成训练计划。</string>
+  <string name="personal_coach_key">DeepSeek 密钥</string>
+  <string name="personal_coach_key_help">请填写 DeepSeek API 密钥。只有点击生成计划时，才会发送复原统计摘要。</string>
+  <string name="personal_coach_key_invalid">请输入有效的 API 密钥。</string>
+  <string name="personal_coach_key_save_failed">无法保存 API 密钥。</string>
+  <string name="personal_coach_key_refused">DeepSeek 拒绝了这个密钥，请检查或更换。</string>
+  <string name="personal_coach_balance">请检查 DeepSeek 账户余额。</string>
+  <string name="coach_potential_spoken">提速潜力：%1$d／5</string>
+  <string name="coach_high_priority">优先练习</string>
+  <string name="coach_priority_advice">这周优先练习「%1$s」。</string>
+  <string name="analysis_help_plan_potential">格数越多，练好这一项越有可能缩短复原时间。标有「优先练习」的项目最值得投入时间。</string>
   <string name="analysis_help_plan_drills">专项练习</string>
   <string name="analysis_help_plan_drills_body">点按重点上的按钮即可开始定制专项练习。某种情况达到目标若干次后，就会从练习中移出。</string>
   <string name="analysis_help_plan_practice_body">计划下方会列出最耗时的公式情况，方便在两次计划之间自行练习。</string>
@@ -1853,13 +1872,17 @@
   <string name="analysis_pairs_none">这个分组还没有识别到的 F2L 棱角对。</string>
   <string name="analysis_cross_optimal">达到最短步数</string>
   <string name="analysis_cross_one_two">多走 1–2 步</string>
-  <string name="analysis_cross_three_plus">多走 3 步及以上</string>
-  <string name="analysis_cross_with_pair">十字同时完成至少一组 F2L</string>
+  <string name="analysis_cross_three_plus">多走 3 步以上</string>
+  <string name="analysis_cross_with_pair">十字带 F2L</string>
+  <string name="analysis_cross_records">十字步数</string>
+  <string name="analysis_cross_actual">实际</string>
+  <string name="analysis_cross_shortest">最短</string>
+  <string name="analysis_cross_extra">多走</string>
   <string name="analysis_cross_reading">正在读取十字步数…</string>
   <string name="analysis_cross_none">这个范围内没有可分析的十字步数。</string>
   <plurals name="analysis_cross_samples">
-    <item quantity="one">%d 次十字有步数数据</item>
-    <item quantity="other">%d 次十字有步数数据</item>
+    <item quantity="one">共 %d 次</item>
+    <item quantity="other">共 %d 次</item>
   </plurals>
   <string name="history_case_analysis">情况分析</string>
   <string name="analysis_filter_solutions">解法筛选</string>

@@ -104,44 +104,6 @@
        android:orientation="vertical"/>
   </LinearLayout>
 
-  <LinearLayout
-     android:id="@+id/llAnalysisCross"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:layout_marginTop="16dp"
-     android:background="?attr/historyCard"
-     android:orientation="vertical"
-     android:padding="16dp"
-     android:visibility="gone">
-
-    <TextView
-       style="@style/StatisticsNote"
-       android:layout_marginBottom="6dp"
-       android:text="@string/analysis_review_cross"
-       android:textColor="?attr/timerInk"
-       android:textSize="16sp"/>
-
-    <TextView
-       android:id="@+id/tvAnalysisCrossSummary"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:textColor="?attr/timerMutedInk"
-       android:textSize="14sp"/>
-
-    <LinearLayout
-       android:id="@+id/llAnalysisCrossGroups"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="8dp"
-       android:orientation="vertical"/>
-
-    <LinearLayout
-       android:id="@+id/llAnalysisCrossExamples"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:orientation="vertical"/>
-  </LinearLayout>
-
   <!-- The Solve tab includes this same table: see the note there. Ids inside are looked up
        through this tab's own root, never through the activity. -->
   <include
@@ -150,6 +112,26 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="16dp"/>
+
+  <include
+     android:id="@+id/llAnalysisCrossTable"
+     layout="@layout/case_table"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="16dp"
+     android:visibility="gone"/>
+
+  <TextView
+     android:id="@+id/tvAnalysisCrossMore"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="8dp"
+     android:minHeight="48dp"
+     android:background="@drawable/history_row"
+     android:gravity="center"
+     android:textColor="?attr/timerAccentInk"
+     android:textSize="14sp"
+     android:visibility="gone"/>
 
   <!-- In the table's place while no case of the step went in with one algorithm. -->
   <TextView

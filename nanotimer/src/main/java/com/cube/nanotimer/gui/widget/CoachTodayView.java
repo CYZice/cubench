@@ -17,6 +17,7 @@ import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.util.coach.CoachDayText;
 import com.cube.nanotimer.util.coach.CoachDays;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.SolveType;
 
@@ -31,16 +32,19 @@ public final class CoachTodayView {
   private final View card;
   private final LayoutInflater inflater;
   private final CoachDayText text;
+  private final StepPalette palette;
   /** Bumped by every read, so a slow read cannot draw over a newer one. */
   private int reads;
   /** When the plan whose day is on the card was written, -1 while it shows none. */
   private long shownPlanAt = -1;
 
-  public CoachTodayView(Activity activity, View card) {
+  public CoachTodayView(Activity activity, View card, boolean light) {
     this.activity = activity;
     this.card = card;
     this.inflater = LayoutInflater.from(activity);
     this.text = new CoachDayText(activity);
+    this.palette = StepPalette.cfop(activity, light ? R.array.timer_light_step_colors
+        : R.array.solve_step_colors);
   }
 
   /** Reads today for the plan and draws it; null hides the card. */
@@ -123,14 +127,14 @@ public final class CoachTodayView {
     int count = day.getDrillCount();
     if (count == 0) {
       drills.setText(R.string.coach_day_no_drills);
-      drills.setTextColor(ContextCompat.getColor(activity, R.color.secondary_text));
+      drills.setTextColor(GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text));
       return;
     }
     drills.setText(activity.getString(R.string.coach_day_drills,
         activity.getResources().getQuantityString(R.plurals.backup_drills_count, count, count),
         activity.getResources().getQuantityString(R.plurals.drill_summary_reps,
             day.getDrillReps(), day.getDrillReps())));
-    drills.setTextColor(ContextCompat.getColor(activity, R.color.white));
+    drills.setTextColor(GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white));
   }
 
   private void showFigures(CoachDay day) {
@@ -162,7 +166,6 @@ public final class CoachTodayView {
   private void showSince(CoachDay day) {
     LinearLayout rows = card.findViewById(R.id.llCoachTodayRows);
     rows.removeAllViews();
-    StepPalette palette = StepPalette.cfop(activity);
     for (FocusProgress progress : day.getProgress()) {
       String value = text.value(progress);
       if (value == null) {
@@ -178,7 +181,7 @@ public final class CoachTodayView {
       ((TextView) row.findViewById(R.id.tvCoachTodayLabel)).setText(text.label(progress));
       TextView number = row.findViewById(R.id.tvCoachTodayValue);
       number.setText(value);
-      number.setTextColor(ContextCompat.getColor(activity, colourOf(progress)));
+      number.setTextColor(colourOf(progress));
       rows.addView(row);
     }
     card.findViewById(R.id.llCoachTodaySince)
@@ -189,17 +192,17 @@ public final class CoachTodayView {
   }
 
   /** Green or orange only for a clear move; a figure still waiting for solves is turned down. */
-  private static int colourOf(FocusProgress progress) {
+  private int colourOf(FocusProgress progress) {
     if (progress.getKind() == FocusProgress.Kind.WAITING) {
-      return R.color.secondary_text;
+      return GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text);
     }
     switch (progress.getChange()) {
       case BETTER:
-        return R.color.green_soft;
+        return GUIUtils.themeColor(activity, R.attr.timerReadyInk, R.color.green_soft);
       case WORSE:
-        return R.color.moved_worse;
+        return GUIUtils.themeColor(activity, R.attr.timerWarningInk, R.color.moved_worse);
       default:
-        return R.color.white;
+        return GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white);
     }
   }
 }

@@ -3,6 +3,7 @@ package com.cube.nanotimer.gui;
 import android.content.DialogInterface;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -14,6 +15,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -28,6 +30,7 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.coach.CoachGlossary;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
+import com.cube.nanotimer.coach.PlanSchedule;
 import com.cube.nanotimer.coach.StepBaseline;
 import com.cube.nanotimer.coach.StoredCoachPlan;
 import com.cube.nanotimer.cube.AlgorithmFiguresReader;
@@ -89,6 +92,7 @@ import com.cube.nanotimer.vo.SolveTime;
 import com.cube.nanotimer.vo.SolveType;
 import com.cube.nanotimer.vo.StepStats;
 
+import java.io.IOException;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -192,6 +196,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   private boolean practiceTeaser;
   /** Null in a build made without a coach to ask. */
   private CoachClient coachClient;
+  private CoachClient personalCoach;
+  private boolean checkingPersonalSchedule;
+  private String personalScheduleMessage;
   private CoachRead.Listener readListener;
   /** Whether this screen has asked the service for practice sets yet: once is enough. */
   private boolean practiceAsked;
@@ -284,16 +291,16 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           savedInstanceState.getString(KEY_SOLUTION_FILTER, SolutionFilter.ALL.name())));
     }
     planView = new CoachPlanView(this, (LinearLayout) findViewById(R.id.llAnalysisPlanAreas),
-        solveType);
+        solveType, MainTabs.isLight(this));
     feedbackView = new CoachPlanFeedbackView(this, solveType);
-    todayView = new CoachTodayView(this, findViewById(R.id.llCoachToday));
+    todayView = new CoachTodayView(this, findViewById(R.id.llCoachToday), MainTabs.isLight(this));
     dailyView = new CoachDailyView(this, findViewById(R.id.llCoachTodayDaily));
     wireRead();
 
     showTabStrip();
     int asked = savedInstanceState == null ? getIntent().getIntExtra(EXTRA_TAB, TAB_SOLVE)
         : savedInstanceState.getInt(KEY_TAB, TAB_SOLVE);
-    tabs.setSelection(onlySolve() || (asked == TAB_PLAN && coachClient == null) ? TAB_SOLVE : asked);
+    tabs.setSelection(onlySolve() || (asked == TAB_PLAN && !hasPlanTab()) ? TAB_SOLVE : asked);
     showTab(tabs.getSelection());
     if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_OFFER, false)) {
       planStatus.openOfferWhenShown();
@@ -325,7 +332,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (knownRead) {
       loadKnowledge(); // a drill run from here may have learned cases since
     }
-    if (practiceAsked && !learnedAtAsk.equals(Options.INSTANCE.getLearnedCases())) {
+    if (personalCoach != null
+        || (practiceAsked && !learnedAtAsk.equals(Options.INSTANCE.getLearnedCases()))) {
       practiceAsked = false; // a learning drill cleared a case, so the next ones are due
       showRead();
     }
@@ -509,7 +517,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       feedbackItem.setTitle(look.asksFeedback() ? R.string.coach_menu_feedback_hide
           : R.string.coach_menu_feedback_show);
     }
-    languageItem.setVisible(coach);
+    languageItem.setVisible(tab == TAB_PLAN && (coach || personalCoach != null));
     reportItem.setVisible(coach && reportablePlanId() != null);
   }
 
@@ -635,11 +643,15 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       showTab(TAB_SOLVE);
     }
     // A build with no coach has no plan to show, nor any to sell.
-    tabs.setSegmentVisible(TAB_PLAN, coachClient != null);
-    if (coachClient == null && tab == TAB_PLAN) {
+    tabs.setSegmentVisible(TAB_PLAN, hasPlanTab());
+    if (!hasPlanTab() && tab == TAB_PLAN) {
       tabs.setSelection(TAB_SOLVE);
       showTab(TAB_SOLVE);
     }
+  }
+
+  private boolean hasPlanTab() {
+    return coachClient != null || personalCoach != null;
   }
 
   /**
@@ -1080,7 +1092,20 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   private void wireRead() {
     coachClient = COACH_ENTRY_VISIBLE ? CoachClient.configured(this) : null;
-    billing = CoachBilling.of(this);
+    personalCoach = CoachPlans.eligible(solveType) ? CoachClient.personal(this) : null;
+    if (personalCoach != null) {
+      tabs.setSegmentMarked(TAB_PLAN, false);
+      findViewById(R.id.llPersonalCoach).setVisibility(View.VISIBLE);
+      findViewById(R.id.buPersonalCoachGenerate).setOnClickListener(v -> {
+        if (personalCoach.hasPersonalKey()) {
+          requestPersonalPlan();
+        } else {
+          askForDeepSeekKey();
+        }
+      });
+      findViewById(R.id.buPersonalCoachKey).setOnClickListener(v -> askForDeepSeekKey());
+    }
+    billing = personalCoach == null ? CoachBilling.of(this) : null;
     planStatus = new CoachPlanStatus(this, (ViewGroup) findViewById(R.id.llAnalysisPlan), solveType,
         coachClient, billing);
     planStatus.setRateNow(new Runnable() {
@@ -1164,9 +1189,98 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         && (debuggable() || getResources().getBoolean(R.bool.coach_purchase_debug));
   }
 
+  private void askForDeepSeekKey() {
+    AlertDialog dialog = new AlertDialog.Builder(this, R.style.NanoTimerDialogTheme)
+        .setTitle(R.string.personal_coach_key)
+        .setMessage(R.string.personal_coach_key_help)
+        .setView(R.layout.coach_key_input)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.save, null)
+        .show();
+    EditText input = dialog.findViewById(R.id.etDeepSeekKey);
+    input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
+      String key = input.getText().toString().trim();
+      if (!key.matches("[!-~]+")) {
+        input.setError(getString(R.string.personal_coach_key_invalid));
+        return;
+      }
+      try {
+        personalCoach.savePersonalKey(key);
+      } catch (IOException e) {
+        input.setError(getString(R.string.personal_coach_key_save_failed));
+        return;
+      }
+      dialog.dismiss();
+      showRead();
+    });
+  }
+
+  private void requestPersonalPlan() {
+    long now = System.currentTimeMillis();
+    long lastPlanAt = Math.max(shownPlanWrittenAt, 0);
+    checkingPersonalSchedule = true;
+    personalScheduleMessage = null;
+    showRead();
+    App.INSTANCE.getService().getPlanSchedule(solveType, CubeMethod.CFOP, lastPlanAt, now,
+        new DataCallback<PlanSchedule>() {
+          @Override
+          public void onData(PlanSchedule schedule) {
+            runOnUiThread(() -> onPersonalSchedule(schedule));
+          }
+        });
+  }
+
+  private void onPersonalSchedule(PlanSchedule schedule) {
+    if (isFinishing() || isDestroyed()) {
+      return;
+    }
+    checkingPersonalSchedule = false;
+    if (schedule.mayAsk(true)) {
+      CoachRead.of(solveType).start(personalCoach, CubeMethod.CFOP);
+    } else {
+      switch (schedule.getState()) {
+        case NOT_DUE:
+          personalScheduleMessage = getString(R.string.personal_coach_due,
+              DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(schedule.getDueAt())));
+          break;
+        case NEEDS_SOLVES:
+          int more = schedule.getSolvesNeeded();
+          personalScheduleMessage = getResources().getQuantityString(
+              R.plurals.personal_coach_more_solves, more, more);
+          break;
+        case QUIET:
+          personalScheduleMessage = getString(R.string.personal_coach_after_session);
+          break;
+        default:
+          break;
+      }
+    }
+    showRead();
+  }
+
   /** Refreshes the coach controls from the current local analysis. */
   private void showRead() {
     planStatus.refresh();
+    if (personalCoach != null) {
+      CoachRead read = CoachRead.of(solveType);
+      boolean reading = read.getState() == CoachRead.State.READING;
+      boolean failed = read.getState() == CoachRead.State.FAILED;
+      findViewById(R.id.buPersonalCoachGenerate).setEnabled(!reading && !checkingPersonalSchedule);
+      TextView status = findViewById(R.id.tvPersonalCoachStatus);
+      boolean hasKey = personalCoach.hasPersonalKey();
+      status.setText(reading ? getString(R.string.personal_coach_generating)
+          : !hasKey ? getString(R.string.personal_coach_key_help)
+          : personalScheduleMessage != null ? personalScheduleMessage
+          : failed ? failureLine(read) : getString(R.string.personal_coach_summary));
+      ((TextView) findViewById(R.id.buPersonalCoachGenerate)).setText(hasKey
+          ? (shownPlan == null ? R.string.personal_coach_generate : R.string.personal_coach_update)
+          : R.string.personal_coach_key);
+      findViewById(R.id.buPersonalCoachKey).setVisibility(
+          hasKey && !reading ? View.VISIBLE : View.GONE);
+      showPractice(readAsSolve() && loaded && method == CubeMethod.CFOP);
+      return;
+    }
     showPractice(coachClient != null && readAsSolve() && loaded && method == CubeMethod.CFOP
         && planStatus.getLook() != CoachPlanStatus.Look.ALONE);
     showAskNow();
@@ -1238,7 +1352,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       return;
     }
     // A plan is never drawn as an example: what the install would get is drawn blank instead.
-    boolean locked = !coachClient.hasAccess();
+    CoachClient practiceCoach = practiceCoach();
+    boolean locked = !practiceCoach.hasAccess();
     // A member waiting on a first plan sees the same blank plan, as what is coming.
     boolean first = !locked && waitingOnFirstPlan();
     boolean blank = locked || first;
@@ -1270,7 +1385,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     practiceAsked = true;
     learnedAtAsk = Options.INSTANCE.getLearnedCases();
     drawPractice(CoachPractice.kept(solveType));
-    CoachPractice.refresh(coachClient, solveType, ownMethod(), new CoachPractice.Listener() {
+    CoachPractice.refresh(practiceCoach, solveType, ownMethod(), new CoachPractice.Listener() {
       @Override
       public void onPractice(List<CoachPractice.Set> sets) {
         if (!isFinishing()) {
@@ -1368,7 +1483,11 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       case PLAN_REJECTED:
         return getString(R.string.coach_refused_rejected);
       case UNAUTHORIZED:
-        return getString(R.string.coach_refused_device);
+        return getString(personalCoach != null
+            ? R.string.personal_coach_key_refused : R.string.coach_refused_device);
+      case SPEND_CAP_REACHED:
+        return getString(personalCoach != null
+            ? R.string.personal_coach_balance : R.string.coach_refused_unavailable);
       case NO_ACCESS:
         return getString(R.string.coach_subscription_ended);
       case PAYLOAD_INVALID:
@@ -1403,20 +1522,21 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (todayView == null) {
       return; // a resume before the tab was built
     }
-    if (shownPlan == null || coachClient == null || !coachClient.hasAccess()) {
+    CoachClient practiceCoach = practiceCoach();
+    if (shownPlan == null || practiceCoach == null || !practiceCoach.hasAccess()) {
       todayView.hide();
       return;
     }
     todayView.load(solveType, shownPlan);
-    showDaily();
+    showDaily(practiceCoach);
   }
 
   /** Today's drill in the Today card: the kept answer at once, asked for once a day. */
-  private void showDaily() {
+  private void showDaily(CoachClient practiceCoach) {
     dailyView.show(solveType, CoachDaily.answeredToday(solveType) ? CoachDaily.kept(solveType)
         : null);
     List<String> focus = CoachDaily.focusCases(shownPlan);
-    CoachDaily.refresh(coachClient, solveType, ownMethod(), focus, new CoachDaily.Listener() {
+    CoachDaily.refresh(practiceCoach, solveType, ownMethod(), focus, new CoachDaily.Listener() {
       @Override
       public void onDaily(List<DailyRun.Block> blocks) {
         if (isFinishing() || shownPlan == null) {
@@ -1427,6 +1547,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         showRead();
       }
     });
+  }
+
+  private CoachClient practiceCoach() {
+    return personalCoach != null ? personalCoach : coachClient;
   }
 
   /**
@@ -1440,7 +1564,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     keptPlan = kept;
     // Plans moved away leave this type's last one behind, out of date: the status card stands alone.
     CoachPlanStatus.Look look = planStatus.getLook();
-    boolean alone = look == CoachPlanStatus.Look.ALONE;
+    boolean alone = personalCoach == null && look == CoachPlanStatus.Look.ALONE;
     StoredCoachPlan stored = alone ? null : kept;
     planShown = stored != null;
     shownPlan = stored;
@@ -1459,9 +1583,9 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     findViewById(R.id.llAnalysisPlanWritten).setVisibility(written);
     findViewById(R.id.llAnalysisPlanAreas).setVisibility(written);
     findViewById(R.id.llAnalysisPlanAbout)
-        .setVisibility(stored == null && !alone ? View.VISIBLE : View.GONE);
+        .setVisibility(personalCoach == null && stored == null && !alone ? View.VISIBLE : View.GONE);
     // The pitch is for an install that could take the coach here; a member reads the countdown.
-    int pitch = look == CoachPlanStatus.Look.PITCH ? View.VISIBLE : View.GONE;
+    int pitch = personalCoach == null && look == CoachPlanStatus.Look.PITCH ? View.VISIBLE : View.GONE;
     findViewById(R.id.llAnalysisPlanPitch).setVisibility(pitch);
     findViewById(R.id.tvAnalysisPlanNotYet).setVisibility(pitch);
     if (stored == null) {
@@ -1471,8 +1595,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       return;
     }
     planView.setHero(findViewById(R.id.llAnalysisPlanWritten), stored);
-    feedbackView.show(stored, (LinearLayout) findViewById(R.id.llAnalysisPlanAreas),
-        findViewById(R.id.llAnalysisPlanWritten));
+    if (personalCoach == null) {
+      feedbackView.show(stored, (LinearLayout) findViewById(R.id.llAnalysisPlanAreas),
+          findViewById(R.id.llAnalysisPlanWritten));
+    }
     // A figure nobody sent and a case nobody has are the same complaint to a reader, so one line.
     int invented = stored.uncited().size() + stored.unknownCodes().size();
     TextView tvUncited = findViewById(R.id.tvAnalysisPlanUncited);
@@ -1502,7 +1628,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (statistics == null) {
       return;
     }
-    cases.setCoachAvailable(coachClient != null);
+    cases.setCoachAvailable(practiceCoach() != null);
     cases.setAlgorithmFigures(algorithmFigures, algorithmsReading);
     cases.show(statistics, readOneAlgorithm, known, palette, method);
   }
@@ -1521,13 +1647,14 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
       @Override
       public void onRecommendedDrills(String family) {
-        if (coachClient == null) {
+        CoachClient practiceCoach = practiceCoach();
+        if (practiceCoach == null) {
           return;
         }
         tabs.setSelection(TAB_PLAN);
         showTab(TAB_PLAN);
         // Without the coach the tab's top is the answer: it says what a plan does.
-        if (coachClient.hasAccess()) {
+        if (practiceCoach.hasAccess()) {
           scrollToPractice(family);
         }
       }

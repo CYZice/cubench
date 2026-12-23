@@ -14,7 +14,7 @@
      android:layout_height="wrap_content"
      android:ellipsize="end"
      android:maxLines="1"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12.5sp"/>
 
   <LinearLayout
@@ -46,6 +46,6 @@
      android:fontFeatureSettings="tnum"
      android:gravity="end"
      android:minWidth="38dp"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12.5sp"/>
 </LinearLayout>

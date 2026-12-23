@@ -78,6 +78,7 @@ public class AnalysisCases {
 
   /** The column the table opens ranked by: the slowest case of the set, first. */
   private static final int MEAN_COLUMN = 1;
+  private static final int BEST_COLUMN = 2;
 
   /** The spread, which is the one column a case can be too new to have a figure for. */
   private static final int SPREAD_COLUMN = 3;
@@ -96,6 +97,9 @@ public class AnalysisCases {
   private static final int[] CROSS_GROUPS = {R.string.analysis_cross_optimal,
       R.string.analysis_cross_one_two, R.string.analysis_cross_three_plus,
       R.string.analysis_cross_with_pair};
+  private static final int[] CROSS_HEADINGS = {0, R.string.analysis_cross_actual,
+      R.string.analysis_cross_shortest, R.string.analysis_cross_extra};
+  private static final int CROSS_PAGE_SIZE = 8;
 
   /**
    * Every case the app has a picture and a set for, which is what this table may list, each against
@@ -144,6 +148,11 @@ public class AnalysisCases {
   private final Listener listener;
   private final CaseTableHeadings headings;
   private final LinearLayout rows;
+  private final View crossTable;
+  private final LinearLayout crossRows;
+  private final CaseTableHeadings crossHeadings;
+  private final TextView crossMore;
+  private int crossLimit = CROSS_PAGE_SIZE;
 
   private MethodStatistics statistics;
   private List<StepStats> timedCases;
@@ -190,6 +199,17 @@ public class AnalysisCases {
     headings.setLabel(R.string.analysis_column_case);
     headings.rankableLabel(false); // a set opens at its first case, which is OLL 1 and PLL Aa
     headings.reserveChevron(true); // every case opens its algorithms, so every row carries one
+    crossTable = root.findViewById(R.id.llAnalysisCrossTable);
+    crossRows = crossTable.findViewById(R.id.llCaseTableRows);
+    crossHeadings = new CaseTableHeadings(crossTable, CROSS_HEADINGS, OPENS_DESCENDING,
+        SPREAD_COLUMN, (column, descending) -> showCrossRows());
+    crossHeadings.setLabel(R.string.analysis_cross_records);
+    crossHeadings.reserveChevron(true);
+    crossMore = root.findViewById(R.id.tvAnalysisCrossMore);
+    crossMore.setOnClickListener(v -> {
+      crossLimit += CROSS_PAGE_SIZE;
+      showCrossRows();
+    });
     root.findViewById(R.id.llAnalysisRecommended).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -226,18 +246,15 @@ public class AnalysisCases {
     return "cross".equals(family);
   }
 
-  public void setCrossCounts(int[] counts, boolean reading) {
-    crossCounts = counts;
-    crossReading = reading;
-    if (showsCross()) {
-      showCross();
-    }
-  }
-
   public void setCrossReview(AnalysisReview review, boolean reading, IntConsumer openExample) {
     crossExamples = review == null ? Collections.emptyList() : review.getCrosses();
     openCrossExample = openExample;
-    setCrossCounts(review == null ? null : review.getCrossCounts(), reading);
+    crossCounts = review == null ? null : review.getCrossCounts();
+    crossReading = reading;
+    crossLimit = CROSS_PAGE_SIZE;
+    if (showsCross()) {
+      showCross();
+    }
   }
 
   public void setCoachAvailable(boolean available) {
@@ -273,7 +290,8 @@ public class AnalysisCases {
     root.findViewById(R.id.svAnalysisCaseFilters).setVisibility(View.GONE);
     root.findViewById(R.id.llAnalysisCaseTable).setVisibility(anything ? View.VISIBLE : View.GONE);
     showRecommended();
-    root.findViewById(R.id.llAnalysisCross).setVisibility(View.GONE);
+    crossTable.setVisibility(View.GONE);
+    crossMore.setVisibility(View.GONE);
     TextView empty = (TextView) root.findViewById(R.id.tvAnalysisCasesEmpty);
     empty.setVisibility(anything ? View.GONE : View.VISIBLE);
     empty.setText(emptyLine(method));
@@ -306,14 +324,14 @@ public class AnalysisCases {
         ? Collections.emptySet() : figures.getNotStandardCases();
     showFamilies();
     showRecommended();
-    showCross();
     if (showsCross()) {
-      root.findViewById(R.id.llAnalysisKnowledgeCard).setVisibility(View.GONE);
       root.findViewById(R.id.llAnalysisCaseTable).setVisibility(View.GONE);
-      root.findViewById(R.id.tvAnalysisCasesNone).setVisibility(View.GONE);
       root.findViewById(R.id.llAnalysisRestGroups).setVisibility(View.GONE);
+      showCross();
       return;
     }
+    crossTable.setVisibility(View.GONE);
+    crossMore.setVisibility(View.GONE);
     ((TextView) root.findViewById(R.id.tvAnalysisCasesNone)).setText(filtersSolutions()
         ? algorithmsReading ? R.string.analysis_algorithms_reading : R.string.analysis_filter_no_matches
         : "pair".equals(family) ? R.string.analysis_pairs_none : R.string.analysis_cases_none);
@@ -420,40 +438,82 @@ public class AnalysisCases {
   }
 
   private void showCross() {
-    LinearLayout panel = root.findViewById(R.id.llAnalysisCross);
-    panel.setVisibility(showsCross() ? View.VISIBLE : View.GONE);
-    if (!showsCross()) {
-      return;
+    boolean hasCrosses = !crossExamples.isEmpty();
+    TextView empty = root.findViewById(R.id.tvAnalysisCasesNone);
+    empty.setText(crossReading ? R.string.analysis_cross_reading : R.string.analysis_cross_none);
+    empty.setVisibility(hasCrosses ? View.GONE : View.VISIBLE);
+    root.findViewById(R.id.llAnalysisKnowledgeCard)
+        .setVisibility(hasCrosses ? View.VISIBLE : View.GONE);
+    crossTable.setVisibility(hasCrosses ? View.VISIBLE : View.GONE);
+    if (hasCrosses) {
+      showRing(crossCounts[0], crossCounts[1], crossCounts[2], crossExamples.size(),
+          context.getResources().getQuantityString(R.plurals.analysis_cross_samples,
+              crossExamples.size(), crossExamples.size()), CROSS_GROUPS);
     }
-    TextView summary = panel.findViewById(R.id.tvAnalysisCrossSummary);
-    LinearLayout groups = panel.findViewById(R.id.llAnalysisCrossGroups);
-    groups.removeAllViews();
-    LinearLayout examples = panel.findViewById(R.id.llAnalysisCrossExamples);
-    examples.removeAllViews();
-    int total = 0;
-    if (crossCounts != null) {
-      for (int count : crossCounts) {
-        total += count;
+    showCrossRows();
+  }
+
+  private void showCrossRows() {
+    List<AnalysisReview.CrossExample> ranked = new ArrayList<>(crossExamples);
+    int column = crossHeadings.column();
+    boolean descending = crossHeadings.descending();
+    ranked.sort((a, b) -> {
+      if (column != MEAN_COLUMN && a.turn.isXCross() != b.turn.isXCross()) {
+        return a.turn.isXCross() ? 1 : -1;
       }
-    }
-    if (total == 0) {
-      summary.setText(crossReading ? R.string.analysis_cross_reading : R.string.analysis_cross_none);
-      return;
-    }
-    summary.setText(context.getResources().getQuantityString(
-        R.plurals.analysis_cross_samples, total, total));
+      int order = Integer.compare(crossValue(a, column), crossValue(b, column));
+      return descending ? -order : order;
+    });
+    crossHeadings.refresh();
+    crossRows.removeAllViews();
     LayoutInflater inflater = LayoutInflater.from(context);
-    for (int i = 0; i < CROSS_GROUPS.length; i++) {
-      View key = addKey(groups, inflater, CROSS_GROUPS[i], String.valueOf(crossCounts[i]));
-      key.findViewById(R.id.vAnalysisKeySwatch).setVisibility(View.GONE);
-      ((TextView) key.findViewById(R.id.tvAnalysisKeyName)).setTextSize(14);
-      ((TextView) key.findViewById(R.id.tvAnalysisKeyCount)).setTextSize(14);
+    int ink = GUIUtils.themeColor(context, R.attr.timerInk, R.color.white);
+    int muted = GUIUtils.themeColor(context, R.attr.timerMutedInk, R.color.secondary_text);
+    int limit = Math.min(crossLimit, ranked.size());
+    for (int i = 0; i < limit; i++) {
+      AnalysisReview.CrossExample example = ranked.get(i);
+      int extra = example.turn.getExtraMoves();
+      boolean withPair = example.turn.isXCross();
+      int category = withPair ? 3 : extra == 0 ? 0 : extra <= 2 ? 1 : 2;
+      CaseRow row = new CaseRow(CaseRow.inflate(inflater, crossRows));
+      row.noCount().dot(crossColor(category))
+          .name(context.getString(CROSS_GROUPS[category])).noMeter()
+          .value(0, String.valueOf(example.turn.getTurnedMoves()), ink)
+          .value(1, withPair ? "—" : String.valueOf(example.turn.getOptimalMoves()), ink)
+          .value(2, withPair ? "—" : String.valueOf(extra), withPair ? muted : ink)
+          .lead(column - 1).rank(column).chevron();
+      ((TextView) row.view().findViewById(R.id.tvCaseRowName)).setMaxLines(2);
+      row.view().setOnClickListener(v -> openCrossExample.accept(example.solve.getId()));
+      crossRows.addView(row.view());
     }
-    for (AnalysisReview.CrossExample example : crossExamples) {
-      AnalysisReviewRows.add(examples, context.getString(R.string.analysis_review_cross_moves,
-          example.turn.getTurnedMoves(), example.turn.getOptimalMoves()),
-          FormatterService.INSTANCE.formatDateTime(example.solve.getTimestamp()),
-          view -> openCrossExample.accept(example.solve.getId()));
+    int more = Math.min(CROSS_PAGE_SIZE, ranked.size() - limit);
+    crossMore.setVisibility(more == 0 ? View.GONE : View.VISIBLE);
+    if (more > 0) {
+      crossMore.setText(context.getResources().getQuantityString(
+          R.plurals.case_sheet_show_more, more, more));
+    }
+  }
+
+  private static int crossValue(AnalysisReview.CrossExample example, int column) {
+    if (column == MEAN_COLUMN) {
+      return example.turn.getTurnedMoves();
+    }
+    if (column == BEST_COLUMN) {
+      return example.turn.getOptimalMoves();
+    }
+    return example.turn.getExtraMoves();
+  }
+
+  private int crossColor(int category) {
+    int hue = GUIUtils.themeColor(context, R.attr.timerAccentInk, R.color.lightblue);
+    int track = GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset);
+    switch (category) {
+      case 0: return hue;
+      case 1: return ColorUtils.compositeColors(
+          ColorUtils.setAlphaComponent(hue, KnowledgeRingView.REVIEW_ALPHA), track);
+      case 2: return ColorUtils.compositeColors(
+          ColorUtils.setAlphaComponent(hue, KnowledgeRingView.SEEN_ALPHA), track);
+      default: return track;
     }
   }
 
@@ -535,25 +595,30 @@ public class AnalysisCases {
         toLearnCount++;
       }
     }
+    showRing(knownCount, reviewCount, toLearnCount, set.size(),
+        context.getString(R.string.analysis_knowledge_of, set.size()),
+        new int[] {R.string.known_algorithms_status_known, R.string.known_algorithms_status_review,
+            R.string.known_algorithms_status_to_learn, R.string.analysis_knowledge_unseen});
+  }
+
+  private void showRing(int first, int second, int third, int total, CharSequence denominator,
+      int[] labels) {
     int hue = GUIUtils.themeColor(context, R.attr.timerAccentInk, R.color.lightblue);
     ((KnowledgeRingView) root.findViewById(R.id.vAnalysisKnowledgeRing))
-        .setCounts(knownCount, reviewCount, toLearnCount, set.size(), hue);
+        .setCounts(first, second, third, total, hue);
     ((TextView) root.findViewById(R.id.tvAnalysisKnowledgeKnown))
-        .setText(String.valueOf(knownCount));
+        .setText(String.valueOf(first));
     ((TextView) root.findViewById(R.id.tvAnalysisKnowledgeOf))
-        .setText(context.getString(R.string.analysis_knowledge_of, Integer.valueOf(set.size())));
+        .setText(denominator);
 
     LinearLayout keys = root.findViewById(R.id.llAnalysisKnowledgeKeys);
     keys.removeAllViews();
     LayoutInflater inflater = LayoutInflater.from(context);
     int track = GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.hero_inset);
-    addArcKey(keys, inflater, hue, track, OPAQUE, R.string.known_algorithms_status_known, knownCount);
-    addArcKey(keys, inflater, hue, track, KnowledgeRingView.REVIEW_ALPHA,
-        R.string.known_algorithms_status_review, reviewCount);
-    addArcKey(keys, inflater, hue, track, KnowledgeRingView.SEEN_ALPHA,
-        R.string.known_algorithms_status_to_learn, toLearnCount);
-    addArcKey(keys, inflater, track, track, OPAQUE,
-        R.string.analysis_knowledge_unseen, set.size() - knownCount - reviewCount - toLearnCount);
+    addArcKey(keys, inflater, hue, track, OPAQUE, labels[0], first);
+    addArcKey(keys, inflater, hue, track, KnowledgeRingView.REVIEW_ALPHA, labels[1], second);
+    addArcKey(keys, inflater, hue, track, KnowledgeRingView.SEEN_ALPHA, labels[2], third);
+    addArcKey(keys, inflater, track, track, OPAQUE, labels[3], total - first - second - third);
   }
 
   /** One of the ring's arcs, named and counted beside the swatch that is drawn in that arc. */

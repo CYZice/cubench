@@ -6,7 +6,7 @@
    android:layout_width="match_parent"
    android:layout_height="wrap_content"
    android:layout_marginTop="@dimen/space_m"
-   android:background="@drawable/coach_plan_hero"
+   android:background="?attr/historyCard"
    android:orientation="vertical"
    android:paddingLeft="16dp"
    android:paddingRight="16dp"
@@ -23,7 +23,7 @@
     <ImageView
        android:layout_width="34dp"
        android:layout_height="34dp"
-       android:background="@drawable/coach_hero_icon_tile"
+       android:background="?attr/practiceChip"
        android:importantForAccessibility="no"
        android:padding="8dp"
        android:src="@drawable/ic_trend_up"/>
@@ -35,7 +35,7 @@
        android:layout_marginStart="10dp"
        android:fontFamily="@font/roboto"
        android:text="@string/coach_day_title"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="17sp"
        android:textStyle="bold"/>
 
@@ -46,7 +46,7 @@
        android:layout_marginLeft="8dp"
        android:layout_marginStart="8dp"
        android:layout_weight="1"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12.5sp"/>
   </LinearLayout>
 
@@ -56,7 +56,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="12dp"
-     android:background="@drawable/coach_figure_tile"
+     android:background="?attr/historyInset"
      android:orientation="horizontal"
      android:paddingLeft="12dp"
      android:paddingRight="12dp"
@@ -69,7 +69,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="12dp"
      android:lineSpacingMultiplier="1.15"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="13sp"
      android:visibility="gone"/>
 
@@ -85,7 +85,7 @@
        android:id="@+id/tvCoachTodayDrills"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="14sp"/>
 
     <View
@@ -109,7 +109,7 @@
        android:layout_width="match_parent"
        android:layout_height="1dp"
        android:layout_marginTop="14dp"
-       android:background="@color/hero_divider"/>
+       android:background="?attr/timerDivider"/>
 
     <LinearLayout
        android:layout_width="match_parent"
@@ -121,7 +121,7 @@
       <ImageView
          android:layout_width="34dp"
          android:layout_height="34dp"
-         android:background="@drawable/coach_hero_icon_tile"
+         android:background="?attr/practiceChip"
          android:importantForAccessibility="no"
          android:padding="8dp"
          android:src="@drawable/ic_coach_point_daily"/>
@@ -139,7 +139,7 @@
            android:layout_height="wrap_content"
            android:fontFamily="@font/roboto"
            android:text="@string/coach_daily_title"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:textSize="17sp"
            android:textStyle="bold"/>
 
@@ -147,13 +147,13 @@
            android:id="@+id/tvCoachDailyReps"
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="12.5sp"/>
       </LinearLayout>
 
       <androidx.appcompat.widget.AppCompatButton
          android:id="@+id/buCoachDailyStart"
-         style="@style/AccentGhostButton"
+         style="@style/CoachPracticeButton"
          android:layout_width="wrap_content"
          android:layout_height="40dp"
          android:layout_marginLeft="8dp"
@@ -170,7 +170,7 @@
        android:layout_marginTop="12dp"
        android:lineSpacingMultiplier="1.15"
        android:text="@string/coach_daily_none"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="13sp"
        android:visibility="gone"/>
   </LinearLayout>
@@ -186,7 +186,7 @@
        android:layout_width="match_parent"
        android:layout_height="1dp"
        android:layout_marginTop="14dp"
-       android:background="@color/hero_divider"/>
+       android:background="?attr/timerDivider"/>
 
     <!-- Headed like Today, so its figures are not read as today's. -->
     <LinearLayout
@@ -199,7 +199,7 @@
       <ImageView
          android:layout_width="34dp"
          android:layout_height="34dp"
-         android:background="@drawable/coach_hero_icon_tile"
+         android:background="?attr/practiceChip"
          android:importantForAccessibility="no"
          android:padding="8dp"
          android:src="@drawable/ic_coach_point_plan"/>
@@ -211,7 +211,7 @@
          android:layout_marginStart="10dp"
          android:fontFamily="@font/roboto"
          android:text="@string/coach_day_since"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textSize="17sp"
          android:textStyle="bold"/>
 
@@ -222,7 +222,7 @@
          android:layout_marginLeft="8dp"
          android:layout_marginStart="8dp"
          android:layout_weight="1"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12.5sp"/>
     </LinearLayout>
 

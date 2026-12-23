@@ -4,7 +4,7 @@
    android:layout_width="match_parent"
    android:layout_height="wrap_content"
    android:layout_marginTop="@dimen/space_m"
-   android:background="@drawable/coach_focus_card"
+   android:background="?attr/historyCard"
    android:orientation="vertical"
    android:padding="16dp">
 
@@ -20,7 +20,7 @@
        android:layout_height="wrap_content"
        android:layout_weight="1"
        android:fontFamily="@font/roboto_medium"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="16sp"/>
 
     <!-- The learning set only: how many of the next OLLs to show. -->
@@ -29,8 +29,8 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:layout_marginStart="@dimen/space_s"
-       android:background="@drawable/hero_selector_pill"
-       android:popupBackground="@drawable/dropdown_popup"
+       android:background="?attr/practiceChip"
+       android:popupBackground="?attr/historyCard"
        android:dropDownVerticalOffset="8dp"
        android:visibility="gone"/>
 
@@ -56,7 +56,7 @@
      android:layout_width="wrap_content"
      android:layout_height="wrap_content"
      android:text="@string/learn_pick_own"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="12sp"
      android:visibility="gone"/>
 
@@ -71,6 +71,6 @@
   <androidx.appcompat.widget.AppCompatButton
      android:id="@+id/buCoachPracticeDrill"
      android:layout_marginTop="@dimen/space_m"
-     style="@style/AccentGhostButton"/>
+     style="@style/CoachPracticeButton"/>
 
 </LinearLayout>

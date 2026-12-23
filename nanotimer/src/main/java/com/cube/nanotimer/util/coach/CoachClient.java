@@ -53,8 +53,14 @@ public final class CoachClient {
   private final String coachId;
   private final CoachAccess access;
   private final CoachBeta beta;
+  private final DeepSeekCoach personal;
 
   CoachClient(String baseUrl, String token, String coachId, CoachAccess access, CoachBeta beta) {
+    this(baseUrl, token, coachId, access, beta, null);
+  }
+
+  private CoachClient(String baseUrl, String token, String coachId, CoachAccess access,
+      CoachBeta beta, DeepSeekCoach personal) {
     String base = baseUrl.replaceAll("/+$", "");
     this.planUrl = base + "/v1/plan";
     this.practiceUrl = base + "/v1/practice";
@@ -68,6 +74,7 @@ public final class CoachClient {
     this.coachId = coachId;
     this.access = access;
     this.beta = beta;
+    this.personal = personal;
   }
 
   /**
@@ -75,11 +82,33 @@ public final class CoachClient {
    * with no token is known to the service by its Coach ID alone.
    */
   public static CoachClient configured(Context context) {
+    if (context.getResources().getBoolean(R.bool.personal_coach)) {
+      return null; // DeepSeek mode provides manual plans only.
+    }
     String url = context.getString(R.string.coach_url);
     String token = context.getString(R.string.coach_token);
     return url.isEmpty() ? null
         : new CoachClient(url, token, Options.INSTANCE.getCoachId(), CoachAccess.of(context),
             CoachBeta.of(context));
+  }
+
+  public static CoachClient personal(Context context) {
+    if (!context.getResources().getBoolean(R.bool.personal_coach)) {
+      return null;
+    }
+    return new CoachClient("", "", "", null, null, new DeepSeekCoach(context));
+  }
+
+  public boolean hasPersonalKey() {
+    return personal.hasKey();
+  }
+
+  public void savePersonalKey(String key) throws IOException {
+    personal.saveKey(key);
+  }
+
+  boolean isPersonal() {
+    return personal != null;
   }
 
   /**
@@ -88,7 +117,7 @@ public final class CoachClient {
    * decides at every request; this is what the app offers and shows.
    */
   public boolean hasAccess() {
-    return paidAccess() || beta.letsIn();
+    return isPersonal() || paidAccess() || beta.letsIn();
   }
 
   /**
@@ -96,12 +125,12 @@ public final class CoachClient {
    * first, so such an install is never held for a rating and is not offered the beta.
    */
   public boolean paidAccess() {
-    return !token.isEmpty() || access.letsIn(System.currentTimeMillis());
+    return !isPersonal() && (!token.isEmpty() || access.letsIn(System.currentTimeMillis()));
   }
 
   /** Whether the next plan waits for the last one's stars, which only required mode does. */
   public boolean owesRating() {
-    return beta.owesRating();
+    return !isPersonal() && beta.owesRating();
   }
 
   /**
@@ -110,7 +139,7 @@ public final class CoachClient {
    * in by that, so a purchase that ended says nothing about it.
    */
   public boolean accessEnded() {
-    return access.hasEnded() && !hasAccess();
+    return personal == null && access.hasEnded() && !hasAccess();
   }
 
   /**
@@ -124,6 +153,9 @@ public final class CoachClient {
       return CoachReply.refused(CoachRefusal.NO_ACCESS);
     }
     try {
+      if (personal != null) {
+        return personal.requestPlan(payloadOf(requestBody));
+      }
       Answer answer = post(planUrl, requestBody, READ_TIMEOUT_MS);
       CoachReply reply = answer.body == null ? CoachReply.unreadable()
           : CoachReply.parse(answer.status, answer.body);

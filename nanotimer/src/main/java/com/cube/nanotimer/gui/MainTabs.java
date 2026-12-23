@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.preference.PreferenceManager;
 import android.util.TypedValue;
 import android.view.View;
@@ -42,8 +43,15 @@ final class MainTabs {
   @SuppressWarnings("deprecation")
   static void show(Activity activity, Intent intent) {
     intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-    activity.startActivity(intent, ActivityOptions.makeCustomAnimation(activity, 0, 0).toBundle());
-    // Some Android versions still animate the task change when the target already exists.
-    activity.overridePendingTransition(0, 0);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      // Keep the window handoff on the same surface color as both tab hosts.
+      int background = color(activity, R.attr.timerPaper);
+      activity.startActivity(intent, ActivityOptions
+          .makeCustomAnimation(activity, 0, 0, background).toBundle());
+      activity.overridePendingTransition(0, 0, background);
+    } else {
+      activity.startActivity(intent, ActivityOptions.makeCustomAnimation(activity, 0, 0).toBundle());
+      activity.overridePendingTransition(0, 0);
+    }
   }
 }

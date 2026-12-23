@@ -35,4 +35,8 @@
 
 先在项目根目录的 `local.properties` 设置 `coach.url`，指向你有权限使用的 HTTPS 教练后端。服务接收客户端的 `POST /v1/plan` 并返回训练计划；按日练习等能力由对应的服务接口提供。`CoachPayload` 和 `CoachPlan` 定义数据格式，`CoachClient` 定义 Android 端的请求。
 
-使用 `tools/build-github-apk.ps1 -GradleArgs '-PgithubCoach'` 构建。GitHub APK 只包含服务地址，不包含 `coach.token`。由服务端授权设备，或在 App 内兑换后端签发的访问码。不加 `-PgithubCoach` 时，GitHub APK 不启用在线教练。
+使用 `tools/build-github-apk.ps1 -GradleArgs '-PgithubCoach'` 构建。GitHub APK 只包含服务地址，不包含 `coach.token`。由服务端授权设备，或在 App 内兑换后端签发的访问码。
+
+手机直连的手动教练用 `tools/build-github-apk.ps1 -GradleArgs '-PpersonalCoach'` 构建，无需配置教练服务。首次使用时在「分析 → 计划」填写 DeepSeek API 密钥。
+
+只有点击「生成计划」或「更新计划」才向 DeepSeek 发送复原统计。首次需要当前分组有 100 次有效 CFOP 复原；后续按原版的一周、至少 25 次新复原和 15 分钟休息窗口判断。常驻专项、每日练习和进度在手机上计算，不需要密钥或网络；每日练习随写好的计划显示。

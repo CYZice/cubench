@@ -50,6 +50,7 @@ def releaseKeyAlias = localProperties.getProperty('release.keyAlias') ?: System.
 def githubUpdates = project.hasProperty('githubUpdates')
 def githubCoach = githubUpdates && project.hasProperty('githubCoach')
 def githubCoachUrl = githubCoach ? releaseCoachUrl : ''
+def personalCoach = project.hasProperty('personalCoach')
 if (githubCoach) {
     def endpoint = new URI(githubCoachUrl)
     if (endpoint.scheme != 'https' || !endpoint.host || endpoint.userInfo
@@ -84,7 +85,7 @@ android {
         minSdkVersion 21
         compileSdkVersion 36
         targetSdkVersion 36
-        versionCode 94
+        versionCode 97
         versionName project.property('cubenchVersion')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -95,10 +96,11 @@ android {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
             resValue 'bool', 'github_updates_enabled', 'false'
-            resValue 'string', 'coach_url', localProperties.getProperty('coach.url', '')
+            resValue 'bool', 'personal_coach', personalCoach.toString()
+            resValue 'string', 'coach_url', personalCoach ? '' : localProperties.getProperty('coach.url', '')
             // -PnoCoachToken builds the view of an install that has not paid for the coach.
             resValue 'string', 'coach_token',
-                project.hasProperty('noCoachToken') ? '' : localProperties.getProperty('coach.token', '')
+                personalCoach || project.hasProperty('noCoachToken') ? '' : localProperties.getProperty('coach.token', '')
             resValue 'bool', 'coach_purchase_debug', 'true'
             resValue 'string', 'usage_integrity_project', integrityProject
         }
@@ -106,8 +108,10 @@ android {
             // The owner's own APK only, while the gate is on (see releaseCoach). Until each install
             // has its own identity (C2) a token here is one shared by every user who has the APK.
             resValue 'bool', 'github_updates_enabled', githubUpdates.toString()
-            resValue 'string', 'coach_url', githubUpdates ? githubCoachUrl : releaseCoachUrl
-            resValue 'string', 'coach_token', githubUpdates ? '' : releaseCoachToken
+            resValue 'bool', 'personal_coach', personalCoach.toString()
+            resValue 'string', 'coach_url', personalCoach ? '' :
+                (githubUpdates ? githubCoachUrl : releaseCoachUrl)
+            resValue 'string', 'coach_token', githubUpdates || personalCoach ? '' : releaseCoachToken
             resValue 'bool', 'coach_purchase_debug', (!githubUpdates && releasePurchaseDebug).toString()
             resValue 'string', 'usage_integrity_project', integrityProject
             if (releaseStoreFile) {

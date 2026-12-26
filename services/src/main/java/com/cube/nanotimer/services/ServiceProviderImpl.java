@@ -111,7 +111,7 @@ public class ServiceProviderImpl implements ServiceProvider {
   private final int HISTORY_PAGE_SIZE = 20;
   private final int SESSION_TIMES_COUNT = 12;
   private final int MAX_AVERAGE_COUNT = 100;
-  private final int MIN_TIMES_BEFORE_PB_FLAG = 12;
+  private final int MIN_TIMES_BEFORE_PB_FLAG = DB.MIN_TIMES_BEFORE_PB_FLAG;
 
   public ServiceProviderImpl(SQLiteDatabase db) {
     this.db = db;
@@ -822,6 +822,7 @@ public class ServiceProviderImpl implements ServiceProvider {
     q.append("     , ").append(DB.COL_TIMEHISTORY_SMARTCUBE_STOPPED_STEP);
     q.append("     , ").append(DB.COL_TIMEHISTORY_TIME_BEFORE_DNF);
     q.append("     , ").append(DB.COL_TIMEHISTORY_AVG_PB);
+    q.append("     , ").append(DB.COL_TIMEHISTORY_SCORE_BEFORE_CUBE_CORRECTION);
     if (withAverages) {
       for (String column : AverageRecordsStore.COLUMNS) {
         q.append("     , ").append(column);
@@ -854,10 +855,10 @@ public class ServiceProviderImpl implements ServiceProvider {
         SolveTime st;
         if (withAverages) {
           SolveTimeAverages sta = new SolveTimeAverages();
-          sta.setAvgOf5(getCursorLong(cursor, 12));
-          sta.setAvgOf12(getCursorLong(cursor, 13));
-          sta.setAvgOf50(getCursorLong(cursor, 14));
-          sta.setAvgOf100(getCursorLong(cursor, 15));
+          sta.setAvgOf5(getCursorLong(cursor, 13));
+          sta.setAvgOf12(getCursorLong(cursor, 14));
+          sta.setAvgOf50(getCursorLong(cursor, 15));
+          sta.setAvgOf100(getCursorLong(cursor, 16));
           st = sta;
         } else {
           st = new SolveTime();
@@ -871,6 +872,7 @@ public class ServiceProviderImpl implements ServiceProvider {
         st.setPb(cursor.getInt(6) == 1);
         st.setTimeBeforeDnf(getCursorLong(cursor, 10));
         st.setAverageRecords(AverageRecordsStore.sizes(cursor.getInt(11), solveType.isBlind()));
+        st.setScoreBeforeCubeCorrection(getCursorLong(cursor, 12));
         st.setSolveType(solveType);
         if (solveType.hasSteps()) {
           List<Long> stepTimes = getSolveTimeSteps(st.getId());

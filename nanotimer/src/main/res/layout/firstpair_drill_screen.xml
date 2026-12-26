@@ -131,7 +131,7 @@
     <!-- Gives up a botched rep (a cross built wrong): it spends the rep, as on the case drill. -->
     <Button
        android:id="@+id/btFirstPairSkip"
-       style="@style/DrillGhostButton"
+       style="@style/CubenchDrillSecondaryButton"
        android:layout_width="wrap_content"
        android:layout_gravity="center_horizontal"
        android:layout_marginTop="8dp"

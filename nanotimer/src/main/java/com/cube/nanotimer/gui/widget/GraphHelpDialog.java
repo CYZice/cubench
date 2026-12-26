@@ -14,7 +14,7 @@ import com.cube.nanotimer.R;
  */
 public class GraphHelpDialog extends NanoTimerBottomSheetFragment {
 
-  /** The graph screen is landscape only, so the usual cap leaves the last column clipped. */
+  /** Leave room for the complete guide when the phone is sideways. */
   @Override
   protected float maxHeightRatio() {
     return 0.95f;

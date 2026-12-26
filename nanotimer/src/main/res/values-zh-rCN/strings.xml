@@ -32,6 +32,10 @@
   <string name="action">操作</string>
   <string name="rename">重命名</string>
   <string name="edit">编辑</string>
+  <string name="edit_solve_time">编辑成绩</string>
+  <string name="edit_solve_time_penalty">请输入加罚前的成绩，保留 +2。</string>
+  <string name="edit_solve_time_invalid">请输入有效成绩，例如 9.455 或 1:05.120。</string>
+  <string name="edit_solve_time_use_original">填入原成绩</string>
   <string name="cancel">取消</string>
   <string name="confirm">确认</string>
   <string name="solve_type_already_exists">已存在同名计时类型</string>
@@ -937,10 +941,10 @@
   <string name="acc100_label">成功率 100 次</string>
   <string name="stat_to_show">统计项</string>
   <string name="history_all_statistics">全部统计</string>
-  <string name="history_recent_charts">最近 %1$d 次走势</string>
+  <string name="history_all_solves_trend">全部成绩走势</string>
   <string name="history_group_best">分组最佳</string>
   <string name="history_stats_summary">成绩概览</string>
-  <string name="history_chart_details">详细图表</string>
+  <string name="history_chart_details">其他图表</string>
   <string name="history_step_heading">平均分段耗时</string>
   <string name="history_no_step_data">这个分组还没有智能魔方分段记录。</string>
   <string name="history_cases_oll">OLL 表现</string>
@@ -1894,4 +1898,5 @@
   <string name="analysis_filter_all_types">全部类型</string>
   <string name="analysis_filter_matches">符合条件的情况</string>
   <string name="analysis_filter_other_matches">其他符合条件的情况</string>
+  <string name="drill_cross_scramble_notation">打乱：%1$s</string>
 </resources>

@@ -15,6 +15,7 @@ public class SolveTime implements Serializable {
 
   private long timestamp;
   private long time;
+  private Long scoreBeforeCubeCorrection;
   private Long timeBeforeDnf;
   private boolean plusTwo;
   private boolean pb;
@@ -63,6 +64,15 @@ public class SolveTime implements Serializable {
 
   public void setTime(long time) {
     this.time = time;
+  }
+
+  /** The original unpenalized phone score, kept only for automatically corrected legacy solves. */
+  public Long getScoreBeforeCubeCorrection() {
+    return scoreBeforeCubeCorrection;
+  }
+
+  public void setScoreBeforeCubeCorrection(Long scoreBeforeCubeCorrection) {
+    this.scoreBeforeCubeCorrection = scoreBeforeCubeCorrection;
   }
 
   public boolean isPlusTwo() {

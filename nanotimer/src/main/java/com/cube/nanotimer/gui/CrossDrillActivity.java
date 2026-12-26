@@ -150,6 +150,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The whole rep line, since the beat scales it. */
   private View lastRepRow;
   private Button btDone;
+  private TextView tvScramble;
   private CrossSolutionPanel panel;
   private View repWash;
   private View repBadge;
@@ -205,6 +206,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     repSplit = findViewById(R.id.vDrillRepSplit);
     lastRepRow = findViewById(R.id.llDrillLastRep);
     btDone = findViewById(R.id.btDrillCrossDone);
+    tvScramble = findViewById(R.id.tvDrillCrossScramble);
     panel = findViewById(R.id.crossSolutionPanel);
     repWash = findViewById(R.id.drillRepWash);
     repBadge = findViewById(R.id.tvDrillCrossBadge);
@@ -286,6 +288,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     betweenReps = true;
     session.review(reviewScramble, reviewTurns);
     session.resetToStart();
+    showScrambleText(reviewScramble);
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     cube.setStickering(CubeStickering.crossAndCentres(session.getCrossEdges()));
     findViewById(R.id.llDrillCrossProgress).setVisibility(View.GONE);
@@ -378,6 +381,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     if (cubeReady && !betweenReps && session.isRunning()
         && (goal != Goal.CROSS || session.getMoveCount() == 0)) {
       handler.removeCallbacks(executionTick);
+      tvScramble.setVisibility(View.GONE);
       showStatus(getString(R.string.drill_cross_dealing));
       dealScramble(0);
     }
@@ -407,6 +411,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     CrossDrillRep rep = session.onMove(move);
     if (first) {
       handler.removeCallbacks(planningRanOut);
+      tvScramble.setVisibility(View.INVISIBLE);
     }
     if (rep != null) {
       onRepFinished(rep); // which brings the colours back, so greying first would only flicker
@@ -443,6 +448,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     handler.removeCallbacks(planningRanOut);
     handler.removeCallbacks(stalledHint);
     betweenReps = true;
+    tvScramble.setVisibility(View.GONE);
     lastRepRow.setVisibility(View.VISIBLE);
     statusPill.setVisibility(View.GONE); // the split under the count says what it used to
     showRepStrip(session.getReps().size() - 1);
@@ -600,6 +606,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void showScramble(String scramble) {
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     showGoalStickers();
+    showScrambleText(scramble);
     setProgress(session.getReps().size() + 1, session.getSpec().getReps());
     showRepStrip(session.getReps().size());
     if (goal == Goal.CROSS) {
@@ -608,6 +615,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
     if (cubeReady) {
       startPlanning();
     }
+  }
+
+  private void showScrambleText(String scramble) {
+    tvScramble.setText(getString(R.string.drill_cross_scramble_notation, scramble));
+    tvScramble.setVisibility(View.VISIBLE);
   }
 
   private void showGoalStickers() {
@@ -703,6 +715,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
         if (goal == Goal.CROSS) {
           cube.setStickering(CubeStickering.allGrey());
         }
+        tvScramble.setVisibility(View.INVISIBLE);
         showStatus(getString(R.string.drill_cross_planning_over));
       }
     }

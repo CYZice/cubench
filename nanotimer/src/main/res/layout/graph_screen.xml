@@ -7,9 +7,8 @@
    android:layout_width="match_parent"
    android:layout_height="match_parent">
 
-  <!-- What is being drawn, and every control that changes it, on one line: the graph under it is
-       the screen, and every row this card grows comes out of the plot. -->
-  <FrameLayout
+  <LinearLayout
+     android:orientation="vertical"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="@dimen/space_xs"
@@ -72,12 +71,21 @@
          android:popupBackground="@drawable/dropdown_popup"
          android:dropDownVerticalOffset="8dp"/>
 
+    </LinearLayout>
+
+    <LinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:orientation="horizontal"
+       android:gravity="center_vertical"
+       android:paddingStart="@dimen/space_m"
+       android:paddingEnd="@dimen/space_s"
+       android:paddingBottom="@dimen/space_s">
       <!-- Three graphs, all three named: the choice is the screen's main one and short enough to
            show whole. -->
       <LinearLayout
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
-         android:layout_marginStart="@dimen/space_s"
          android:orientation="horizontal"
          android:background="@drawable/view_segment_group"
          android:padding="3dp">
@@ -112,7 +120,7 @@
 
     </LinearLayout>
 
-  </FrameLayout>
+  </LinearLayout>
 
   <!-- The chart takes everything left, on a card whose plot is recessed a shade into it. -->
   <FrameLayout

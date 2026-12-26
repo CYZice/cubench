@@ -40,6 +40,10 @@
   <string name="action">Action</string>
   <string name="rename">Rename</string>
   <string name="edit">Edit</string>
+  <string name="edit_solve_time">Edit time</string>
+  <string name="edit_solve_time_penalty">Enter the time before the +2 penalty.</string>
+  <string name="edit_solve_time_invalid">Enter a valid time, such as 9.455 or 1:05.120.</string>
+  <string name="edit_solve_time_use_original">Use original time</string>
   <string name="cancel">Cancel</string>
   <string name="confirm">Confirm</string>
   <string name="solve_type_already_exists">A solve type with the same name already exists</string>
@@ -970,10 +974,10 @@
   <string name="history_statistics">Statistics</string>
   <string name="history_smart_analysis">Smart analysis</string>
   <string name="history_all_statistics">All stats</string>
-  <string name="history_recent_charts">Last %1$d solves</string>
+  <string name="history_all_solves_trend">All solves</string>
   <string name="history_group_best">Group best</string>
   <string name="history_stats_summary">Overview</string>
-  <string name="history_chart_details">Chart details</string>
+  <string name="history_chart_details">Other charts</string>
   <string name="history_step_heading">Average phase times</string>
   <string name="history_no_step_data">No smart cube splits in this group yet.</string>
   <string name="history_cases_oll">OLL cases</string>
@@ -2111,4 +2115,5 @@
   <string name="analysis_filter_all_types">All types</string>
   <string name="analysis_filter_matches">Matching cases</string>
   <string name="analysis_filter_other_matches">Other matching cases</string>
+  <string name="drill_cross_scramble_notation">Scramble: %1$s</string>
 </resources>

@@ -2,7 +2,6 @@ package com.cube.nanotimer.gui;
 
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.Editor;
-import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
@@ -94,8 +93,7 @@ public class GraphActivity extends NanoTimerActivity implements TimeChangedHandl
   private int defaultColor = R.color.graph_series;
 
   /**
-   * How much of the history the graph draws. A stretch of time, or — for the one that mirrors the
-   * history screen's trend line — a count of solves.
+   * How much of the history the graph draws: a stretch of time or a count of solves.
    *
    * <p>Order matters: these line up with {@code @array/graph_periods}, and the choice is
    * remembered by position. New entries go on the end, or every user's saved period shifts.
@@ -106,11 +104,7 @@ public class GraphActivity extends NanoTimerActivity implements TimeChangedHandl
     MONTH(31),
     YEAR(365),
     ALL(0),
-    /**
-     * The window the history screen draws its trend over, with the detail a graph can add. The
-     * count is named in {@code @string/graph_period_last_50}, so the two move together.
-     */
-    LAST_SOLVES(0, MainScreenActivity.TREND_SIZE);
+    LAST_SOLVES(0, 50);
 
     private final int days;
     private final int solves; // 0 for a period measured in days
@@ -209,10 +203,6 @@ public class GraphActivity extends NanoTimerActivity implements TimeChangedHandl
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
-    // Asked here rather than in the manifest: a phone's width cannot hold the control row, a tablet's can.
-    if (getResources().getConfiguration().smallestScreenWidthDp < 600) {
-      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-    }
     super.onCreate(savedInstanceState);
     setContentView(R.layout.graph_screen);
 
@@ -322,12 +312,6 @@ public class GraphActivity extends NanoTimerActivity implements TimeChangedHandl
     // Last: picking a period loads the data, which needs both charts and the graph type to be set.
     spPeriod = (Spinner) findViewById(R.id.spPeriod);
     configureSpinner(spPeriod, R.array.graph_periods, "period");
-    // Opened on a period of its own (the history screen's trend leads here), rather than on the
-    // one last picked. It is then remembered like any other choice.
-    Period requested = (Period) getIntent().getSerializableExtra("period");
-    if (requested != null) {
-      spPeriod.setSelection(requested.ordinal());
-    }
   }
 
   /** The three graphs as a segmented control: the choice the screen is mostly about. */

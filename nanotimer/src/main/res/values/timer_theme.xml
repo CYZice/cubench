@@ -15,6 +15,8 @@
   <attr name="practiceSelection" format="color"/>
   <attr name="practiceChip" format="reference"/>
   <attr name="practiceTrack" format="color"/>
+  <attr name="practicePrimaryBackground" format="reference"/>
+  <attr name="practiceOnAccent" format="color|reference"/>
   <attr name="analysisFilterDialogTheme" format="reference"/>
   <attr name="historyCard" format="reference"/>
   <attr name="historyInset" format="reference"/>
@@ -66,6 +68,8 @@
     <item name="practiceSelection">#375761</item>
     <item name="practiceChip">@drawable/row_chip</item>
     <item name="practiceTrack">@color/hero_inset</item>
+    <item name="practicePrimaryBackground">@drawable/hero_start_button</item>
+    <item name="practiceOnAccent">@color/on_accent_ink</item>
     <item name="historyCard">@drawable/analysis_card</item>
     <item name="historyInset">@drawable/view_segment_group</item>
   </style>
@@ -74,6 +78,8 @@
     <item name="practiceSelection">#E9D8CA</item>
     <item name="practiceChip">@drawable/history_inset_light</item>
     <item name="practiceTrack">#E6DCD0</item>
+    <item name="practicePrimaryBackground">@drawable/drill_setup_start_light</item>
+    <item name="practiceOnAccent">@color/white</item>
     <item name="analysisFilterDialogTheme">@style/CubenchAnalysisFilterLightDialog</item>
     <item name="historyCard">@drawable/history_card_light</item>
     <item name="historyInset">@drawable/history_inset_light</item>
@@ -128,6 +134,16 @@
     <item name="android:background">?attr/practiceChip</item>
     <item name="android:textColor">?attr/timerAccentInk</item>
     <item name="android:textAllCaps">false</item>
+  </style>
+
+  <style name="CubenchDrillPrimaryButton" parent="HeroStartButton">
+    <item name="android:background">?attr/practicePrimaryBackground</item>
+    <item name="android:textColor">?attr/practiceOnAccent</item>
+  </style>
+
+  <style name="CubenchDrillSecondaryButton" parent="DrillGhostButton">
+    <item name="android:background">@drawable/cubench_drill_secondary</item>
+    <item name="android:textColor">?attr/timerInk</item>
   </style>
 
   <style name="CubenchMainTab">

@@ -42,7 +42,7 @@ public class SmartCubeSolveController
   public interface Listener {
     void onCubeAutoStart();
 
-    void onCubeAutoStop();
+    void onCubeAutoStop(Long cubeDurationMs);
 
     void onScrambleFollowChanged();
   }
@@ -63,6 +63,7 @@ public class SmartCubeSolveController
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
   // The window the cube has after a tap to finish the solve it was stopped in.
   private final StopSettle settle = new StopSettle();
+  private final AutoSolveClock autoClock = new AutoSolveClock();
   private final Runnable handover = this::recordMoves;
 
   private CubeConnection connection;
@@ -113,7 +114,7 @@ public class SmartCubeSolveController
    * @param cubeDriven true when the cube may auto-stop this solve (3x3, connected)
    * @param followable true when the scramble can be followed + auto-started (3x3 full scramble)
    * @param blind true when the solve type is a blindfolded one, which turns both automatic ends of
-   *     the solve off (see {@link #onTimerStarted()})
+   *     the solve off (see {@link #onTimerStarted(boolean)})
    * @param endsSolved true when the solve is meant to finish on a solved cube, which is what makes
    *     an unsolved stop worth judging. A practice state (a cross, an F2L case) ends unsolved by
    *     design, so its stop earns nothing and waits for nothing; its late moves are still the
@@ -150,7 +151,8 @@ public class SmartCubeSolveController
    * one they stop, after the blindfold is off. Stopping at the solved state would quietly record a
    * time nobody achieved.
    */
-  public void onTimerStarted() {
+  public void onTimerStarted(boolean automatic) {
+    autoClock.onStart(automatic);
     timerStartMs = System.currentTimeMillis(); // the cube's stamps are fitted to this same clock
     SmartCubeManager.INSTANCE.setSolving(true); // no gyro reconnect under a running solve
     usedPickup = null; // whatever the last solve was read through is not this one's
@@ -176,6 +178,7 @@ public class SmartCubeSolveController
    * main thread.
    */
   public void onTimerStopped(Runnable onRecorded) {
+    autoClock.reset();
     // A solve the cube drove has a breakdown as far as its milestones went, whether or not it
     // reached solved — a botched PLL is exactly the solve worth looking at. What still earns none is
     // a method the milestones never fitted, or a prefix too short to tell the methods apart.
@@ -388,6 +391,7 @@ public class SmartCubeSolveController
     if (connection != this.connection) {
       this.connection = connection;
       deliveredState = null; // another connection's state says nothing about this one
+      autoClock.reset();
       reevaluate();
     }
   }
@@ -411,6 +415,7 @@ public class SmartCubeSolveController
     pickup = null;
     pickupRead = false;
     lastSolveMoveHostMs = 0;
+    autoClock.reset();
     if (!followable || scramble == null || !SmartCubeManager.INSTANCE.isConnected()) {
       phase = Phase.INACTIVE;
       notifyChanged();
@@ -448,6 +453,8 @@ public class SmartCubeSolveController
   @Override
   public void onState(CubeState state) {
     deliveredState = state;
+    boolean autoStop = phase == Phase.RUNNING && state.isSolved() && sawUnsolved && stopsItself();
+    Long cubeDurationMs = autoClock.onState(autoStop);
     long nowMs = System.currentTimeMillis();
     // Past the window the cube is being handled, and a state from there would let the detectors
     // mark milestones the solve itself never reached.
@@ -461,9 +468,9 @@ public class SmartCubeSolveController
       case RUNNING:
         if (!state.isSolved()) {
           sawUnsolved = true;
-        } else if (sawUnsolved && stopsItself()) {
+        } else if (autoStop) {
           phase = Phase.INACTIVE;
-          listener.onCubeAutoStop();
+          listener.onCubeAutoStop(cubeDurationMs);
         }
         break;
       case NEEDS_SOLVE:
@@ -494,6 +501,7 @@ public class SmartCubeSolveController
 
   @Override
   public void onMove(CubeMove move) {
+    autoClock.onMove(move);
     if (!gyroReference.isSet()) {
       // The connection takes the reference, but a cube's gyro stream can start later than the two
       // seconds it waits. Turning one proves there is a cube in a hand, so ask again.

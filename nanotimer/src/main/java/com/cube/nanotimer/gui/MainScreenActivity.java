@@ -39,6 +39,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
@@ -73,6 +74,8 @@ import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.backup.BackupRestorer;
+import com.cube.nanotimer.util.chart.ChartData;
+import com.cube.nanotimer.util.chart.ChartUtils;
 import com.cube.nanotimer.util.coach.CoachBeta;
 import com.cube.nanotimer.util.coach.CoachInvitation;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
@@ -102,6 +105,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -227,7 +231,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     "text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream" };
 
   /** Number of solves in the recent trend window. */
-  static final int TREND_SIZE = 50;
 
   /** Refreshes the date headings when a day rolls over. */
   private static final long TIME_AGO_TICK_MS = 30000;
@@ -299,10 +302,15 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     statisticsTrend.setNoDataText(getString(R.string.no_data_found));
     statisticsTrend.setNoDataTextColor(MainTabs.color(this, R.attr.timerMutedInk));
     statisticsTrend.getDescription().setEnabled(false);
-    statisticsTrend.getLegend().setEnabled(false);
+    Legend trendLegend = statisticsTrend.getLegend();
+    trendLegend.setTextColor(timeInk);
+    trendLegend.setForm(Legend.LegendForm.LINE);
+    trendLegend.setVerticalAlignment(Legend.LegendVerticalAlignment.TOP);
+    trendLegend.setDrawInside(false);
     statisticsTrend.getXAxis().setPosition(com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
     statisticsTrend.getXAxis().setGranularity(1f);
     statisticsTrend.getXAxis().setDrawGridLines(false);
+    statisticsTrend.getXAxis().setAvoidFirstLastClipping(true);
     statisticsTrend.getXAxis().setTextColor(timeInk);
     statisticsTrend.getAxisRight().setEnabled(false);
     statisticsTrend.getAxisLeft().setTextColor(timeInk);
@@ -320,8 +328,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       @Override
       public void onValueSelected(Entry entry, Highlight highlight) {
         statisticsTrend.highlightValue(null, false);
-        DialogUtils.showFragment(MainScreenActivity.this, HistoryDetailDialog.newInstance(
-            (SolveTime) entry.getData(), curCubeType, MainScreenActivity.this));
+        if (entry.getData() instanceof SolveTime) {
+          DialogUtils.showFragment(MainScreenActivity.this, HistoryDetailDialog.newInstance(
+              (SolveTime) entry.getData(), curCubeType, MainScreenActivity.this));
+        }
       }
 
       @Override
@@ -344,9 +354,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         openSolveTypePicker();
       }
     });
-    historyGraphs.setOnClickListener(view -> openGraph(GraphActivity.Period.LAST_SOLVES));
-    ((TextView) findViewById(R.id.tvStatisticsTrendTitle))
-        .setText(getString(R.string.history_recent_charts, TREND_SIZE));
+    historyGraphs.setOnClickListener(view -> openGraph());
     findViewById(R.id.openAllStatistics).setOnClickListener(view -> openStatPicker(-1));
     findViewById(R.id.openSmartAnalysis).setOnClickListener(view -> openAnalysis());
     findViewById(R.id.openAlgorithmLibrary).setOnClickListener(view -> openAlgorithmLibrary());
@@ -570,14 +578,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     startActivityForResult(i, ANALYSIS_REQUEST_CODE);
   }
 
-  /** @param period the period to open on, or null to open on whichever was last used */
-  private void openGraph(GraphActivity.Period period) {
+  private void openGraph() {
     Intent i = new Intent(this, GraphActivity.class);
     i.putExtra("cubeType", curCubeType);
     i.putExtra("solveType", curSolveType);
-    if (period != null) {
-      i.putExtra("period", period);
-    }
     startActivity(i);
   }
 
@@ -1164,7 +1168,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     if (selection == null || selection.getId() <= 0) {
       return;
     }
-    App.INSTANCE.getService().getLastSolves(selection, TREND_SIZE,
+    App.INSTANCE.getService().getHistory(selection, 0,
         new DataCallback<SolveHistory>() {
           @Override
           public void onData(SolveHistory history) {
@@ -1172,30 +1176,55 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
               if (request != trendRequest || curSolveType != selection) {
                 return;
               }
-              List<SolveTime> solves = history.getSolveTimes();
+              List<SolveTime> solves = new ArrayList<>(history.getSolveTimes());
+              Collections.reverse(solves);
               List<Entry> points = new ArrayList<>();
-              for (int i = solves.size() - 1; i >= 0; i--) {
+              for (int i = 0; i < solves.size(); i++) {
                 SolveTime solve = solves.get(i);
                 if (solve.getTime() > 0) {
-                  points.add(new Entry(solves.size() - i, solve.getTime() / 1000f, solve));
+                  points.add(new Entry(i + 1, solve.getTime() / 1000f, solve));
                 }
               }
               if (points.isEmpty()) {
                 statisticsTrend.clear();
               } else {
-                LineDataSet series = new LineDataSet(points, getString(R.string.statistics_charts));
+                LineDataSet series = new LineDataSet(points, getString(R.string.times));
                 int accent = MainTabs.color(MainScreenActivity.this, R.attr.timerAccentInk);
                 series.setColor(accent);
                 series.setCircleColor(accent);
                 series.setCircleRadius(2f);
                 series.setDrawCircleHole(false);
                 series.setDrawValues(false);
-                statisticsTrend.setData(new LineData(series));
+                LineData trend = new LineData(series);
+                if (!selection.isBlind()) {
+                  addTrendAverage(trend, solves, 5, R.string.ao5, R.color.graph_ao5, false);
+                }
+                addTrendAverage(trend, solves, 12, R.string.ao12, R.color.graph_ao12, selection.isBlind());
+                statisticsTrend.getXAxis().setAxisMinimum(1f);
+                statisticsTrend.getXAxis().setAxisMaximum(Math.max(2, solves.size()));
+                statisticsTrend.setData(trend);
+                statisticsTrend.fitScreen();
                 statisticsTrend.invalidate();
               }
             });
           }
         });
+  }
+
+  private void addTrendAverage(LineData trend, List<SolveTime> solves, int size, int label, int color,
+      boolean blind) {
+    List<Entry> points = new ArrayList<>();
+    for (ChartData point : ChartUtils.rollingAverages(solves, size, blind)) {
+      points.add(new Entry(point.getSolveIndex() + 1, point.getData() / 1000f));
+    }
+    if (!points.isEmpty()) {
+      LineDataSet average = new LineDataSet(points, getString(label));
+      average.setColor(ContextCompat.getColor(this, color));
+      average.setDrawCircles(false);
+      average.setDrawValues(false);
+      average.setHighlightEnabled(false);
+      trend.addDataSet(average);
+    }
   }
 
   private void refreshRecentTimes() {

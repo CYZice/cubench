@@ -25,6 +25,7 @@ import android.view.ViewGroup;
 import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -273,6 +274,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     FontFitTextView tvScramble = (FontFitTextView) v.findViewById(R.id.tvScramble);
 
     v.findViewById(R.id.buPlusTwo).setEnabled(!solveTime.isDNF());
+    v.findViewById(R.id.buEditTime).setVisibility(solveTime.isDNF() ? View.GONE : View.VISIBLE);
     ((Button) v.findViewById(R.id.buDNF))
         .setText(solveTime.canUndoDNF() ? R.string.undo_dnf : R.string.DNF);
     v.findViewById(R.id.imgPb).setVisibility(solveTime.isPb() ? View.VISIBLE : View.GONE);
@@ -387,6 +389,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
 
   /** The actions on the solve, wired once: each reads whichever solve the sheet is showing. */
   private void setUpActions(View v) {
+    v.findViewById(R.id.buEditTime).setOnClickListener(button -> editTime(v, solveTime));
     v.findViewById(R.id.buPlusTwo).setOnClickListener(new OnClickListener() {
       @Override
       public void onClick(View view) {
@@ -1760,12 +1763,82 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     return FormatterService.INSTANCE.formatSolveTime(timeMs);
   }
 
+  private void editTime(View content, SolveTime solve) {
+    long penalty = solve.isPlusTwo() ? SolveTime.PLUS_TWO_PENALTY_MS : 0;
+    long base = solve.getTime() - penalty;
+    View form = getActivity().getLayoutInflater().inflate(R.layout.edittext_field, null);
+    ((TextView) form.findViewById(R.id.tvDialogTitle)).setText(R.string.edit_solve_time);
+    EditText input = form.findViewById(R.id.tfName);
+    input.setSingleLine(true);
+    input.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.:,"));
+    input.setText(FormatterService.INSTANCE.formatSolveTime(base, null, true));
+    input.setSelectAllOnFocus(true);
+    if (penalty != 0) {
+      TextView note = new TextView(getActivity());
+      note.setText(R.string.edit_solve_time_penalty);
+      ((LinearLayout) form).addView(note);
+    }
+    android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(
+        getActivity(), R.style.NanoTimerDialogTheme)
+        .setView(form)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.save, null);
+    Long original = solve.getScoreBeforeCubeCorrection();
+    if (original != null && original != base) {
+      builder.setNeutralButton(R.string.edit_solve_time_use_original, null);
+    }
+    android.app.AlertDialog editor = builder.create();
+    editor.show();
+    if (original != null && original != base) {
+      editor.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(button ->
+          input.setText(FormatterService.INSTANCE.formatSolveTime(original, null, true)));
+    }
+    editor.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+      String value = input.getText().toString().trim().replace(',', '.');
+      if (!value.matches("(?:[0-9]+:[0-5]?[0-9]|[0-9]+)(?:\\.[0-9]{1,3})?")) {
+        input.setError(getString(R.string.edit_solve_time_invalid));
+        return;
+      }
+      if (!value.contains(".")) {
+        value += ".000";
+      } else if (value.length() - value.indexOf('.') == 2) {
+        value += "00";
+      }
+      Long duration = FormatterService.INSTANCE.unformatPlainSolveTime(value);
+      if (duration == null || duration <= 0 || duration > Integer.MAX_VALUE - penalty) {
+        input.setError(getString(R.string.edit_solve_time_invalid));
+        return;
+      }
+      editor.dismiss();
+      if (duration == base) {
+        return;
+      }
+      solve.setTime(duration + penalty);
+      saveTime(solve, () -> {
+        if (solveTime == solve && dialog.isShowing()) {
+          bindSolve(content);
+        }
+      });
+    });
+  }
+
   private void saveTime(final SolveTime solveTime) {
+    saveTime(solveTime, null);
+  }
+
+  private void saveTime(final SolveTime solveTime, Runnable onSaved) {
     App.INSTANCE.getService().saveTime(solveTime, new DataCallback<SolveAverages>() {
       @Override
       public void onData(SolveAverages data) {
         if (handler != null) { // a dialog Android recreated has none
           handler.onTimeChanged(solveTime);
+        }
+        if (onSaved != null) {
+          view.post(() -> {
+            if (isAdded()) {
+              onSaved.run();
+            }
+          });
         }
       }
     });

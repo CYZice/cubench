@@ -43,7 +43,7 @@
 
   <LinearLayout style="@style/StatisticsCard">
     <LinearLayout style="@style/StatisticsHeader">
-      <TextView android:id="@+id/tvStatisticsTrendTitle" style="@style/StatisticsTitle"/>
+      <TextView android:text="@string/history_all_solves_trend" style="@style/StatisticsTitle"/>
       <TextView android:id="@+id/openHistoryGraphs"
           android:text="@string/history_chart_details" style="@style/HistoryAction"/>
     </LinearLayout>
@@ -51,7 +51,7 @@
     <com.github.mikephil.charting.charts.LineChart
         android:id="@+id/statisticsTrend"
         android:layout_width="match_parent"
-        android:layout_height="176dp"/>
+        android:layout_height="224dp"/>
   </LinearLayout>
 
   <LinearLayout android:id="@+id/statisticsAnalysis" style="@style/StatisticsCard"

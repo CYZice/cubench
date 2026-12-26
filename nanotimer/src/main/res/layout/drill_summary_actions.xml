@@ -16,7 +16,7 @@
      android:layout_height="51dp"
      android:layout_marginRight="10dp"
      android:layout_marginBottom="3dp"
-     android:background="@drawable/accent_ghost_button"
+     android:background="@drawable/cubench_drill_secondary"
      android:contentDescription="@string/drill_again"
      android:scaleType="center"
      android:src="@drawable/ic_drill_reset"
@@ -24,7 +24,7 @@
 
   <androidx.appcompat.widget.AppCompatButton
      android:id="@+id/btDrillDone"
-     style="@style/HeroStartButton"
+     style="@style/CubenchDrillPrimaryButton"
      android:layout_width="0dp"
      android:layout_weight="1"
      android:text="@string/drill_done"/>

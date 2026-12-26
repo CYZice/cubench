@@ -139,6 +139,16 @@
            android:orientation="horizontal"
            android:visibility="gone"/>
 
+        <TextView
+           android:id="@+id/tvDrillCrossScramble"
+           android:layout_width="match_parent"
+           android:layout_height="wrap_content"
+           android:layout_marginTop="8dp"
+           android:gravity="center"
+           android:textColor="?attr/timerInk"
+           android:textSize="17sp"
+           android:visibility="gone"/>
+
         <!-- What is happening now: the planning left, the moves spent, or that what is on the cube
              is not a cross. Never what the cross is; that is the whole question. A pill, so it
              reads as a state the drill is in rather than as a caption for the cube. -->
@@ -154,13 +164,13 @@
              android:layout_height="wrap_content"
              android:layout_gravity="center"
              android:background="@drawable/smart_cube_pill"
-             android:backgroundTint="@color/white_wash_10"
+             android:backgroundTint="?attr/timerFocusPaper"
              android:paddingLeft="14dp"
              android:paddingRight="14dp"
              android:paddingTop="5dp"
              android:paddingBottom="5dp"
              android:gravity="center"
-             android:textColor="@color/secondary_text"
+             android:textColor="?attr/timerMutedInk"
              android:textSize="13sp"
              android:lineSpacingExtra="2dp"
              android:fontFeatureSettings="tnum"/>
@@ -291,7 +301,7 @@
          a cross that is really built ends its own rep, and this is the only end a wrong one has. -->
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/btDrillCrossDone"
-       style="@style/HeroStartButton"
+       style="@style/CubenchDrillPrimaryButton"
        android:layout_width="match_parent"
        android:layout_height="@dimen/drill_cross_button_height"
        android:layout_marginTop="10dp"

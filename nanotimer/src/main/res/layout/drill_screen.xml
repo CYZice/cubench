@@ -102,7 +102,7 @@
     <!-- A learning drill's faded algorithm, back for one rep: it costs the case's run. -->
     <Button
        android:id="@+id/btDrillShowAlg"
-       style="@style/DrillGhostButton"
+       style="@style/CubenchDrillSecondaryButton"
        android:layout_width="wrap_content"
        android:layout_height="40dp"
        android:layout_gravity="center"
@@ -286,7 +286,7 @@
 
       <Button
          android:id="@+id/btDrillChooseReset"
-         style="@style/DrillGhostButton"
+         style="@style/CubenchDrillSecondaryButton"
          android:layout_width="0dp"
          android:layout_weight="1"
          android:text="@string/drill_reset"/>
@@ -316,7 +316,7 @@
            this would teach looking it up, so the rep is marked instead. -->
       <Button
          android:id="@+id/btDrillAlgorithm"
-         style="@style/DrillGhostButton"
+         style="@style/CubenchDrillSecondaryButton"
          android:layout_width="0dp"
          android:layout_weight="1"
          android:text="@string/drill_case_algorithm"/>
@@ -324,7 +324,7 @@
       <!-- Deals the same case again for a slip, and costs no rep. -->
       <Button
          android:id="@+id/btDrillReset"
-         style="@style/DrillGhostButton"
+         style="@style/CubenchDrillSecondaryButton"
          android:layout_width="0dp"
          android:layout_weight="1"
          android:layout_marginLeft="8dp"
@@ -333,7 +333,7 @@
       <!-- Skipping spends the rep rather than escaping it: a case you could not do is a result. -->
       <Button
          android:id="@+id/btDrillSkip"
-         style="@style/DrillGhostButton"
+         style="@style/CubenchDrillSecondaryButton"
          android:layout_width="0dp"
          android:layout_weight="1"
          android:layout_marginLeft="8dp"

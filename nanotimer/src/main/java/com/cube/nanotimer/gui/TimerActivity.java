@@ -434,19 +434,19 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     public void onCubeAutoStart() {
       if (timerState == TimerState.INSPECTING) {
         stopInspectionTimer();
-        startTimer();
+        startTimer(true);
       } else if (timerState == TimerState.STOPPED) {
-        startTimer();
+        startTimer(true);
       }
     }
 
     @Override
-    public void onCubeAutoStop() {
+    public void onCubeAutoStop(Long cubeDurationMs) {
       if (timerState != TimerState.RUNNING) {
         return;
       }
       if (!solveType.hasSteps()) {
-        stopTimer(true);
+        stopTimer(true, cubeDurationMs);
       } else if (stepsTimes.size() == solveType.getSteps().length - 1) {
         // Only the last step can end on solved: stopping from an earlier one would have to invent
         // times for the steps that were never tapped. Behind on taps, the user simply taps as before.
@@ -1565,6 +1565,10 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   private void startTimer() {
+    startTimer(false);
+  }
+
+  private void startTimer(boolean automatic) {
     dismissLastSolveHint(); // a cube's first turn can start a solve under it
     long curTime = System.currentTimeMillis();
     // A discard still waiting on its save is dropped rather than carried into this solve, so a
@@ -1603,16 +1607,20 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       };
       timer.schedule(timerTask, 1, REFRESH_INTERVAL);
     }
-    solveController.onTimerStarted();
+    solveController.onTimerStarted(automatic);
   }
 
   private void stopTimer(boolean save) {
+    stopTimer(save, null);
+  }
+
+  private void stopTimer(boolean save, Long cubeDurationMs) {
     long curTime = System.currentTimeMillis();
     if (curTime - lastTimerStartTs < START_STOP_DELAY) {
       return;
     }
     lastTimerStopTs = curTime;
-    final long solveDuration = (curTime - timerStartTs);
+    final long solveDuration = cubeDurationMs != null ? cubeDurationMs : curTime - timerStartTs;
     timerState = TimerState.STOPPED;
     if (timer != null) {
       timer.cancel();

@@ -60,6 +60,7 @@ public class DBHelper extends SQLiteOpenHelper {
         DB.COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
         DB.COL_TIMEHISTORY_TIMESTAMP + " INTEGER, " +
         DB.COL_TIMEHISTORY_TIME + " INTEGER, " +
+        DB.COL_TIMEHISTORY_SCORE_BEFORE_CUBE_CORRECTION + " INTEGER, " +
         DB.COL_TIMEHISTORY_TIME_BEFORE_DNF + " INTEGER, " +
         DB.COL_TIMEHISTORY_SCRAMBLE + " TEXT, " +
         DB.COL_TIMEHISTORY_COMMENT + " TEXT, " +
@@ -590,6 +591,14 @@ public class DBHelper extends SQLiteOpenHelper {
 
     if (oldVersion < 41) {
       createCaseBotchedTable(db);
+    }
+
+    if (oldVersion < 42) {
+      db.execSQL("ALTER TABLE " + DB.TABLE_TIMEHISTORY + " ADD COLUMN "
+          + DB.COL_TIMEHISTORY_SCORE_BEFORE_CUBE_CORRECTION + " INTEGER");
+    }
+    if (oldVersion < 43) {
+      LegacyCubeScores.correct(db, oldVersion == 42);
     }
 
 //    progressDialog.hide();

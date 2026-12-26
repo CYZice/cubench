@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -198,7 +199,7 @@ public class CrossSolutionPanel extends LinearLayout {
     String rotation = CrossFormatter.rotationPrefix(face);
     if (!rotation.isEmpty()) {
       text.append(rotation);
-      text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(getContext(), R.color.gray600)),
+      text.setSpan(new ForegroundColorSpan(tvAltIndex.getCurrentTextColor()),
           0, text.length(), Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
     }
     for (String move : moves) {
@@ -358,9 +359,9 @@ public class CrossSolutionPanel extends LinearLayout {
     if (display == null) {
       return;
     }
-    int done = ContextCompat.getColor(getContext(), R.color.gray600);
-    int next = ContextCompat.getColor(getContext(), R.color.cube_yellow);
-    int rest = ContextCompat.getColor(getContext(), R.color.lightblue);
+    int done = tvAltIndex.getCurrentTextColor();
+    int next = GUIUtils.themeColor(getContext(), R.attr.timerNextMoveInk, R.color.cube_yellow);
+    int rest = tvBestMoves.getCurrentTextColor();
     SpannableStringBuilder text = new SpannableStringBuilder();
     int currentStart = -1;
     for (int i = 0; i < display.length; i++) {

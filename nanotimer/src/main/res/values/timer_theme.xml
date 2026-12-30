@@ -100,6 +100,20 @@
     <item name="android:textColorSecondary">@color/timer_light_muted_ink</item>
   </style>
 
+  <style name="CubenchLightBottomSheetTheme" parent="Theme.Design.Light.BottomSheetDialog">
+    <item name="android:fontFamily">@font/roboto</item>
+    <item name="fontFamily">@font/roboto</item>
+    <item name="bottomSheetStyle">@style/CubenchLightBottomSheet</item>
+    <item name="timerDivider">#267B6555</item>
+    <item name="colorAccent">#9D4C33</item>
+    <item name="android:textColorPrimary">@color/timer_light_ink</item>
+    <item name="android:textColorSecondary">@color/timer_light_muted_ink</item>
+  </style>
+
+  <style name="CubenchLightBottomSheet" parent="Widget.Design.BottomSheet.Modal">
+    <item name="android:background">@drawable/history_card_light</item>
+  </style>
+
   <style name="CubenchPracticeLightActionBar" parent="NanoTimerActionBar">
     <item name="background">?attr/timerPaper</item>
     <item name="titleTextStyle">@style/CubenchPracticeLightTitle</item>

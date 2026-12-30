@@ -5,7 +5,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
@@ -26,11 +25,6 @@ public class SmartCubeChip implements CubeConnectionListener, CubeBatteryListene
   private MenuItem connectedOnlyItem;
   private View chip;
   private boolean suppressed;
-
-  public SmartCubeChip(Context context, Runnable onClick) {
-    this(onClick, ContextCompat.getColor(context, R.color.lightblue),
-        ContextCompat.getColor(context, R.color.white));
-  }
 
   public SmartCubeChip(Runnable onClick, int connectedColor, int disconnectedColor) {
     this.onClick = onClick;

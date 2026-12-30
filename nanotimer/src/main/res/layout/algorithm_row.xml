@@ -43,7 +43,7 @@
          android:layout_height="wrap_content"
          android:letterSpacing="-0.02"
          android:lineSpacingExtra="2dp"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textSize="14sp"/>
 
       <TextView
@@ -52,7 +52,7 @@
          android:layout_height="wrap_content"
          android:layout_marginTop="3dp"
          android:fontFeatureSettings="tnum"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12sp"
          android:visibility="gone"/>
 
@@ -83,5 +83,5 @@
   <View
      android:layout_width="match_parent"
      android:layout_height="1dp"
-     android:background="@color/case_alg_line"/>
+     android:background="?attr/timerDivider"/>
 </LinearLayout>

@@ -235,6 +235,28 @@ public final class CFOPStepDetector implements StepDetector {
     return done;
   }
 
+  public record PairSlot(int corner, int edge, String sides) {}
+
+  public static List<PairSlot> pairSlots(Face face) {
+    int index = Cubies.FACES.indexOf(face.name());
+    List<PairSlot> slots = new ArrayList<>(SLOT_COUNT);
+    for (int slot = 0; slot < SLOT_COUNT; slot++) {
+      slots.add(new PairSlot(SLOT_CORNERS[index][slot], SLOT_EDGES[index][slot],
+          SLOT_FACES[index][slot]));
+    }
+    return slots;
+  }
+
+  public static int firstDonePair(String facelets, Face face) {
+    int index = Cubies.FACES.indexOf(face.name());
+    for (int slot = 0; slot < SLOT_COUNT; slot++) {
+      if (slotDone(facelets, index, slot)) {
+        return slot;
+      }
+    }
+    return -1;
+  }
+
   /** One F2L slot: its first-layer corner and the middle edge beside it are both in place. */
   private static boolean slotDone(String facelets, int face, int slot) {
     return Cubies.inPlace(facelets, Cubies.CORNERS[SLOT_CORNERS[face][slot]])

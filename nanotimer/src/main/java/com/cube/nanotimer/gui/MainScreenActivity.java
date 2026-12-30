@@ -240,7 +240,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     lightTheme = MainTabs.isLight(this);
     setTheme(lightTheme ? R.style.CubenchHistoryLightTheme : R.style.CubenchHistoryTheme);
     super.onCreate(savedInstanceState);
-    Utils.updateContextWithPrefsLocale(this); // because ad provider somehow re-initializes the context
     WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
     bars.setAppearanceLightStatusBars(lightTheme);
     bars.setAppearanceLightNavigationBars(lightTheme);

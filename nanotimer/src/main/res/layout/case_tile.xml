@@ -27,7 +27,7 @@
      android:layout_marginTop="5dp"
      android:fontFamily="@font/roboto_medium"
      android:maxLines="1"
-     android:textColor="@color/case_name"
+     android:textColor="?attr/timerInk"
      android:textSize="13sp"
      app:fontFamily="@font/roboto_medium"/>
 
@@ -38,7 +38,7 @@
      android:ellipsize="end"
      android:gravity="center_horizontal"
      android:maxLines="1"
-     android:textColor="@color/case_shape"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="10sp"/>
 
 </LinearLayout>

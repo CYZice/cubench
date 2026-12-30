@@ -250,6 +250,11 @@ public class CrossSolutionPanel extends LinearLayout {
     }
   }
 
+  public void showRouteAtStart(String[] route, CharSequence label) {
+    showSolutionsAtStart(Collections.singletonList(route), route.length);
+    tvBestLabel.setText(label);
+  }
+
   /** Between reps is the only time there is an answer to show. */
   public void hideSolutions() {
     solutions = null;

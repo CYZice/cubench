@@ -57,7 +57,7 @@
      android:id="@+id/vCaseTableRule"
      android:layout_width="match_parent"
      android:layout_height="1dp"
-     android:background="@color/hero_divider"/>
+     android:background="?attr/timerDivider"/>
 
   <!-- One case_row per line, filled in code. No card around them: a list of times on the ground
        reads as a list, which is what the history screen already proves. -->

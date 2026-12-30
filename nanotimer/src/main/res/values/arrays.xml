@@ -193,7 +193,7 @@
   </string-array>
   <string-array name="drill_cross_goals">
     <item>@string/drill_practice_cross</item>
-    <item>Cross + 1</item>
+    <item>@string/drill_cross_plus_one</item>
     <item>CF</item>
   </string-array>
 </resources>

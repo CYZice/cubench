@@ -352,7 +352,8 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
         resetRep();
       }
     });
-    algorithmAnimator = new ScrambleFollowAnimator(practiceAlgorithm);
+    algorithmAnimator = new ScrambleFollowAnimator(practiceAlgorithm,
+        MainTabs.color(this, R.attr.timerNextMoveInk), practiceInk(R.color.secondary_text));
     halfTurnHint = new HalfTurnHint(practiceAlgorithm, this::showAlgorithmProgress);
     Drawable bulb = ContextCompat.getDrawable(this, R.drawable.ic_case_idea).mutate();
     bulb.setTint(ContextCompat.getColor(this, R.color.on_accent));
@@ -637,6 +638,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     if (!correction.isRepaired()) {
       return;
     }
+    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     if (algorithmFollower != null && isAlgorithmUp()) {
       algorithmFollower.onMissed(correction.getMissed()); // or it reads the next turns as slips
@@ -673,6 +675,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
       return;
     }
     hidePracticeOffer(); // turning the next case is the answer to the offer
+    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
     cube.addMove(move.getNotation());
     if (algorithmFollower != null && isAlgorithmUp()) {
       algorithmFollower.onMove(move);
@@ -693,6 +696,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
    * hold is charged to nobody.
    */
   private void onRepFinished(DrillRep rep) {
+    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
     updateHeadingBetweenReps();
     recorder.record(rep);
     if (runsAtStart != null) {
@@ -1618,6 +1622,10 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
 
   /** Puts the case just dealt on the screen's cube. */
   private void drawCase() {
+    TextView result = findViewById(R.id.tvDrillLastRep);
+    if (session.getReps().isEmpty() && TextUtils.isEmpty(result.getText())) {
+      findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.VISIBLE);
+    }
     if (session.getShownEdges() != null) {
       cube.setStickering(
           CubeStickering.pieces(session.getShownEdges(), session.getShownCorners()));

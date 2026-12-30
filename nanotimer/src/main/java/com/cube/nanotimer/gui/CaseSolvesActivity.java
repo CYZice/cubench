@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.gui.widget.CaseListHero;
@@ -70,7 +71,9 @@ public class CaseSolvesActivity extends NanoTimerActivity
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    applyPracticeTheme();
     super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
     setContentView(R.layout.case_solves);
     setTitle(R.string.case_sheet_in_solves);
 
@@ -176,7 +179,9 @@ public class CaseSolvesActivity extends NanoTimerActivity
       for (CaseSolve one : counted) {
         times.add(value(one, column));
       }
-      scales[column] = new TimeColorScale(this);
+      scales[column] = new TimeColorScale(SurfaceTheme.ink(this, R.color.green),
+          SurfaceTheme.ink(this, R.color.white), SurfaceTheme.ink(this, R.color.red),
+          SurfaceTheme.ink(this, R.color.dnf_time));
       scales[column].setTimes(times, false);
     }
   }
@@ -204,8 +209,8 @@ public class CaseSolvesActivity extends NanoTimerActivity
   private void fill(View line, CaseSolve one, boolean named) {
     SolveTime solve = one.getSolve();
     FormatterService format = FormatterService.INSTANCE;
-    int halves = ContextCompat.getColor(this, R.color.gray400);
-    int left = ContextCompat.getColor(this, R.color.secondary_text);
+    int halves = SurfaceTheme.ink(this, R.color.gray400);
+    int left = SurfaceTheme.ink(this, R.color.secondary_text);
     boolean isCounted = one.getMark() == null;
     ((TextView) line.findViewById(R.id.tvDrillAttemptWhen))
         .setText(format.formatSessionStart(solve.getTimestamp()));

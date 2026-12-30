@@ -1,11 +1,8 @@
 package com.cube.nanotimer.gui.widget;
 
 import android.app.Dialog;
-import android.content.res.Configuration;
-import android.os.Bundle;
 import android.view.View;
 import com.cube.nanotimer.R;
-import com.cube.nanotimer.util.helper.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -13,24 +10,12 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 /**
  * A sheet that rises from the bottom edge, for detail that has outgrown a dialog: it is dismissed by
  * dragging it back down, which stays within reach however tall it grows, where tapping outside a
- * dialog does not. Carries the same locale handling as {@link NanoTimerDialogFragment}.
+ * dialog does not. Uses the host activity’s language.
  */
 public class NanoTimerBottomSheetFragment extends BottomSheetDialogFragment {
 
   /** Sheets stop short of the top so the screen behind stays visible, and the sheet reads as one. */
   private static final float MAX_HEIGHT_RATIO = 0.8f;
-
-  @Override
-  public void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    Utils.updateContextWithPrefsLocale(getContext());
-  }
-
-  @Override
-  public void onConfigurationChanged(Configuration newConfig) {
-    super.onConfigurationChanged(newConfig);
-    Utils.updateContextWithPrefsLocale(getContext());
-  }
 
   @Override
   public int getTheme() {

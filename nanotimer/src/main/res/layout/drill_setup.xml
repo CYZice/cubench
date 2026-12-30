@@ -294,6 +294,15 @@
              android:entries="@array/drill_cross_goals"
              android:minHeight="48dp"/>
 
+          <Switch
+             android:id="@+id/swDrillCrossPhysical"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:minHeight="48dp"
+             android:text="@string/drill_cross_physical"
+             android:textColor="?attr/timerInk"
+             android:visibility="gone"/>
+
           <View
              android:layout_width="match_parent"
              android:layout_height="1dp"

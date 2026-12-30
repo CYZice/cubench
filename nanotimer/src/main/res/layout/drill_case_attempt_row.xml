@@ -28,7 +28,7 @@
        android:layout_height="wrap_content"
        android:ellipsize="end"
        android:maxLines="1"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="15sp"/>
 
     <!-- What has to be said about the attempt before its figures are read. -->
@@ -38,7 +38,7 @@
        android:layout_height="wrap_content"
        android:ellipsize="end"
        android:maxLines="2"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="11sp"
        android:visibility="gone"/>
 

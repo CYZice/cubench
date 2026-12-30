@@ -64,7 +64,9 @@ public class CrossDrillSessionTest {
     assertTrue(pairHand.next(scramble + " D"));
     assertTrue(cfHand.next(scramble + " D"));
 
-    assertNotNull(pairHand.turn("D'"));
+    CrossDrillRep together = pairHand.turn("D'");
+    assertNotNull(together);
+    assertEquals(0, together.getAfterCrossMs());
     assertNull(cfHand.turn("D'"));
     assertTrue(cf.isCrossBuilt());
     assertFalse(cf.isGoalReached());
@@ -74,6 +76,21 @@ public class CrossDrillSessionTest {
     assertTrue(completed.isBuilt());
     assertEquals(3 * GAP_MS, completed.getExecutionMs());
     assertFalse(CubieCube.SOLVED_FACELET.equals(cf.getFacelets()));
+  }
+
+  @Test
+  public void separateCrossAndPairTimesDoNotIncludeInspection() {
+    DrillSpec spec = DrillSpec.cross("goals", "D", 1, 0, null);
+    CrossDrillSession session = new CrossDrillSession(spec, CrossDrillSession.Goal.CROSS_PLUS_ONE);
+    Hand hand = new Hand(session);
+    assertTrue(hand.next("R U R' L' U' L B U B' L U L' D2"));
+    hand.look(2500);
+    assertNull(hand.turn("D D"));
+    CrossDrillRep rep = hand.turn("L U' L'");
+    assertNotNull(rep);
+    assertEquals(GAP_MS, rep.getCrossMs());
+    assertEquals(3 * GAP_MS, rep.getAfterCrossMs());
+    assertEquals(2500, rep.getPlanningMs());
   }
 
   @Test

@@ -5,7 +5,7 @@
    android:layout_width="match_parent"
    android:layout_height="wrap_content"
    android:layout_marginTop="10dp"
-   android:background="@drawable/coach_beta_loop_bg"
+   android:background="?attr/historyCard"
    android:orientation="vertical"
    android:padding="12dp">
 
@@ -13,7 +13,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:text="@string/coach_fb_last_week"
-     android:textColor="@color/white"
+     android:textColor="?attr/timerInk"
      android:textSize="14sp"/>
 
   <LinearLayout
@@ -28,13 +28,13 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="8dp"
-     android:background="@drawable/coach_purchase_field"
+     android:background="?attr/historyInset"
      android:hint="@string/coach_fb_in_the_way"
      android:inputType="textCapSentences|textMultiLine"
      android:maxLength="2000"
      android:padding="10dp"
-     android:textColor="@color/white"
-     android:textColorHint="@color/secondary_text"
+     android:textColor="?attr/timerInk"
+     android:textColorHint="?attr/timerMutedInk"
      android:textSize="13.5sp"
      android:visibility="gone"/>
 </LinearLayout>

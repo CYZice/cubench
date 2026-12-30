@@ -30,6 +30,7 @@ import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.coach.StoredCoachPlan;
@@ -216,7 +217,7 @@ public class CoachPlanFeedbackView {
       option.setId(View.generateViewId());
       option.setText(words[i]);
       option.setTextSize(13.5f);
-      option.setTextColor(ContextCompat.getColor(activity, R.color.white));
+      option.setTextColor(SurfaceTheme.ink(activity, R.color.white));
       option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFFFD27A));
       reasons.addView(option);
       if (answer.getReasons().contains(all[i])) {
@@ -276,7 +277,7 @@ public class CoachPlanFeedbackView {
   /** "What's off?" in amber while it is the answer Send is waiting for. */
   private void flagWhy(View block, boolean flag) {
     ((TextView) block.findViewById(R.id.tvFbWhyLabel)).setTextColor(
-        flag ? AMBER : ContextCompat.getColor(activity, R.color.secondary_text));
+        flag ? SurfaceTheme.ink(activity, R.color.warning) : SurfaceTheme.ink(activity, R.color.secondary_text));
   }
 
   /** The first focus answered "Not quite" with no reason picked, -1 when none; asked in every mode. */
@@ -403,7 +404,7 @@ public class CoachPlanFeedbackView {
       TextView star = new TextView(activity);
       star.setText("★");
       star.setTextSize(open ? 36 : 24);
-      star.setTextColor(i <= feedback.getStars() ? AMBER : STAR_OFF);
+      star.setTextColor(i <= feedback.getStars() ? SurfaceTheme.ink(activity, R.color.warning) : STAR_OFF);
       star.setPadding(dp(open ? 6 : 3), 0, dp(open ? 6 : 3), 0);
       if (open) {
         star.setContentDescription(String.valueOf(i));
@@ -505,7 +506,7 @@ public class CoachPlanFeedbackView {
   private void askForFive() {
     View body = inflater.inflate(R.layout.coach_fb_five_dialog, null);
     final EditText field = body.findViewById(R.id.etFbFiveText);
-    final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.NanoTimerDialogTheme)
+    final AlertDialog dialog = new AlertDialog.Builder(activity, SurfaceTheme.dialog(activity))
         .setTitle(R.string.coach_fb_five_title)
         .setView(body)
         .setPositiveButton(R.string.coach_fb_send, null)
@@ -663,7 +664,7 @@ public class CoachPlanFeedbackView {
     row.removeAllViews();
     GradientDrawable frame = new GradientDrawable();
     frame.setCornerRadius(dp(10));
-    frame.setStroke(dp(flag ? 2 : 1.5f), flag ? AMBER : 0xFF7F939D);
+    frame.setStroke(dp(flag ? 2 : 1.5f), flag ? SurfaceTheme.ink(activity, R.color.warning) : 0xFF7F939D);
     row.setBackground(frame);
     int pad = dp(1.5f);
     row.setPadding(pad, pad, pad, pad);
@@ -682,10 +683,10 @@ public class CoachPlanFeedbackView {
       part.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
       part.setPadding(dp(15), dp(8), dp(15), dp(8));
       int fill = 0xFF3A454C;
-      int ink = ContextCompat.getColor(activity, R.color.white);
+      int ink = SurfaceTheme.ink(activity, R.color.white);
       if (i == picked) {
         fill = i == 0 ? 0xFF3F5A45 : 0xFF5C4A2C;
-        ink = i == 0 ? ContextCompat.getColor(activity, R.color.green_soft) : 0xFFFFD27A;
+        ink = i == 0 ? SurfaceTheme.ink(activity, R.color.green) : SurfaceTheme.ink(activity, R.color.warning);
         part.setText((i == 0 ? "✓ " : "") + activity.getString(labels[i]));
       }
       GradientDrawable ground = new GradientDrawable();

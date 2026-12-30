@@ -41,9 +41,14 @@ public class ScrambleFollowAnimator {
   private final List<TintableSpan> executedSpans = new ArrayList<>(); // just turned, fading grey
 
   public ScrambleFollowAnimator(TextView textView) {
+    this(textView, ContextCompat.getColor(textView.getContext(), R.color.cube_yellow),
+        ContextCompat.getColor(textView.getContext(), R.color.gray600));
+  }
+
+  public ScrambleFollowAnimator(TextView textView, int currentColor, int doneColor) {
     this.textView = textView;
-    this.currentColor = ContextCompat.getColor(textView.getContext(), R.color.cube_yellow);
-    this.doneColor = ContextCompat.getColor(textView.getContext(), R.color.gray600);
+    this.currentColor = currentColor;
+    this.doneColor = doneColor;
   }
 
   /** Forget the progress so the next {@link #show} starts fresh, without a hand-off tween. */

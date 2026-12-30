@@ -483,7 +483,13 @@
   <string name="can_not_add_time_while_generating">没有可用的打乱时无法添加成绩</string>
 
   <string name="release_notes_features_html" formatted="false"><![CDATA[
-    <u><b>v2.2.2 <i>（新版本）</i></b></u><br/>
+    <u><b>v2.2.7 <i>（新版本）</i></b></u><br/>
+    <ul>
+      <li>统一专项练习详情、解法和复盘的浅色与深色界面</li>
+      <li>十字 + 1 练习分别显示十字和第一组 F2L 的用时，复盘可查看建议解法</li>
+      <li>修复生成或更新训练计划时的闪退</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>智能魔方</b>
     <ul>
       <li>支持更多奇艺智能魔方型号</li>
@@ -1010,7 +1016,7 @@
   <string name="drill_practice_offer">练习这种情况</string>
   <string name="drill_wrong_angle">朝向不对：先撤销这些转动，再转动魔方，使其与图示一致</string>
   <string name="drill_show_alg">显示公式</string>
-  <string name="drill_choose_title">%1$s 的公式</string>
+  <string name="drill_choose_title">%1$s公式</string>
   <string name="drill_choose_use">使用这条</string>
   <string name="drill_choose_yours">你在用的</string>
   <string name="drill_choose_more">全部公式与情况详情…</string>
@@ -1188,6 +1194,9 @@
   <string name="drill_f2l_front_slots">前侧槽位</string>
   <string name="drill_f2l_back_slots">后侧槽位</string>
   <string name="drill_summary_recorded">已记录</string>
+  <string name="drill_mode_recording">记录成绩</string>
+  <string name="drill_mode_not_recording">不记录</string>
+  <string name="drill_virtual_case_hint">看屏幕上的题面，直接转动实体魔方，无需先打乱。</string>
   <string name="drill_summary_not_recorded">未记录</string>
   <string name="drill_help_title">关于这项专项练习</string>
   <string name="drill_help_body">这项专项练习的设置。</string>
@@ -1867,6 +1876,7 @@
 
   <!-- CHUNK_END -->
   <string name="history_algorithm_library">公式库</string>
+  <string name="drill_cross_plus_one">十字 + 首对</string>
   <string name="drill_cross_goal">训练目标</string>
   <string name="drill_cross_goal_pair_hint">完成十字并插入一组 F2L</string>
   <string name="drill_cross_goal_cf_hint">完成前两层</string>
@@ -1899,4 +1909,25 @@
   <string name="analysis_filter_matches">符合条件的情况</string>
   <string name="analysis_filter_other_matches">其他符合条件的情况</string>
   <string name="drill_cross_scramble_notation">打乱：%1$s</string>
+  <string name="drill_cross_physical">实体跟打乱</string>
+  <string name="drill_cross_after_cross">十字后到第一对</string>
+  <string name="drill_cross_split_value">%1$s · %2$s</string>
+  <string name="drill_cross_only">只做十字</string>
+  <string name="drill_cross_pair_target">第一对目标</string>
+  <string name="drill_cross_pair_fr">右前对</string>
+  <string name="drill_cross_pair_fl">左前对</string>
+  <string name="drill_cross_pair_br">右后对</string>
+  <string name="drill_cross_pair_bl">左后对</string>
+  <string name="drill_cross_see_route">看解法</string>
+  <string name="drill_cross_retry">重练本题</string>
+  <string name="drill_cross_suggested_route">建议走法</string>
+  <string name="drill_cross_route_already_done">目标已经完成</string>
+  <string name="drill_cross_route_not_found">没找到这对的短解</string>
+  <string name="drill_cross_walk_yours">单步看我的走法</string>
+  <string name="drill_cross_walk_suggested">单步看建议走法</string>
+  <string name="coach_copy_purchase_token_debug">复制购买凭据（调试）</string>
+  <string name="drill_stats_column_count">次数</string>
+  <string name="drill_summary_duration_hours">%1$d 小时 %2$02d 分</string>
+  <string name="drill_summary_duration_minutes">%1$d 分 %2$d 秒</string>
+  <string name="drill_summary_duration_seconds">%1$d 秒</string>
 </resources>

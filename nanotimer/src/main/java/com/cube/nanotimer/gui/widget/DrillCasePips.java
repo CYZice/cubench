@@ -13,6 +13,7 @@ import androidx.core.graphics.ColorUtils;
 
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.smartcube.drill.CaseTally;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,6 @@ public class DrillCasePips extends View {
   private static final float BAR_CELL_GAP_DP = 8;
   private static final float BAR_ROW_GAP_DP = 6;
   private static final float BAR_MIN_CELL_DP = 34;
-  private static final int BAR_EMPTY_ALPHA = 46;
 
   private final float density;
   private final Paint filled = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -73,20 +73,19 @@ public class DrillCasePips extends View {
   public DrillCasePips(Context context, AttributeSet attributes) {
     super(context, attributes);
     density = getResources().getDisplayMetrics().density;
-    int good = ContextCompat.getColor(context, R.color.green_soft);
+    int good = GUIUtils.themeColor(context, R.attr.timerReadyInk, R.color.green_soft);
     filled.setColor(good);
     ring.setStyle(Paint.Style.STROKE);
     ring.setStrokeWidth(RING_DP * density);
-    ring.setColor(ColorUtils.setAlphaComponent(ContextCompat.getColor(context, R.color.white),
-        RING_ALPHA));
+    int ink = GUIUtils.themeColor(context, R.attr.timerInk, R.color.white);
+    ring.setColor(ColorUtils.setAlphaComponent(ink, RING_ALPHA));
     wash.setColor(ColorUtils.setAlphaComponent(good, Math.round(255 * CHECK_WASH)));
     tick.setStyle(Paint.Style.STROKE);
     tick.setStrokeWidth(CHECK_STROKE_DP * density);
     tick.setStrokeCap(Paint.Cap.ROUND);
     tick.setStrokeJoin(Paint.Join.ROUND);
     tick.setColor(good);
-    empty.setColor(ColorUtils.setAlphaComponent(ContextCompat.getColor(context, R.color.white),
-        BAR_EMPTY_ALPHA));
+    empty.setColor(GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.white_wash_20));
     mark.setStyle(Paint.Style.STROKE);
     mark.setStrokeWidth(RING_DP * density);
     markNeutral = ContextCompat.getColor(context, R.color.color_accent);

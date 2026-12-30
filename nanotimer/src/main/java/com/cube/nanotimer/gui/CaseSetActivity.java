@@ -22,6 +22,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
@@ -167,7 +168,9 @@ public class CaseSetActivity extends NanoTimerActivity
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    applyPracticeTheme();
     super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
     setContentView(R.layout.case_set);
     set = CaseSets.byId(getIntent().getStringExtra(EXTRA_SET));
     if (set == null) {
@@ -316,7 +319,7 @@ public class CaseSetActivity extends NanoTimerActivity
     DrillCasePreset preset = DrillCasePreset.matching(presets, picked);
     item.setIcon(preset == null ? R.drawable.ic_preset : R.drawable.ic_preset_on);
     DrawableCompat.setTint(DrawableCompat.wrap(item.getIcon().mutate()), preset != null
-        ? familyColour() : ContextCompat.getColor(this, R.color.secondary_text));
+        ? familyColour() : SurfaceTheme.ink(this, R.color.secondary_text));
   }
 
   private int familyColour() {
@@ -760,7 +763,7 @@ public class CaseSetActivity extends NanoTimerActivity
       return;
     }
     DrawableCompat.setTint(DrawableCompat.wrap(sortItem.getIcon().mutate()),
-        ContextCompat.getColor(this, sort == SORT_ORDER ? R.color.white : R.color.lightblue));
+        SurfaceTheme.ink(this, sort == SORT_ORDER ? R.color.white : R.color.lightblue));
   }
 
   /**

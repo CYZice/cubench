@@ -23,6 +23,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
@@ -203,13 +204,19 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   @Override
+  public int getTheme() {
+    return SurfaceTheme.sheet(requireContext());
+  }
+
+  @Override
   public View onCreateView(LayoutInflater inflater, ViewGroup container,
       Bundle savedInstanceState) {
     caseCode = getArguments().getString(ARG_CASE);
     used = getArguments().getString(ARG_USED);
     chosen = Options.INSTANCE.getCaseAlgorithm(caseCode);
     own = Options.INSTANCE.getOwnCaseAlgorithm(caseCode);
-    root = inflater.inflate(R.layout.case_sheet, container, false);
+    root = inflater.cloneInContext(SurfaceTheme.content(requireActivity()))
+        .inflate(R.layout.case_sheet, container, false);
     hue = StepPalette.cfop(getActivity()).colorForCase(caseCode);
     showBand();
     showCase();
@@ -540,7 +547,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   private void emptyCard(View card, int source) {
     showSource(card, source, 0);
     ((TextView) card.findViewById(R.id.tvCaseFiguresMean)).setText(NONE);
-    int none = ContextCompat.getColor(getActivity(), R.color.secondary_text);
+    int none = SurfaceTheme.ink(root.getContext(), R.color.secondary_text);
     showSplit(card, NONE, NONE, none, none);
     ((DrillSplitBarView) card.findViewById(R.id.vCaseFiguresBar)).setSegments(new long[] {1},
         new int[] {ContextCompat.getColor(getActivity(), R.color.case_status_unseen)});
@@ -567,11 +574,11 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   /** The figure at the end of a label in white, the words left in the label's colour. */
-  private static CharSequence whiteFigure(String text, String figure) {
+  private CharSequence whiteFigure(String text, String figure) {
     SpannableString line = new SpannableString(text);
     int at = text.lastIndexOf(figure);
     if (at >= 0) {
-      line.setSpan(new ForegroundColorSpan(Color.WHITE), at, at + figure.length(),
+      line.setSpan(new ForegroundColorSpan(SurfaceTheme.ink(root.getContext(), R.color.white)), at, at + figure.length(),
           Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
     return line;
@@ -694,7 +701,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
       yours.addView(row(yours, moves, 0, false, CaseAlgorithms.emptySlotOf(caseCode, moves), -1));
     }
     if (twoLooks > 0) {
-      AlgorithmRow twoLook = AlgorithmRow.inflate(LayoutInflater.from(getActivity()), yours)
+      AlgorithmRow twoLook = AlgorithmRow.inflate(LayoutInflater.from(root.getContext()), yours)
           .words(getString(R.string.case_algorithm_two_looks))
           .rank(0)
           .noStar();
@@ -804,7 +811,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     // The outline follows the star; with none, the algorithm their solves turn
     boolean mine = chosen != null ? declared : one != null && one == usual;
 
-    AlgorithmRow row = AlgorithmRow.inflate(LayoutInflater.from(getActivity()), parent)
+    AlgorithmRow row = AlgorithmRow.inflate(LayoutInflater.from(root.getContext()), parent)
         .moves(CaseAlgorithms.asPictured(caseCode, moves))
         .rank(place)
         .share(share >= 0 ? UsageShares.label(getActivity(), share) : null, share, hue)
@@ -846,7 +853,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     final boolean muted = CaseFlags.isMuted(caseCode, moves);
     TextView toggle = row.note(getString(muted ? R.string.case_algorithm_unmute
         : R.string.case_algorithm_mute));
-    toggle.setTextColor(ContextCompat.getColor(getActivity(), R.color.color_accent));
+    toggle.setTextColor(SurfaceTheme.ink(root.getContext(), R.color.color_accent));
     toggle.setOnClickListener(v -> {
       CaseFlags.setMuted(caseCode, moves, !muted);
       flagsChanged();
@@ -875,7 +882,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     final EditText field = new EditText(getActivity());
     field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
     field.setSingleLine();
-    field.setTextColor(ContextCompat.getColor(getActivity(), R.color.white));
+    field.setTextColor(SurfaceTheme.ink(root.getContext(), R.color.white));
     int pad = dp(20);
     field.setPadding(pad, dp(8), pad, dp(8));
 

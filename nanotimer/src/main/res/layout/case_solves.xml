@@ -4,7 +4,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:background="@color/graybg"
+   android:background="?attr/timerPaper"
    android:fitsSystemWindows="true">
 
   <!-- One scroll for the card and the list: a fixed card would leave no room for rows in landscape. -->
@@ -30,7 +30,7 @@
        android:layout_height="wrap_content"
        android:layout_marginTop="32dp"
        android:gravity="center"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="16sp"
        android:visibility="gone"/>
 
@@ -85,7 +85,7 @@
       <View
          android:layout_width="match_parent"
          android:layout_height="1dp"
-         android:background="@color/hero_divider"/>
+         android:background="?attr/timerDivider"/>
 
         <LinearLayout
            android:layout_width="match_parent"

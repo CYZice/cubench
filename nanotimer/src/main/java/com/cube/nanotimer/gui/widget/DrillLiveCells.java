@@ -3,13 +3,12 @@ package com.cube.nanotimer.gui.widget;
 import android.app.Activity;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.smartcube.drill.DrillRep;
 import com.cube.nanotimer.smartcube.drill.DrillRepOrder;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.util.helper.GUIUtils;
 
 import java.util.List;
 
@@ -56,6 +55,6 @@ public final class DrillLiveCells {
         format.formatSolveTime(recognition / timed));
     TextView bestView = activity.findViewById(R.id.tvDrillLiveBest);
     bestView.setText(format.formatSolveTime(best));
-    bestView.setTextColor(ContextCompat.getColor(activity, R.color.green_soft));
+    bestView.setTextColor(GUIUtils.themeColor(activity, R.attr.timerReadyInk, R.color.green_soft));
   }
 }

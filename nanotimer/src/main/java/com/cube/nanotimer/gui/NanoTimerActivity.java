@@ -1,6 +1,6 @@
 package com.cube.nanotimer.gui;
 
-import android.content.res.Configuration;
+import android.content.Context;
 import android.os.Bundle;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,6 +8,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import android.view.MenuItem;
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.helper.Utils;
@@ -23,9 +24,13 @@ import com.cube.nanotimer.util.helper.Utils;
 public class NanoTimerActivity extends AppCompatActivity {
 
   @Override
+  protected void attachBaseContext(Context base) {
+    super.attachBaseContext(Utils.localizedContext(base));
+  }
+
+  @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    Utils.updateContextWithPrefsLocale(this);
     App.INSTANCE.setContext(this);
 
     ActionBar actionBar = getSupportActionBar();
@@ -35,12 +40,11 @@ public class NanoTimerActivity extends AppCompatActivity {
   }
 
   protected final void applyPracticeTheme() {
-    setTheme(MainTabs.isLight(this) ? R.style.CubenchPracticeLightTheme
-        : R.style.CubenchPracticeTheme);
+    setTheme(SurfaceTheme.screen(this));
   }
 
   protected final void applyPracticeSystemBars() {
-    boolean light = MainTabs.isLight(this);
+    boolean light = SurfaceTheme.isLight(this);
     WindowInsetsControllerCompat bars =
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
     bars.setAppearanceLightStatusBars(light);
@@ -50,7 +54,6 @@ public class NanoTimerActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
-    Utils.updateContextWithPrefsLocale(this);
     App.INSTANCE.setContext(this);
   }
 
@@ -65,12 +68,6 @@ public class NanoTimerActivity extends AppCompatActivity {
   public void setContentView(int layoutResID) {
     super.setContentView(layoutResID);
     ViewCompat.requestApplyInsets(getWindow().getDecorView());
-  }
-
-  @Override
-  public void onConfigurationChanged(Configuration newConfig) {
-    super.onConfigurationChanged(newConfig);
-    Utils.updateContextWithPrefsLocale(this);
   }
 
   @Override

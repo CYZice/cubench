@@ -11,7 +11,7 @@
   <View
      android:layout_width="match_parent"
      android:layout_height="1dp"
-     android:background="@color/hero_divider"/>
+     android:background="?attr/timerDivider"/>
 
   <LinearLayout
      android:layout_width="match_parent"
@@ -26,7 +26,7 @@
        android:layout_weight="1"
        android:fontFamily="@font/roboto_medium"
        android:text="@string/coach_fb_focus_question"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="14sp"/>
 
     <LinearLayout
@@ -44,13 +44,13 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="10dp"
-     android:background="@drawable/coach_purchase_field"
+     android:background="?attr/historyInset"
      android:hint="@string/coach_fb_tell_more"
      android:inputType="textCapSentences|textMultiLine"
      android:maxLength="2000"
      android:padding="10dp"
-     android:textColor="@color/white"
-     android:textColorHint="@color/secondary_text"
+     android:textColor="?attr/timerInk"
+     android:textColorHint="?attr/timerMutedInk"
      android:textSize="13.5sp"
      android:visibility="gone"/>
 
@@ -95,7 +95,7 @@
            android:letterSpacing="0.1"
            android:text="@string/coach_fb_whats_off"
            android:textAllCaps="true"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="11sp"/>
 
         <TextView
@@ -107,7 +107,7 @@
            android:layout_marginLeft="10dp"
            android:ellipsize="end"
            android:maxLines="1"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:textSize="13.5sp"/>
 
         <ImageView
@@ -116,7 +116,7 @@
            android:layout_height="20dp"
            android:importantForAccessibility="no"
            android:src="@drawable/ic_chevron_down"
-           android:tint="@color/secondary_text"/>
+           android:tint="?attr/timerMutedInk"/>
       </LinearLayout>
 
       <LinearLayout
@@ -136,13 +136,13 @@
          android:layout_width="match_parent"
          android:layout_height="wrap_content"
          android:layout_marginTop="6dp"
-         android:background="@drawable/coach_purchase_field"
+         android:background="?attr/historyInset"
          android:hint="@string/coach_fb_tell_more"
          android:inputType="textCapSentences|textMultiLine"
          android:maxLength="2000"
          android:padding="10dp"
-         android:textColor="@color/white"
-         android:textColorHint="@color/secondary_text"
+         android:textColor="?attr/timerInk"
+         android:textColorHint="?attr/timerMutedInk"
          android:textSize="13.5sp"/>
       </LinearLayout>
     </LinearLayout>

@@ -14,14 +14,14 @@
      android:layout_height="wrap_content"
      android:text="@string/coach_fb_five_body"
      android:textSize="14sp"
-     android:textColor="@color/white"/>
+     android:textColor="?attr/timerInk"/>
 
   <EditText
      android:id="@+id/etFbFiveText"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="@dimen/space_m"
-     android:background="@drawable/dialog_time_field"
+     android:background="?attr/historyInset"
      android:paddingLeft="12dp"
      android:paddingRight="12dp"
      android:paddingTop="11dp"
@@ -31,8 +31,8 @@
      android:maxLines="5"
      android:maxLength="2000"
      android:hint="@string/coach_fb_five_field"
-     android:textColor="@color/white"
-     android:textColorHint="@color/secondary_text"
+     android:textColor="?attr/timerInk"
+     android:textColorHint="?attr/timerMutedInk"
      android:textSize="15sp"
      android:inputType="textMultiLine|textCapSentences"/>
 

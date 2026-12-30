@@ -58,6 +58,30 @@ public final class CrossMoves {
     return new Built(face, fold(replayed.crossTurns), SOLVERS.optimalLength(face, scramble));
   }
 
+  /** Recorded moves from the scramble through the first F2L pair alongside a built cross. */
+  public static List<String> throughFirstPair(String scramble, String storedMoves, CrossFace crossFace) {
+    Face face = Face.valueOf(crossFace.name());
+    CubieCube cube = new CubieCube();
+    for (String token : scramble.trim().split("\\s+")) {
+      apply(cube, token);
+    }
+    List<String> turns = new ArrayList<>();
+    for (SolveMovesFormat.Move move : SolveMovesFormat.parse(storedMoves)) {
+      String notation = move.getNotation();
+      if (SolveMovesFormat.isRotation(notation)) {
+        continue;
+      }
+      turns.add(notation);
+      apply(cube, notation);
+      String facelets = cube.toFaceCube();
+      if (CFOPStepDetector.isCrossDone(facelets, face)
+          && CFOPStepDetector.firstDonePair(facelets, face) >= 0) {
+        return fold(turns);
+      }
+    }
+    return java.util.Collections.emptyList();
+  }
+
   /** A solve's cross: its face, its turns in the cube's own frame, and the fewest there were. */
   public static final class Built {
     /**

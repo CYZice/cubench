@@ -128,7 +128,7 @@ public final class CoachRecapWorker extends Worker {
    * @return how long to wait for a session to end before trying again, 0 when done for today
    */
   static long run(Context context) throws InterruptedException {
-    Utils.updateContextWithPrefsLocale(context);
+    context = Utils.localizedContext(context);
     App.INSTANCE.setApplicationContext(context);
     long now = System.currentTimeMillis();
     if (!wanted(context) || Options.INSTANCE.getCoachLastRecapDay() == CoachDays.dayKey(now)

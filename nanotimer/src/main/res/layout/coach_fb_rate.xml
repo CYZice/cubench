@@ -5,7 +5,7 @@
    android:layout_width="match_parent"
    android:layout_height="wrap_content"
    android:layout_marginTop="@dimen/space_m"
-   android:background="@drawable/analysis_card"
+   android:background="?attr/historyCard"
    android:orientation="vertical"
    android:paddingLeft="16dp"
    android:paddingRight="16dp"
@@ -24,7 +24,7 @@
        android:layout_height="wrap_content"
        android:layout_weight="1"
        android:fontFamily="@font/roboto"
-       android:textColor="@color/white"
+       android:textColor="?attr/timerInk"
        android:textSize="17sp"
        android:textStyle="bold"/>
 
@@ -39,7 +39,7 @@
        android:fontFamily="@font/roboto_medium"
        android:gravity="center_vertical"
        android:text="@string/coach_fb_edit"
-       android:textColor="#FFFFD27A"
+       android:textColor="?attr/timerWarningInk"
        android:textSize="14sp"
        android:visibility="gone"/>
   </LinearLayout>
@@ -49,7 +49,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="2dp"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="13sp"/>
 
   <LinearLayout
@@ -65,13 +65,13 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="10dp"
-     android:background="@drawable/coach_purchase_field"
+     android:background="?attr/historyInset"
      android:hint="@string/coach_fb_anything_else"
      android:inputType="textCapSentences|textMultiLine"
      android:maxLength="2000"
      android:padding="10dp"
-     android:textColor="@color/white"
-     android:textColorHint="@color/secondary_text"
+     android:textColor="?attr/timerInk"
+     android:textColorHint="?attr/timerMutedInk"
      android:textSize="13.5sp"/>
 
   <androidx.appcompat.widget.AppCompatButton

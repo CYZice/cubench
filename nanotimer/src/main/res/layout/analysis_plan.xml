@@ -67,7 +67,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginBottom="@dimen/space_m"
-     android:background="@drawable/analysis_card"
+     android:background="?attr/historyCard"
      android:orientation="vertical"
      android:paddingLeft="16dp"
      android:paddingRight="16dp"
@@ -101,7 +101,7 @@
          android:fontFamily="@font/roboto_medium"
          android:letterSpacing="0.08"
          android:textAllCaps="true"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="11.5sp"
          android:visibility="gone"/>
 
@@ -110,7 +110,7 @@
          android:layout_width="0dp"
          android:layout_height="wrap_content"
          android:layout_weight="1"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="14sp"/>
     </LinearLayout>
 
@@ -130,7 +130,7 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="8dp"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12.5sp"
        android:visibility="gone"/>
 
@@ -140,22 +140,27 @@
        android:layout_height="wrap_content"
        android:layout_marginTop="6dp"
        android:lineSpacingMultiplier="1.2"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="13.5sp"
        android:visibility="gone"/>
 
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/buCoachPlanStatus"
-       style="@style/DialogActionButton"
+       style="@style/CubenchDrillPrimaryButton"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:minHeight="44dp"
        android:layout_marginTop="14dp"
        android:visibility="gone"/>
 
     <!-- On a solve type the plan is not on: moving the plans here. -->
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/buCoachPlanStatusAlt"
-       style="@style/DialogActionButton"
+       style="@style/CubenchDrillSecondaryButton"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:minHeight="44dp"
        android:layout_marginTop="8dp"
-       android:background="@drawable/dialog_action_button_ghost"
        android:visibility="gone"/>
   </LinearLayout>
 
@@ -333,7 +338,7 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:id="@+id/llAnalysisPlanPitch"
-       android:background="@drawable/coach_offer_card"
+       android:background="?attr/historyCard"
        android:orientation="vertical"
        android:paddingLeft="16dp"
        android:paddingRight="16dp"
@@ -352,7 +357,7 @@
            android:layout_height="wrap_content"
            android:fontFamily="@font/roboto"
            android:text="@string/analysis_plan_headline"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:textSize="19sp"
            android:textStyle="bold"/>
 
@@ -369,7 +374,7 @@
          android:layout_height="wrap_content"
          android:layout_marginTop="2dp"
          android:text="@string/analysis_plan_for_cfop"
-         android:textColor="@color/lightblue"
+         android:textColor="?attr/timerAccentInk"
          android:textSize="13sp"/>
 
       <!-- Why no plan is written for the solve type on screen, when its method is the reason. -->
@@ -379,7 +384,7 @@
          android:layout_height="wrap_content"
          android:layout_marginTop="10dp"
          android:lineSpacingMultiplier="1.2"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textSize="13.5sp"
          android:visibility="gone"/>
 
@@ -391,7 +396,7 @@
          android:layout_marginTop="6dp"
          android:lineSpacingMultiplier="1.2"
          android:text="@string/analysis_plan_body"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="13.5sp"/>
 
       <!-- What the coach gives, for an install that could still buy it. Takes the body's place. -->
@@ -413,7 +418,7 @@
          android:layout_marginTop="14dp"
          android:lineSpacingMultiplier="1.2"
          android:text="@string/analysis_plan_cites"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12.5sp"/>
 
       <!-- For an install that never had the coach: how far it is from being offered it, then the
@@ -429,7 +434,7 @@
         <View
            android:layout_width="match_parent"
            android:layout_height="1dp"
-           android:background="@color/hero_divider"/>
+           android:background="?attr/timerDivider"/>
 
         <LinearLayout
            android:layout_width="match_parent"
@@ -443,7 +448,7 @@
              android:layout_height="wrap_content"
              android:layout_weight="1"
              android:fontFamily="@font/roboto_medium"
-             android:textColor="@color/white"
+             android:textColor="?attr/timerInk"
              android:textSize="13.5sp"/>
 
           <TextView
@@ -452,7 +457,7 @@
              android:layout_height="wrap_content"
              android:layout_marginStart="10dp"
              android:layout_marginLeft="10dp"
-             android:textColor="@color/secondary_text"
+             android:textColor="?attr/timerMutedInk"
              android:textSize="13sp"/>
         </LinearLayout>
 
@@ -485,7 +490,7 @@
            android:layout_marginTop="8dp"
            android:gravity="center"
            android:lineSpacingMultiplier="1.2"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="12sp"
            android:visibility="gone"/>
       </LinearLayout>
@@ -502,7 +507,7 @@
          android:drawableStart="@drawable/ic_coach_private"
          android:gravity="center_vertical"
          android:text="@string/analysis_plan_private"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12sp"
          android:visibility="gone"/>
     </LinearLayout>
@@ -527,7 +532,7 @@
        android:paddingRight="12dp"
        android:id="@+id/tvAnalysisPlanNotYet"
        android:text="@string/analysis_plan_not_yet"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12.5sp"/>
   </LinearLayout>
 
@@ -547,7 +552,7 @@
        android:layout_height="wrap_content"
        android:layout_marginBottom="8dp"
        android:gravity="center"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12.5sp"
        android:visibility="gone"/>
 
@@ -565,14 +570,14 @@
          android:layout_marginTop="12dp"
          android:layout_marginBottom="8dp"
          android:gravity="center"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12.5sp"/>
 
       <androidx.appcompat.widget.AppCompatButton
          android:id="@+id/buAnalysisPlanCopyPurchase"
          style="@style/DialogActionButton"
          android:background="@drawable/dialog_action_button_ghost"
-         android:text="Copy purchase token (debug)"
+         android:text="@string/coach_copy_purchase_token_debug"
          tools:ignore="HardcodedText"/>
     </LinearLayout>
   </LinearLayout>

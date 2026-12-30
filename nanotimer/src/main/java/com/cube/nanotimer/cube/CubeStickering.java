@@ -70,6 +70,10 @@ public final class CubeStickering {
     return mask(edges, corners, all(CENTERS, true));
   }
 
+  public static String pair(int corner, int edge) {
+    return pieces(new int[] {edge}, new int[] {corner});
+  }
+
   /**
    * The given pieces and the six centres, everything else grey.
    *

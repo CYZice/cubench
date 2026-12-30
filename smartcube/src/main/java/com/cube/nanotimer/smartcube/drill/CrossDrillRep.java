@@ -24,6 +24,7 @@ public final class CrossDrillRep {
   private final long shownAtMs;
   private final long planningMs;
   private final long executionMs;
+  private final long crossMs;
   private final int moveCount;
   /**
    * Not final, and the only thing here that is not: the search that finds it runs beside the rep
@@ -35,7 +36,7 @@ public final class CrossDrillRep {
   private final boolean planningExpired;
 
   CrossDrillRep(String face, String scramble, List<CubeMove> moves, long shownAtMs,
-      long planningMs, long executionMs, int moveCount, int optimalLength, boolean built,
+      long planningMs, long executionMs, long crossMs, int moveCount, int optimalLength, boolean built,
       boolean planningExpired) {
     this.face = face;
     this.scramble = scramble;
@@ -43,6 +44,7 @@ public final class CrossDrillRep {
     this.shownAtMs = shownAtMs;
     this.planningMs = planningMs;
     this.executionMs = executionMs;
+    this.crossMs = crossMs;
     this.moveCount = moveCount;
     this.optimalLength = optimalLength;
     this.built = built;
@@ -67,6 +69,10 @@ public final class CrossDrillRep {
     return moves;
   }
 
+  public List<String> getFoldedMoves() {
+    return CrossDrillSession.foldMoves(moves);
+  }
+
   /** When the scramble went up, which the move timestamps are worth writing down against. */
   public long getShownAtMs() {
     return shownAtMs;
@@ -80,6 +86,14 @@ public final class CrossDrillRep {
   /** From the first turn to the last. */
   public long getExecutionMs() {
     return executionMs;
+  }
+
+  public long getCrossMs() {
+    return crossMs;
+  }
+
+  public long getAfterCrossMs() {
+    return executionMs - crossMs;
   }
 
   public long getTotalMs() {

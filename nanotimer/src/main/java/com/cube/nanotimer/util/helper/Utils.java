@@ -8,7 +8,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.preference.PreferenceManager;
@@ -567,54 +566,29 @@ public class Utils {
     System.exit(0);
   }
 
-  /** The language code the app is drawn in: the user's pick, else the phone's. */
   /** The flag of each app language, in the order of R.array.language_codes. */
   public static int[] languageFlags() {
     return new int[] {R.drawable.flag_uk, R.drawable.flag_france, R.drawable.flag_spain,
         R.drawable.flag_portugal, R.drawable.flag_china};
   }
 
+  /** The user's choice, or the system's primary language when no choice was saved. */
   public static String appLanguage(Context context) {
-    SharedPreferences prefs = context.getSharedPreferences(LANGUAGE_PREFS_NAME, 0);
-    return prefs.getString(LANGUAGE_PREF_KEY, Locale.getDefault().toLanguageTag());
+    return context.getSharedPreferences(LANGUAGE_PREFS_NAME, 0)
+        .getString(LANGUAGE_PREF_KEY, Locale.getDefault().toLanguageTag());
   }
 
-  public static void updateContextWithPrefsLocale(Context context) {
-    String localeString = appLanguage(context);
-
-    Locale newLocale = Locale.forLanguageTag(localeString);
-    Locale.setDefault(newLocale);
-
-    Resources res = context.getResources();
-    Configuration config = new Configuration();
-    config.locale = newLocale;
-    res.updateConfiguration(config, res.getDisplayMetrics());
-
-//    return Utils.wrapLocaleContext(context, newLocale);
-  }
-
-  /*private static ContextWrapper wrapLocaleContext(Context context, Locale newLocale) {
-    Resources res = context.getResources();
-    Configuration configuration = res.getConfiguration();
-
-    if (VERSION.SDK_INT >= 24) {
-      configuration.setLocale(newLocale);
-
-      LocaleList localeList = new LocaleList(newLocale);
-      LocaleList.setDefault(localeList);
-      configuration.setLocales(localeList);
-
-      context = context.createConfigurationContext(configuration);
-    } else if (VERSION.SDK_INT >= 17) {
-      configuration.setLocale(newLocale);
-      context = context.createConfigurationContext(configuration);
-    } else {
-      configuration.locale = newLocale;
-      res.updateConfiguration(configuration, res.getDisplayMetrics());
+  /** Apply the language before inflation, including to themed views and dialog contexts. */
+  public static Context localizedContext(Context context) {
+    String tag = context.getSharedPreferences(LANGUAGE_PREFS_NAME, 0)
+        .getString(LANGUAGE_PREF_KEY, null);
+    if (tag == null || tag.isEmpty()) {
+      return context;
     }
-
-    return new ContextWrapper(context);
-  }*/
+    Configuration override = new Configuration();
+    override.setLocale(Locale.forLanguageTag(tag));
+    return context.createConfigurationContext(override);
+  }
 
   public static byte[] toSingleDimensionByteArray(byte[][] data) {
     byte[] bytes = new byte[data.length * data[0].length];

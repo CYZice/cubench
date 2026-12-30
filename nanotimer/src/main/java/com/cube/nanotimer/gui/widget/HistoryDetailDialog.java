@@ -1,5 +1,6 @@
 package com.cube.nanotimer.gui.widget;
 
+import android.view.LayoutInflater;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.TypedArray;
@@ -33,6 +34,7 @@ import android.widget.LinearLayout;
 import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
@@ -142,7 +144,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
 
   @Override
   public Dialog onCreateDialog(Bundle savedInstanceState) {
-    view = getActivity().getLayoutInflater().inflate(R.layout.historydetail_dialog, null);
+    view = LayoutInflater.from(SurfaceTheme.content(requireActivity()))
+        .inflate(R.layout.historydetail_dialog, null);
 
     Bundle args = getArguments();
     solveTime = (SolveTime) args.getSerializable(ARG_SOLVETIME);
@@ -150,7 +153,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     shownCase = args.getString(ARG_CASE);
     focusReview = args.getBoolean(ARG_REVIEW);
 
-    dialog = new BottomSheetDialog(getActivity(), getTheme());
+    dialog = new BottomSheetDialog(getActivity(), SurfaceTheme.sheet(requireActivity()));
     dialog.setContentView(view);
     dialog.setCanceledOnTouchOutside(true);
 
@@ -383,7 +386,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     FrameLayout scrambleCard = v.findViewById(R.id.scrambleCard);
     scrambleCard.setClickable(true);
     TypedValue background = new TypedValue();
-    getActivity().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
+    view.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
     scrambleCard.setForeground(ContextCompat.getDrawable(getActivity(), background.resourceId));
   }
 
@@ -678,13 +681,16 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       @Override
       public void run() {
         CrossMoves.Built read;
+        List<String> pairTurns;
         try {
           read = CrossMoves.built(scramble, moves, steps);
+          pairTurns = read == null ? Collections.emptyList()
+              : CrossMoves.throughFirstPair(scramble, moves, read.getFace());
         } catch (RuntimeException e) {
-          read = null; // a solve the cross solver cannot read keeps its row as it is
+          return; // a solve the cross solver cannot read keeps its row as it is
         }
         final CrossMoves.Built cross = read;
-        if (cross == null || !cross.isWorthPointingOut()) {
+        if (cross == null) {
           return;
         }
         activity.runOnUiThread(new Runnable() {
@@ -693,15 +699,16 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
             if (solve != solveTime || !isAdded()) {
               return; // swiped on, or closed, while the solve was read
             }
-            bulb.setVisibility(View.VISIBLE);
-            bulb.setContentDescription(getString(R.string.cross_shorter_open));
-            bulb.setOnClickListener(new OnClickListener() {
-              @Override
-              public void onClick(View view) {
-                DialogUtils.showFragment(getActivity(), CrossSolverDialog.newInstance(scramble,
-                    cross.getFace(), cross.getTurns(), cross.getOptimal()));
-              }
-            });
+            View headerSolver = view.findViewById(R.id.buCrossSolver);
+            View.OnClickListener open = view -> DialogUtils.showFragment(getActivity(),
+                CrossSolverDialog.newInstance(scramble, cross.getFace(), cross.getTurns(),
+                    cross.getOptimal(), pairTurns));
+            headerSolver.setOnClickListener(open);
+            if (cross.isWorthPointingOut()) {
+              bulb.setVisibility(View.VISIBLE);
+              bulb.setContentDescription(getString(R.string.cross_shorter_open));
+              bulb.setOnClickListener(open);
+            }
           }
         });
       }
@@ -1133,7 +1140,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       return;
     }
     TypedValue background = new TypedValue();
-    getActivity().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
+    view.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, background, true);
     row.setBackgroundResource(background.resourceId);
   }
 
@@ -1502,7 +1509,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       return null;
     }
     LinearLayout tape = new LinearLayout(getActivity());
-    tape.setBackgroundResource(R.drawable.bg_breakdown_tape);
+    tape.setBackgroundResource(SurfaceTheme.drawable(view.getContext(), R.attr.historyInset));
     tape.setPadding(dp(8), dp(4), dp(8), dp(4));
     tape.addView(cell(R.style.BreakdownMoves, moves),
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -1748,11 +1755,21 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   }
 
   private int color(int colorResId) {
-    return ContextCompat.getColor(getActivity(), colorResId);
+    return SurfaceTheme.ink(view.getContext(), colorResId);
   }
 
   private TextView cell(int style, CharSequence text) {
-    TextView cell = new TextView(getActivity(), null, 0, style);
+    TextView cell = new TextView(view.getContext(), null, 0, style);
+    if (SurfaceTheme.isLight(view.getContext())) {
+      int legacyInk = cell.getCurrentTextColor();
+      for (int resource : new int[] {R.color.white, R.color.secondary_text,
+          R.color.gray600, R.color.breakdown_chip_text, R.color.color_accent}) {
+        if (legacyInk == ContextCompat.getColor(view.getContext(), resource)) {
+          cell.setTextColor(color(resource));
+          break;
+        }
+      }
+    }
     // The face has to be put on by hand here, and the weight is the style's to give.
     GUIUtils.setWeight(cell, cell.getTypeface() == null ? Typeface.NORMAL : cell.getTypeface().getStyle());
     cell.setText(text);

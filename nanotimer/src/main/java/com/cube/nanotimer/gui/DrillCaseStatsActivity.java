@@ -10,6 +10,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.gui.widget.CaseListHero;
@@ -91,7 +92,9 @@ public class DrillCaseStatsActivity extends NanoTimerActivity {
   @SuppressWarnings("unchecked") // the only thing this screen ever retains is its own attempts
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    applyPracticeTheme();
     super.onCreate(savedInstanceState);
+    applyPracticeSystemBars();
     setContentView(R.layout.drill_case_stats);
     setTitle(R.string.case_sheet_in_drills);
 
@@ -266,7 +269,9 @@ public class DrillCaseStatsActivity extends NanoTimerActivity {
       for (DrillCaseAttempt attempt : counted) {
         times.add(value(attempt.getRep(), column));
       }
-      scales[column] = new TimeColorScale(this);
+      scales[column] = new TimeColorScale(SurfaceTheme.ink(this, R.color.green),
+          SurfaceTheme.ink(this, R.color.white), SurfaceTheme.ink(this, R.color.red),
+          SurfaceTheme.ink(this, R.color.dnf_time));
       scales[column].setTimes(times, false);
     }
   }
@@ -427,6 +432,6 @@ public class DrillCaseStatsActivity extends NanoTimerActivity {
   }
 
   private int color(int colorResId) {
-    return ContextCompat.getColor(this, colorResId);
+    return SurfaceTheme.ink(this, colorResId);
   }
 }

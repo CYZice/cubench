@@ -224,7 +224,9 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
 
   /** Wires the shared pieces. Call from {@code onCreate}, after {@code setContentView}. */
   protected void bindDrillScreen() {
-    smartCubeChip = new SmartCubeChip(this, this::openSmartCubeConnect);
+    smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
+        MainTabs.color(this, R.attr.timerAccentInk),
+        MainTabs.color(this, R.attr.timerInk));
 
     runningLayout = findViewById(R.id.drillRunning);
     summaryLayout = findViewById(R.id.drillSummary);
@@ -247,7 +249,8 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
 
     // Shown because it cannot be changed from here: a set drilled loosely must not be claimable as
     // a result at the end, so the user has to be able to see which mode they locked in.
-    ((TextView) findViewById(R.id.tvDrillMode)).setText(modeName());
+    ((TextView) findViewById(R.id.tvDrillMode)).setText(
+        isRecording() ? R.string.drill_mode_recording : R.string.drill_mode_not_recording);
 
     // The intent is the whole drill, so the same one opened again is the same drill from rep 1
     findViewById(R.id.btDrillAgain).setOnClickListener(v -> {
@@ -580,6 +583,10 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   public void onCubeDrawn() {
     pbCube.setVisibility(View.GONE);
     webView.setVisibility(View.VISIBLE);
+    if (cube != null) {
+      // A "ready" frame can have been sent while the WebView was still hidden.
+      webView.postOnAnimation(cube::redraw);
+    }
     cubeReady = true;
     onCaseVisible();
   }

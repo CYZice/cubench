@@ -87,18 +87,20 @@ public final class PersonalCoachPlan {
   private static JSONObject drill(CoachPayload payload, JSONObject proposed, JSONArray codes) throws JSONException {
     String type = proposed.getString("type");
     JSONArray cases = proposed.getJSONArray("cases");
+    // Android's JSONArray has length(), but does not implement isEmpty().
+    int caseCount = cases.length();
     switch (type) {
       case "cross", "f2l_lookahead", "f2l_first_pair" -> {
-        if (!cases.isEmpty()) {
+        if (caseCount != 0) {
           throw new IllegalArgumentException("Unexpected drill cases");
         }
       }
       case "case_execution", "case_recognition" -> {
-        if (cases.isEmpty() || cases.length() > 3) {
+        if (caseCount == 0 || caseCount > 3) {
           throw new IllegalArgumentException("Invalid case count");
         }
         String family = cases.getString(0).split("_", 2)[0];
-        for (int i = 0; i < cases.length(); i++) {
+        for (int i = 0; i < caseCount; i++) {
           String code = cases.getString(i);
           boolean cited = false;
           for (int j = 0; j < codes.length(); j++) {
@@ -111,10 +113,10 @@ public final class PersonalCoachPlan {
         }
       }
       case "f2l_pair", "f2l_back_slot" -> {
-        if (cases.length() < 1 || cases.length() > 3) {
+        if (caseCount < 1 || caseCount > 3) {
           throw new IllegalArgumentException("Invalid F2L case count");
         }
-        for (int i = 0; i < cases.length(); i++) {
+        for (int i = 0; i < caseCount; i++) {
           if (!F2lPairCases.isCase(cases.getString(i))) {
             throw new IllegalArgumentException("Unknown F2L case");
           }

@@ -76,7 +76,6 @@ public class ReleaseNotes {
     LayoutInflater inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
     ViewGroup v = (ViewGroup) inflater.inflate(R.layout.release_notes_dialog, null);
 
-    Utils.updateContextWithPrefsLocale(context); // needed to display release notes in the correct language (if default language was changed)
 
     final AlertDialog dialog = new AlertDialog.Builder(context, R.style.NanoTimerDialogTheme).setView(v).create();
     dialog.setCanceledOnTouchOutside(true);

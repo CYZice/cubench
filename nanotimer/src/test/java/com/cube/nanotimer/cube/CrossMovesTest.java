@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.coach.CrossTurn;
+import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossSolver;
 import com.cube.nanotimer.vo.SolveTime;
 
@@ -51,6 +52,14 @@ public class CrossMovesTest {
     assertNotNull(cross);
     assertTrue(cross.isXCross());
     assertEquals(1, cross.getTurnedMoves());
+  }
+
+  @Test
+  public void firstPairReviewStopsBeforeTheRestOfTheSolve() {
+    String scramble = "R U R' L' U' L B U B' L U L' D2";
+    String recorded = "D@0 D@40 L@80 U'@120 L'@160 B@200 U'@240 B'@280";
+    assertEquals(Arrays.asList("D2", "L", "U'", "L'"),
+        CrossMoves.throughFirstPair(scramble, recorded, CrossFace.D));
   }
 
   @Test

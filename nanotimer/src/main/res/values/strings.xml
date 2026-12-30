@@ -519,9 +519,15 @@
   <string name="scramble_generating">Generating scrambles</string>
   <string name="can_not_add_time_while_generating">Can not add a time when there is no scramble</string>
 
-  <string name="release_notes_features_html">
+  <string name="release_notes_features_html" formatted="false">
     <![CDATA[
-    <u><b>v2.2.2 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.7 <i>(New version)</i></b></u><br/>
+    <ul>
+      <li>Matching light and dark themes for practice details, recommended solutions and solve review</li>
+      <li>Cross + 1 practice shows separate times for the cross and the first F2L pair, with a suggested solution in the review</li>
+      <li>Fixed a crash when generating or updating a training plan</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Support for more QiYi smart cube models</li>
@@ -1130,7 +1136,7 @@
   <string name="drill_case_removed">Removed, tap to restore</string>
   <!-- Drill stats: every recorded drill added up, case by case, and then one case's own attempts. -->
   <string name="drill_stats_title">Drill stats</string>
-  <string name="drill_stats_column_count" translatable="false">n</string>
+  <string name="drill_stats_column_count">n</string>
   <string name="drill_stats_column_spread">Spread</string>
   <plurals name="drill_stats_cell_cases">
     <item quantity="one">%d case</item>
@@ -1159,9 +1165,9 @@
   <!-- Punctuation between what was drilled and the mode it was drilled in. -->
   <string name="drill_summary_subtitle" translatable="false">%1$s · %2$s</string>
   <!-- How long a drill lasted, said the same way in every language; no-break spaces keep it on one line. -->
-  <string name="drill_summary_duration_seconds" translatable="false">%1$d\u00A0s</string>
-  <string name="drill_summary_duration_minutes" translatable="false">%1$d\u00A0min\u00A0%2$d\u00A0s</string>
-  <string name="drill_summary_duration_hours" translatable="false">%1$d\u00A0h\u00A0%2$02d</string>
+  <string name="drill_summary_duration_seconds">%1$d\u00A0s</string>
+  <string name="drill_summary_duration_minutes">%1$d\u00A0min\u00A0%2$d\u00A0s</string>
+  <string name="drill_summary_duration_hours">%1$d\u00A0h\u00A0%2$02d</string>
   <string name="drill_needs_cube">Connect your smart cube to run a drill.</string>
   <string name="drill_cube_away">Cube disconnected. Reconnect it to carry on.</string>
   <string name="drill_no_known_cases">This drill has no case this app knows how to scramble.</string>
@@ -1290,6 +1296,9 @@
   <string name="drill_f2l_front_slots">Front slots</string>
   <string name="drill_f2l_back_slots">Back slots</string>
   <string name="drill_summary_recorded">Recorded</string>
+  <string name="drill_mode_recording">Saves attempts</string>
+  <string name="drill_mode_not_recording">Doesn’t save</string>
+  <string name="drill_virtual_case_hint">Use the case on screen. Turn your smart cube without scrambling it first.</string>
   <string name="drill_summary_not_recorded">Not recorded</string>
   <string name="drill_help_title">About this drill</string>
   <string name="drill_help_body">Settings for this drill.</string>
@@ -2084,6 +2093,7 @@
   <string name="coach_daily_summary">%1$d cases, %2$d of %3$d reps clean.</string>
   <string name="coach_daily_summary_slipped">Slipped, back tomorrow: %s.</string>
   <string name="history_algorithm_library">Algorithm library</string>
+  <string name="drill_cross_plus_one">Cross + 1</string>
   <string name="drill_cross_goal">Training goal</string>
   <string name="drill_cross_goal_pair_hint">Build the cross and insert one F2L pair</string>
   <string name="drill_cross_goal_cf_hint">Complete the first two layers</string>
@@ -2116,4 +2126,21 @@
   <string name="analysis_filter_matches">Matching cases</string>
   <string name="analysis_filter_other_matches">Other matching cases</string>
   <string name="drill_cross_scramble_notation">Scramble: %1$s</string>
+  <string name="drill_cross_physical">Follow scramble on the cube</string>
+  <string name="drill_cross_after_cross">Cross to first pair</string>
+  <string name="drill_cross_split_value">%1$s · %2$s</string>
+  <string name="drill_cross_only">Cross only</string>
+  <string name="drill_cross_pair_target">First pair target</string>
+  <string name="drill_cross_pair_fr">Front right pair</string>
+  <string name="drill_cross_pair_fl">Front left pair</string>
+  <string name="drill_cross_pair_br">Back right pair</string>
+  <string name="drill_cross_pair_bl">Back left pair</string>
+  <string name="drill_cross_see_route">See solution</string>
+  <string name="drill_cross_retry">Retry this scramble</string>
+  <string name="drill_cross_suggested_route">Suggested moves</string>
+  <string name="drill_cross_route_already_done">Target already solved</string>
+  <string name="drill_cross_route_not_found">No short solution found for this pair</string>
+  <string name="drill_cross_walk_yours">Step through your moves</string>
+  <string name="drill_cross_walk_suggested">Step through suggested moves</string>
+  <string name="coach_copy_purchase_token_debug">Copy purchase token (debug)</string>
 </resources>

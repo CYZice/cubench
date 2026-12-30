@@ -68,7 +68,7 @@ final class CoachPlanJob {
   static Outcome run(Context context, int debugSolveTypeId, boolean onScreen)
       throws InterruptedException {
     // The process may have been started for this alone, with no screen to have set either.
-    Utils.updateContextWithPrefsLocale(context);
+    context = Utils.localizedContext(context);
     App.INSTANCE.setApplicationContext(context);
     CoachClient client = CoachClient.configured(context);
     if (client == null) {

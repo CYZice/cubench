@@ -272,6 +272,11 @@ public class VirtualCube implements GyroReferenceListener {
     webView.onResume();
     // Read afresh: the reference can have been taken, re-taken or lost while the screen was away.
     refreshGyro();
+    redraw();
+  }
+
+  /** Paint after the host first makes a previously hidden cube visible. */
+  public void redraw() {
     evaluate("window.ntLiveRedraw();");
   }
 

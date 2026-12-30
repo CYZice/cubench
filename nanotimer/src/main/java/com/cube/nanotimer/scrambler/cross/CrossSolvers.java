@@ -39,7 +39,7 @@ public class CrossSolvers {
     }
   }
 
-  private CrossSolver forFace(CrossFace face) {
+  private synchronized CrossSolver forFace(CrossFace face) {
     CrossSolver solver = byFace.get(face);
     if (solver == null) {
       solver = new CrossSolver(face.getCrossPieces());

@@ -266,8 +266,6 @@ public class CoachPlanView {
 
     Button drill = card.findViewById(R.id.buCoachAreaDrill);
     drill.setVisibility(View.VISIBLE);
-    drill.setBackgroundResource(R.drawable.accent_ghost_button);
-    drill.setTextColor(ContextCompat.getColor(activity, R.color.lightblue));
     if (locked) {
       drill.setText(withMark(drill, R.drawable.ic_coach_lock, R.string.coach_drill_cases));
     } else {

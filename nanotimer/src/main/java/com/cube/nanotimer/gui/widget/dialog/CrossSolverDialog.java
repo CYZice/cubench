@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -14,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.Options.CrossNeutrality;
 import com.cube.nanotimer.R;
@@ -40,10 +42,12 @@ import java.util.List;
  * solving runs off the UI thread.
  */
 public class CrossSolverDialog extends NanoTimerDialogFragment {
+  private Context surface;
 
   private static final String ARG_SCRAMBLE = "scramble";
   private static final String ARG_FACE = "face";
   private static final String ARG_TURNS = "turns";
+  private static final String ARG_PAIR_TURNS = "pairTurns";
   private static final String ARG_OPTIMAL = "optimal";
 
   // How many optimal solutions to show per face before the "Show all" toggle (the set can be large).
@@ -89,11 +93,19 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     return frag;
   }
 
+  public static CrossSolverDialog newInstance(String scramble, CrossFace face, List<String> turns,
+      int optimal, List<String> pairTurns) {
+    CrossSolverDialog frag = newInstance(scramble, face, turns, optimal);
+    frag.getArguments().putStringArrayList(ARG_PAIR_TURNS, new ArrayList<>(pairTurns));
+    return frag;
+  }
+
   @Override
   public Dialog onCreateDialog(Bundle savedInstanceState) {
     scramble = getArguments().getString(ARG_SCRAMBLE);
 
-    LayoutInflater inflater = LayoutInflater.from(getActivity());
+    surface = SurfaceTheme.content(requireActivity());
+    LayoutInflater inflater = LayoutInflater.from(surface);
     View view = inflater.inflate(R.layout.crosssolver_dialog, null);
 
     llFace = view.findViewById(R.id.llCrossFace);
@@ -130,7 +142,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
       }
     });
 
-    AlertDialog dialog = new AlertDialog.Builder(getActivity(), R.style.NanoTimerDialogTheme)
+    AlertDialog dialog = new AlertDialog.Builder(getActivity(), SurfaceTheme.dialog(requireActivity()))
         .setTitle(R.string.cross_solver)
         .setView(view)
         .setPositiveButton(R.string.close, null)
@@ -152,7 +164,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     String[] labels = { getString(R.string.cross_neutrality_specific),
         getString(R.string.cross_neutrality_dual), getString(R.string.cross_neutrality_full) };
     LinearLayout row = view.findViewById(R.id.llCrossModeSeg);
-    modeSegments = new SegmentedControl(getActivity(), row, labels, new SegmentedControl.Listener() {
+    modeSegments = new SegmentedControl(surface, row, labels, new SegmentedControl.Listener() {
       @Override
       public void onSegmentPicked(int index) {
         setNeutrality(modes[index]);
@@ -213,7 +225,9 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   /** The shown face's ways, stepped through on a cube, with the solve's turns on its own face. */
   private void openDrill() {
     List<String> turns = shownFace == solveFace ? solveTurns : null;
-    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns));
+    List<String> pairTurns = shownFace == solveFace
+        ? getArguments().getStringArrayList(ARG_PAIR_TURNS) : null;
+    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns, pairTurns));
   }
 
   private void render(CrossNeutrality mode, List<FaceSolutions> results) {
@@ -249,9 +263,9 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   // A section card for one face: accent header (face + move count) with a dim solution-count subtext,
   // and a body of monospace solution lines. Collapsible cards get a chevron and a tappable header.
   private void addSectionCard(final FaceSolutions fs, boolean collapsible, boolean best, boolean startExpanded) {
-    LinearLayout card = new LinearLayout(getActivity());
+    LinearLayout card = new LinearLayout(surface);
     card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackgroundResource(R.drawable.cross_section_card);
+    card.setBackgroundResource(SurfaceTheme.drawable(surface, R.attr.historyCard));
     card.setPadding(dp(12), dp(10), dp(12), dp(10));
     LinearLayout.LayoutParams cardLp =
         new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -260,7 +274,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
 
     final boolean solved = fs.solutions.isEmpty() || fs.length == 0;
 
-    LinearLayout header = new LinearLayout(getActivity());
+    LinearLayout header = new LinearLayout(surface);
     header.setOrientation(LinearLayout.HORIZONTAL);
     header.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -271,18 +285,18 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
 
     header.addView(makeFaceDot(fs.face));
 
-    LinearLayout titleBlock = new LinearLayout(getActivity());
+    LinearLayout titleBlock = new LinearLayout(surface);
     titleBlock.setOrientation(LinearLayout.VERTICAL);
     titleBlock.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-    TextView title = new TextView(getActivity());
+    TextView title = new TextView(surface);
     title.setText(getString(R.string.cross_section_title, fs.face.name(), fs.length));
     title.setTextColor(color(R.color.lightblue));
     GUIUtils.setWeight(title, Typeface.BOLD);
     title.setTextSize(16);
     titleBlock.addView(title);
 
-    TextView subtext = GUIUtils.newTextView(getActivity());
+    TextView subtext = GUIUtils.newTextView(surface);
     subtext.setTextColor(color(R.color.secondary_text));
     subtext.setTextSize(13);
     subtext.setText(solved ? getString(R.string.cross_subtext_solved)
@@ -292,7 +306,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     header.addView(titleBlock);
 
     if (best && !solved) {
-      TextView star = new TextView(getActivity()); // left on the platform face: Roboto has no star
+      TextView star = new TextView(surface); // left on the platform face: Roboto has no star
       star.setText("★");
       star.setTextColor(color(R.color.new_record));
       star.setTextSize(16);
@@ -302,7 +316,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     card.addView(header);
 
     if (!solved) {
-      final LinearLayout body = new LinearLayout(getActivity());
+      final LinearLayout body = new LinearLayout(surface);
       body.setOrientation(LinearLayout.VERTICAL);
       card.addView(body);
 
@@ -336,25 +350,25 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
 
   /** The solve's own cross, on the section cards' pattern, above the shortest ones. */
   private void addYoursCard() {
-    LinearLayout card = new LinearLayout(getActivity());
+    LinearLayout card = new LinearLayout(surface);
     card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackgroundResource(R.drawable.cross_section_card);
+    card.setBackgroundResource(SurfaceTheme.drawable(surface, R.attr.historyCard));
     card.setPadding(dp(12), dp(10), dp(12), dp(10));
     LinearLayout.LayoutParams cardLp =
         new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     cardLp.bottomMargin = dp(8);
     card.setLayoutParams(cardLp);
 
-    LinearLayout header = new LinearLayout(getActivity());
+    LinearLayout header = new LinearLayout(surface);
     header.setOrientation(LinearLayout.HORIZONTAL);
     header.setGravity(Gravity.CENTER_VERTICAL);
     header.addView(makeFaceDot(solveFace));
 
-    LinearLayout titleBlock = new LinearLayout(getActivity());
+    LinearLayout titleBlock = new LinearLayout(surface);
     titleBlock.setOrientation(LinearLayout.VERTICAL);
     titleBlock.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-    TextView title = new TextView(getActivity());
+    TextView title = new TextView(surface);
     title.setText(getString(R.string.cross_yours_title, solveTurns.size()));
     title.setTextColor(color(R.color.white));
     GUIUtils.setWeight(title, Typeface.BOLD);
@@ -363,7 +377,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
 
     int extra = solveTurns.size() - solveOptimal;
     if (solveOptimal > 0 && extra > 0) {
-      TextView subtext = GUIUtils.newTextView(getActivity());
+      TextView subtext = GUIUtils.newTextView(surface);
       subtext.setTextColor(color(R.color.warning));
       subtext.setTextSize(13);
       subtext.setText(getString(R.string.cross_yours_extra, extra));
@@ -392,7 +406,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     }
 
     if (total > INITIAL_SOLUTIONS_SHOWN) {
-      TextView toggle = GUIUtils.newTextView(getActivity());
+      TextView toggle = GUIUtils.newTextView(surface);
       toggle.setTextColor(color(R.color.lightblue));
       toggle.setTextSize(14);
       toggle.setPadding(0, dp(6), 0, dp(2));
@@ -410,7 +424,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   }
 
   private TextView makeSolutionLine(String[] moves) {
-    TextView tv = new TextView(getActivity());
+    TextView tv = new TextView(surface);
     tv.setText(joinMoves(moves));
     tv.setTextColor(color(R.color.gray200));
     tv.setTextSize(14);
@@ -434,7 +448,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   }
 
   private TextView makeChevron(boolean expanded) {
-    TextView tv = new TextView(getActivity()); // left on the platform face: Roboto has no chevron
+    TextView tv = new TextView(surface); // left on the platform face: Roboto has no chevron
     tv.setText(expanded ? "▾" : "▸");
     tv.setTextColor(color(R.color.lightblue));
     tv.setTextSize(14);
@@ -453,7 +467,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   }
 
   private TextView makeInfoLine(String text) {
-    TextView tv = GUIUtils.newTextView(getActivity());
+    TextView tv = GUIUtils.newTextView(surface);
     tv.setText(text);
     tv.setTextColor(color(R.color.secondary_text));
     tv.setTextSize(15);
@@ -480,6 +494,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   }
 
   private int color(int colorResId) {
-    return ContextCompat.getColor(getActivity(), colorResId);
+    return SurfaceTheme.ink(surface, colorResId);
   }
 }

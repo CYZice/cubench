@@ -1,10 +1,12 @@
 package com.cube.nanotimer.gui.widget;
 
 import android.content.Intent;
+import android.content.res.TypedArray;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,7 +14,6 @@ import android.view.ViewGroup;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import com.cube.nanotimer.App;
@@ -34,6 +35,7 @@ import com.cube.nanotimer.util.coach.CoachPlanWorker;
 import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.coach.CoachRead;
 import com.cube.nanotimer.util.coach.CoachReply;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -217,7 +219,7 @@ public class CoachPlanStatus {
   /** @param other a type the coach does read, whose tab holds the pitch; null when none does */
   private void showNoneHere(final SolveType other) {
     setLook(Look.ALONE);
-    showCard(false);
+    showCard();
     showTitle(activity.getString(R.string.coach_plans_none_here));
     TextView body = status.findViewById(R.id.tvCoachPlanStatusBody);
     body.setText(whyNoPlan());
@@ -228,7 +230,7 @@ public class CoachPlanStatus {
     TextView button = status.findViewById(R.id.buCoachPlanStatus);
     button.setText(activity.getString(R.string.coach_plans_see_on,
         Utils.toSolveTypeLocalizedName(activity, other.getName())));
-    button.setBackgroundResource(R.drawable.dialog_action_button_ghost);
+    styleAction(button, false);
     button.setVisibility(View.VISIBLE);
     button.setOnClickListener(new View.OnClickListener() {
       @Override
@@ -405,13 +407,13 @@ public class CoachPlanStatus {
           : quantity(R.plurals.coach_fb_next_in, schedule.getDaysUntilDue()));
     } else if (due) {
       SpannableString amber = new SpannableString(activity.getString(R.string.coach_fb_due_held));
-      amber.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.warning)), 0,
+      amber.setSpan(new ForegroundColorSpan(GUIUtils.themeColor(activity, R.attr.timerWarningInk, R.color.warning)), 0,
           amber.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
       value = amber;
       sentence = null;
       waiting = false;
     }
-    showCard(false);
+    showCard();
     place(true);
     showRateNow(held, due);
     TextView label = status.findViewById(R.id.tvCoachPlanStatusLabel);
@@ -420,7 +422,7 @@ public class CoachPlanStatus {
     TextView text = status.findViewById(R.id.tvCoachPlanStatus);
     text.setText(value == null ? sentence : value);
     text.setGravity(value == null ? Gravity.START : Gravity.END);
-    text.setTextColor(ContextCompat.getColor(activity, R.color.secondary_text));
+    text.setTextColor(GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text));
     text.setTextSize(13.5f);
     text.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
     status.findViewById(R.id.pbCoachPlanStatus).setVisibility(waiting ? View.VISIBLE : View.GONE);
@@ -488,7 +490,7 @@ public class CoachPlanStatus {
         : R.string.coach_fb_rate_before);
     String link = activity.getString(R.string.coach_fb_rate_now);
     SpannableString text = new SpannableString(said + " " + link);
-    text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.lightblue)),
+    text.setSpan(new ForegroundColorSpan(GUIUtils.themeColor(activity, R.attr.timerAccentInk, R.color.lightblue)),
         said.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     loop.setText(text);
     loop.setOnClickListener(new View.OnClickListener() {
@@ -542,7 +544,7 @@ public class CoachPlanStatus {
    */
   private void showElsewhere(SolveType flagged, boolean none) {
     setLook(Look.ALONE);
-    showCard(false);
+    showCard();
     if (flagged != null) {
       showOnOther(flagged);
       return;
@@ -562,8 +564,7 @@ public class CoachPlanStatus {
             Utils.toSolveTypeLocalizedName(activity, solveType.getName()))
         : activity.getString(R.string.solve_types));
     button.setVisibility(View.VISIBLE);
-    button.setBackgroundResource(here ? R.drawable.dialog_action_button
-        : R.drawable.dialog_action_button_ghost);
+    styleAction(button, here);
     button.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -592,7 +593,7 @@ public class CoachPlanStatus {
     bodyView.setVisibility(View.VISIBLE);
     TextView open = status.findViewById(R.id.buCoachPlanStatus);
     open.setText(R.string.coach_plans_open);
-    open.setBackgroundResource(R.drawable.dialog_action_button);
+    styleAction(open, true);
     open.setVisibility(View.VISIBLE);
     open.setOnClickListener(new View.OnClickListener() {
       @Override
@@ -654,7 +655,7 @@ public class CoachPlanStatus {
    * called a subscription only when one was bought, a code's access having an end of its own.
    */
   private void showEnded() {
-    showCard(true);
+    showCard();
     showTitle(activity.getString(CoachAccess.of(activity).getPurchaseToken() == null
         ? R.string.coach_ended_title_access : R.string.coach_ended_title));
     TextView body = status.findViewById(R.id.tvCoachPlanStatusBody);
@@ -663,7 +664,7 @@ public class CoachPlanStatus {
     TextView button = status.findViewById(R.id.buCoachPlanStatus);
     button.setText(R.string.coach_ended_button);
     button.setVisibility(View.VISIBLE);
-    button.setBackgroundResource(R.drawable.dialog_action_button_ghost);
+    styleAction(button, false);
     button.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -673,11 +674,29 @@ public class CoachPlanStatus {
     billing.readPlans(false); // asked now, so the sheet opens on its prices
   }
 
+  private void styleAction(TextView button, boolean primary) {
+    int style = primary ? R.style.CubenchDrillPrimaryButton : R.style.CubenchDrillSecondaryButton;
+    TypedArray appearance = activity.obtainStyledAttributes(style,
+        new int[] {android.R.attr.background, android.R.attr.textColor});
+    try {
+      button.setBackground(appearance.getDrawable(0));
+      button.setTextColor(appearance.getColorStateList(1));
+    } finally {
+      appearance.recycle();
+    }
+  }
+
+  private int themeDrawable(int attribute) {
+    TypedValue value = new TypedValue();
+    activity.getTheme().resolveAttribute(attribute, value, true);
+    return value.resourceId;
+  }
+
   /** The card with nothing in it but its first line, which the caller fills the rest of. */
-  private void showCard(boolean ended) {
+  private void showCard() {
     place(false);
     status.setVisibility(View.VISIBLE);
-    status.setBackgroundResource(ended ? R.drawable.coach_card_ended : R.drawable.analysis_card);
+    status.setBackgroundResource(themeDrawable(R.attr.historyCard));
     status.findViewById(R.id.pbCoachPlanStatus).setVisibility(View.GONE);
     status.findViewById(R.id.tvCoachPlanStatusLabel).setVisibility(View.GONE);
     status.findViewById(R.id.pbCoachPlanMeter).setVisibility(View.GONE);
@@ -731,7 +750,7 @@ public class CoachPlanStatus {
     TextView text = status.findViewById(R.id.tvCoachPlanStatus);
     text.setText(title);
     text.setGravity(Gravity.START);
-    text.setTextColor(ContextCompat.getColor(activity, R.color.white));
+    text.setTextColor(GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white));
     text.setTextSize(16);
     text.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
     return text;
@@ -866,10 +885,10 @@ public class CoachPlanStatus {
     return activity.getResources().getQuantityString(plural, count, count);
   }
 
-  /** A figure in white, which is what the eye is after on the strip. */
+  /** A figure in the main text color, which is what the eye is after on the strip. */
   private CharSequence lit(String figure) {
     SpannableString text = new SpannableString(figure);
-    text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.white)), 0,
+    text.setSpan(new ForegroundColorSpan(GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white)), 0,
         figure.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     return text;
   }

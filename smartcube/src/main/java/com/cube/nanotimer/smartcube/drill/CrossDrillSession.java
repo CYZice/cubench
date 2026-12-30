@@ -78,6 +78,7 @@ public final class CrossDrillSession {
   private final List<CubeMove> moves = new ArrayList<CubeMove>();
   private long firstMoveMs;
   private long lastMoveMs;
+  private Long crossAtMs;
   private long shownAtMs = NOT_SHOWN;
   /** Host clock minus cube clock, from the last move that carried both. */
   private long clockSkewMs;
@@ -127,6 +128,7 @@ public final class CrossDrillSession {
     moves.clear();
     firstMoveMs = 0;
     lastMoveMs = 0;
+    crossAtMs = null;
     shownAtMs = NOT_SHOWN;
     optimalLength = 0;
     planningExpired = false;
@@ -205,7 +207,11 @@ public final class CrossDrillSession {
     moves.add(move);
     lastMoveMs = at;
     cube.applyMove(move.getFace(), move.isPrime());
-    return isGoalReached() ? complete() : null;
+    boolean cross = isCrossBuilt();
+    if (cross && crossAtMs == null) {
+      crossAtMs = at;
+    }
+    return cross && hasTargetPairs() ? complete() : null;
   }
 
   /**
@@ -262,8 +268,12 @@ public final class CrossDrillSession {
   }
 
   public boolean isGoalReached() {
-    return isCrossBuilt() && (goal == Goal.CROSS
-        || CFOPStepDetector.slotsDoneCount(cube.toFaceCube(), face) >= goal.pairs);
+    return isCrossBuilt() && hasTargetPairs();
+  }
+
+  private boolean hasTargetPairs() {
+    return goal == Goal.CROSS
+        || CFOPStepDetector.slotsDoneCount(cube.toFaceCube(), face) >= goal.pairs;
   }
 
   /**
@@ -291,8 +301,9 @@ public final class CrossDrillSession {
     long shownAt = shownOnCubeClock();
     long planning = moves.isEmpty() ? 0 : Math.max(0, firstMoveMs - shownAt);
     long execution = moves.isEmpty() ? 0 : Math.max(0, lastMoveMs - firstMoveMs);
+    long cross = crossAtMs == null ? execution : Math.max(0, crossAtMs - firstMoveMs);
     CrossDrillRep rep = new CrossDrillRep(getFace(), currentScramble,
-        new ArrayList<CubeMove>(moves), shownAt, planning, execution, halfTurnCount(moves),
+        new ArrayList<CubeMove>(moves), shownAt, planning, execution, cross, halfTurnCount(moves),
         optimalLength, built, planningExpired);
     reps.add(rep);
     running = false;
@@ -321,16 +332,16 @@ public final class CrossDrillSession {
    * disagree with the count beside it.
    */
   public List<String> getFoldedMoves() {
-    return fold(moves);
+    return foldMoves(moves);
   }
 
   /** Quarter turns in HTM: an identical pair is the one half turn the cube reported as two. */
   private static int halfTurnCount(List<CubeMove> moves) {
-    return fold(moves).size();
+    return foldMoves(moves).size();
   }
 
   /** The turns in notation, an identical consecutive pair written as the half turn it was. */
-  private static List<String> fold(List<CubeMove> moves) {
+  static List<String> foldMoves(List<CubeMove> moves) {
     List<String> folded = new ArrayList<String>();
     for (int i = 0; i < moves.size(); i++) {
       CubeMove move = moves.get(i);

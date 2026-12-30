@@ -10,6 +10,7 @@ import android.view.View;
 import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.TimeColorScale;
 
 import java.util.ArrayList;
@@ -55,7 +56,9 @@ public class DrillOutcomeStrip extends View {
     super(context, attributes);
     density = getResources().getDisplayMetrics().density;
     colors = new int[] {color(R.color.green_soft), color(R.color.warning),
-        color(R.color.danger_text), color(R.color.white_wash_20), color(R.color.white_wash_10)};
+        color(R.color.danger_text),
+        GUIUtils.themeColor(context, R.attr.timerDivider, R.color.white_wash_20),
+        GUIUtils.themeColor(context, R.attr.practiceTrack, R.color.white_wash_10)};
     timeScale = new TimeColorScale(context);
     ring.setStyle(Paint.Style.STROKE);
     ring.setStrokeWidth(RING_DP * density);

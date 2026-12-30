@@ -14,33 +14,47 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.CubePatternFormat;
+import com.cube.nanotimer.cube.CubePath;
 import com.cube.nanotimer.cube.CubeStickering;
+import com.cube.nanotimer.cube.SmartCubeManager;
+import com.cube.nanotimer.cube.TargetScrambleFollower;
 import com.cube.nanotimer.gui.widget.CrossSolutionPanel;
 import com.cube.nanotimer.gui.widget.DrillOutcomeStrip;
 import com.cube.nanotimer.scrambler.ScramblerService;
 import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
+import com.cube.nanotimer.scrambler.cross.CrossPairSolver;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
 import com.cube.nanotimer.smartcube.drill.CrossDrillRep;
 import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
 import com.cube.nanotimer.smartcube.drill.CrossDrillSession.Goal;
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeOrientation;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
+import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector.PairSlot;
+import com.cube.nanotimer.smartcube.step.FaceTurns;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.view.DrillRepFlourish;
 import com.cube.nanotimer.util.view.DrillRepParts;
 import com.cube.nanotimer.util.view.DrillSplitBarView;
+import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.CubeType;
 
@@ -80,6 +94,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The drill to run, as its JSON text. */
   public static final String EXTRA_SPEC = "drillSpec";
   public static final String EXTRA_GOAL = "crossGoal";
+  public static final String EXTRA_PHYSICAL = "crossPhysical";
+  private static final String EXTRA_RETRY_SCRAMBLE = "retryCrossScramble";
+  private static final String EXTRA_REVIEW_PAIR = "reviewCrossPair";
+  private static final String EXTRA_REVIEW_PAIR_TURNS = "reviewPairTurns";
+  private static final String EXTRA_RETRY_RECORDING = "retryCrossRecording";
   /** A scramble to look at rather than drill: its shortest crosses walkable, and no rep dealt. */
   public static final String EXTRA_REVIEW_SCRAMBLE = "reviewScramble";
   /** The cross a solve turned on that scramble, in the cube's own frame, or absent for none. */
@@ -133,6 +152,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
 
   private CrossDrillSession session;
   private Goal goal = Goal.CROSS;
+  private boolean physical;
+  private boolean preparingTarget;
+  private TargetScrambleFollower follower;
+  private CubieCube requestedPathFrom;
+  private FollowedScramble followedScramble;
   private long executionStartedAt;
   private CrossFace face;
   /** What this drill is called, for the summary once the bar that named it has gone. */
@@ -150,6 +174,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The whole rep line, since the beat scales it. */
   private View lastRepRow;
   private Button btDone;
+  private Button btReview;
+  private Spinner pairPicker;
+  private TextView reviewMessage;
+  private Button btReviewWalk;
+  private int reviewRequest;
   private TextView tvScramble;
   private CrossSolutionPanel panel;
   private View repWash;
@@ -175,6 +204,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The scramble shown only to be looked at, or null for a drill. */
   private String reviewScramble;
   private String reviewTurns;
+  private String reviewPairTurns;
 
   /**
    * The screen as a viewer of one scramble: the cube standing on the scramble, the cross
@@ -185,12 +215,20 @@ public class CrossDrillActivity extends DrillScreenActivity {
   public static Intent review(Context context, CrossFace face, String scramble,
       List<String> turns) {
     Intent intent = new Intent(context, CrossDrillActivity.class);
-    intent.putExtra(EXTRA_SPEC, DrillSpec.cross("local-cross-review", face.name(), 1, 0,
-        context.getString(R.string.cross_solver)).toJson());
+    intent.putExtra(EXTRA_SPEC, DrillSpec.cross("local-cross-review", face.name(), 1, 0, null).toJson());
     intent.putExtra(EXTRA_RECORDING, false);
     intent.putExtra(EXTRA_REVIEW_SCRAMBLE, scramble);
     if (turns != null && !turns.isEmpty()) {
       intent.putExtra(EXTRA_REVIEW_TURNS, TextUtils.join(" ", turns));
+    }
+    return intent;
+  }
+
+  public static Intent review(Context context, CrossFace face, String scramble,
+      List<String> crossTurns, List<String> pairTurns) {
+    Intent intent = review(context, face, scramble, crossTurns);
+    if (pairTurns != null && !pairTurns.isEmpty()) {
+      intent.putExtra(EXTRA_REVIEW_PAIR_TURNS, String.join(" ", pairTurns));
     }
     return intent;
   }
@@ -206,7 +244,17 @@ public class CrossDrillActivity extends DrillScreenActivity {
     repSplit = findViewById(R.id.vDrillRepSplit);
     lastRepRow = findViewById(R.id.llDrillLastRep);
     btDone = findViewById(R.id.btDrillCrossDone);
+    btReview = findViewById(R.id.btCrossReview);
+    pairPicker = findViewById(R.id.spCrossReviewPair);
+    reviewMessage = findViewById(R.id.tvCrossReviewMessage);
+    btReviewWalk = findViewById(R.id.btCrossReviewWalk);
     tvScramble = findViewById(R.id.tvDrillCrossScramble);
+    followedScramble = new FollowedScramble(tvScramble, this::renderFollowedScramble,
+        new FollowedScramble.Palette(
+            GUIUtils.themeColor(this, R.attr.timerInk, R.color.white),
+            GUIUtils.themeColor(this, R.attr.timerMutedInk, R.color.secondary_text),
+            GUIUtils.themeColor(this, R.attr.timerNextMoveInk, R.color.cube_yellow),
+            practiceInk(R.color.danger_text)));
     panel = findViewById(R.id.crossSolutionPanel);
     repWash = findViewById(R.id.drillRepWash);
     repBadge = findViewById(R.id.tvDrillCrossBadge);
@@ -247,6 +295,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
       spec = DrillSpec.fromJson(getIntent().getStringExtra(EXTRA_SPEC));
       Goal requestedGoal = (Goal) getIntent().getSerializableExtra(EXTRA_GOAL);
       goal = requestedGoal == null ? Goal.CROSS : requestedGoal;
+      physical = goal == Goal.CROSS_PLUS_ONE && getIntent().getBooleanExtra(EXTRA_PHYSICAL, false);
       session = new CrossDrillSession(spec, goal);
       face = CrossFace.valueOf(spec.getCrossFace());
     } catch (RuntimeException e) {
@@ -257,11 +306,14 @@ public class CrossDrillActivity extends DrillScreenActivity {
     // Before the first rep: the panel writes the user's own moves in this frame from their first
     // turn, which is long before there is a solution to show.
     panel.setCrossFace(face);
-    label = spec.getLabel() == null ? getString(R.string.drill_cross_title) : spec.getLabel();
+    reviewScramble = getIntent().getStringExtra(EXTRA_REVIEW_SCRAMBLE);
+    String specLabel = spec.getLabel();
+    label = reviewScramble != null ? getString(R.string.cross_solver)
+        : specLabel != null ? specLabel : getString(R.string.drill_cross_title);
     setTitle(label);
     initRecording(spec);
-    reviewScramble = getIntent().getStringExtra(EXTRA_REVIEW_SCRAMBLE);
     reviewTurns = getIntent().getStringExtra(EXTRA_REVIEW_TURNS);
+    reviewPairTurns = getIntent().getStringExtra(EXTRA_REVIEW_PAIR_TURNS);
 
     startWhenCubeConnected();
   }
@@ -270,6 +322,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
   protected void startDrill() {
     if (reviewScramble != null) {
       showReview();
+    } else if (getIntent().hasExtra(EXTRA_RETRY_SCRAMBLE)) {
+      String scramble = getIntent().getStringExtra(EXTRA_RETRY_SCRAMBLE);
+      session.nextRep(scramble);
+      showScramble(scramble);
     } else {
       nextRep();
     }
@@ -297,12 +353,143 @@ public class CrossDrillActivity extends DrillScreenActivity {
     statusPill.setVisibility(View.GONE);
     lastRepRow.setVisibility(View.GONE); // until the shortest is known to set the solve against
     panel.setYourMoves(reviewTurnList());
-    solveInBackground(reviewScramble, ++repSeq);
+    setupReviewPicker();
+    btReview.setText(getText(R.string.drill_cross_retry));
+    btReview.setVisibility(View.VISIBLE);
+    btReview.setOnClickListener(v -> retryReview());
+  }
+
+  private void setupReviewPicker() {
+    List<PairSlot> slots = CFOPStepDetector.pairSlots(Face.valueOf(face.name()));
+    String[] labels = new String[slots.size() + 1];
+    labels[0] = getString(R.string.drill_cross_only);
+    for (int i = 0; i < slots.size(); i++) {
+      String sides = slots.get(i).sides().toUpperCase(java.util.Locale.ROOT);
+      String first = CrossFormatter.moveOnBottom(face, sides.substring(0, 1));
+      String second = CrossFormatter.moveOnBottom(face, sides.substring(1));
+      String both = first + second;
+      int label = both.contains("F")
+          ? both.contains("R") ? R.string.drill_cross_pair_fr : R.string.drill_cross_pair_fl
+          : both.contains("R") ? R.string.drill_cross_pair_br : R.string.drill_cross_pair_bl;
+      labels[i + 1] = getString(label);
+    }
+    ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+        android.R.layout.simple_spinner_item, labels);
+    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+    pairPicker.setAdapter(adapter);
+    pairPicker.setVisibility(View.VISIBLE);
+    int firstPair = getIntent().getIntExtra(EXTRA_REVIEW_PAIR, -1);
+    if (firstPair < 0 && reviewPairTurns != null) {
+      firstPair = finishedPair(reviewScramble, reviewPairTurns);
+    }
+    pairPicker.setSelection(firstPair + 1);
+    pairPicker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+      @Override
+      public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+        selectReviewRoute(position == 0 ? null : slots.get(position - 1));
+      }
+
+      @Override
+      public void onNothingSelected(AdapterView<?> parent) {}
+    });
+  }
+
+  private void selectReviewRoute(PairSlot pair) {
+    int request = ++reviewRequest;
+    panel.hideSolutions();
+    String ownRoute = reviewPairTurns != null && (pair != null || reviewTurns == null)
+        ? reviewPairTurns : reviewTurns;
+    List<String> ownTurns = turnList(ownRoute);
+    panel.setYourMoves(ownTurns);
+    btReviewWalk.setVisibility(View.GONE);
+    backToStart();
+    cube.setStickering(pair == null ? CubeStickering.crossAndCentres(session.getCrossEdges())
+        : CubeStickering.pair(pair.corner(), pair.edge()));
+    lastRepRow.setVisibility(View.GONE);
+    reviewMessage.setText(R.string.cross_solving);
+    reviewMessage.setVisibility(View.VISIBLE);
+    int[] crossEdges = session.getCrossEdges();
+    new Thread(() -> {
+      FaceSolutions cross = pair == null ? solvers.solveFace(face, reviewScramble) : null;
+      String[] route = pair == null ? null : CrossPairSolver.solve(reviewScramble, crossEdges, pair);
+      runOnUiThread(() -> {
+        if (request != reviewRequest || isFinishing() || isDestroyed()) {
+          return;
+        }
+        reviewMessage.setVisibility(View.GONE);
+        if (cross != null) {
+          if (reviewTurns != null) {
+            showReviewLine(cross.length);
+          }
+          panel.showSolutionsAtStart(cross.solutions, cross.length);
+        } else if (route != null) {
+          panel.showRouteAtStart(route, getText(route.length == 0
+              ? R.string.drill_cross_route_already_done : R.string.drill_cross_suggested_route));
+          showWalkToggle(route, ownTurns);
+        } else {
+          reviewMessage.setText(R.string.drill_cross_route_not_found);
+          reviewMessage.setVisibility(View.VISIBLE);
+        }
+      });
+    }).start();
+  }
+
+  private void showWalkToggle(String[] suggested, List<String> yours) {
+    if (yours.isEmpty()) {
+      return;
+    }
+    btReviewWalk.setVisibility(View.VISIBLE);
+    btReviewWalk.setText(getText(R.string.drill_cross_walk_yours));
+    btReviewWalk.setSelected(false);
+    btReviewWalk.setOnClickListener(v -> {
+      boolean walkYours = !v.isSelected();
+      v.setSelected(walkYours);
+      backToStart();
+      panel.setYourMoves(walkYours ? null : yours);
+      panel.showRouteAtStart(walkYours ? yours.toArray(new String[0]) : suggested,
+          getText(walkYours ? R.string.drill_cross_panel_you : R.string.drill_cross_suggested_route));
+      btReviewWalk.setText(getText(walkYours ? R.string.drill_cross_walk_suggested
+          : R.string.drill_cross_walk_yours));
+    });
+  }
+
+  private void retryReview() {
+    Intent retry = new Intent(this, CrossDrillActivity.class);
+    retry.putExtra(EXTRA_GOAL, Goal.CROSS_PLUS_ONE);
+    retry.putExtra(EXTRA_PHYSICAL, true);
+    retry.putExtra(EXTRA_RECORDING, getIntent().getBooleanExtra(EXTRA_RETRY_RECORDING, true));
+    retry.putExtra(EXTRA_RETRY_SCRAMBLE, reviewScramble);
+    retry.putExtra(EXTRA_SPEC, DrillSpec.cross("local-cross_plus_one-" + face.name().toLowerCase(
+        java.util.Locale.ROOT), face.name(), 1, 0, getString(R.string.drill_cross_plus_one)).toJson());
+    startActivity(retry);
+    finish();
+  }
+
+  private void openRepReview(CrossDrillRep rep, List<String> turns) {
+    Intent intent = review(this, face, rep.getScramble(), null, turns);
+    intent.putExtra(EXTRA_RETRY_RECORDING, getIntent().getBooleanExtra(EXTRA_RECORDING, true));
+    if (rep.isBuilt()) {
+      intent.putExtra(EXTRA_REVIEW_PAIR,
+          finishedPair(rep.getScramble(), String.join(" ", turns)));
+    }
+    startActivity(intent);
   }
 
   private List<String> reviewTurnList() {
-    return reviewTurns == null ? Collections.<String>emptyList()
-        : Arrays.asList(reviewTurns.trim().split("\\s+"));
+    return turnList(reviewTurns);
+  }
+
+  private int finishedPair(String scramble, String turns) {
+    CubieCube end = new CubieCube();
+    FaceTurns.apply(end, scramble);
+    FaceTurns.apply(end, turns);
+    Face bottom = Face.valueOf(face.name());
+    return CFOPStepDetector.isCrossDone(end.toFaceCube(), bottom)
+        ? CFOPStepDetector.firstDonePair(end.toFaceCube(), bottom) : -1;
+  }
+
+  private static List<String> turnList(String turns) {
+    return turns == null ? Collections.emptyList() : Arrays.asList(turns.trim().split("\\s+"));
   }
 
   /** The solve's cross against the shortest, the way a rep's own line reads. */
@@ -332,6 +519,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   public void onConfigurationChanged(Configuration newConfig) {
     super.onConfigurationChanged(newConfig);
     fitToOrientation();
+    renderFollowedScramble();
   }
 
   /**
@@ -370,7 +558,9 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The scramble is on screen, which is where the planning runs from. */
   @Override
   protected void onCaseVisible() {
-    if (session.isRunning()) {
+    if (preparingTarget && follower != null) {
+      updatePhysicalScramble(true);
+    } else if (session.isRunning() && !physical) {
       startPlanning();
     }
   }
@@ -378,6 +568,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** An untouched scramble was in view the whole pause, so a fresh one is dealt to plan. */
   @Override
   protected void onCubeBack() {
+    if (physical && !betweenReps && session.isRunning()) {
+      preparePhysicalScramble(SmartCubeManager.INSTANCE.getCurrentState());
+      return;
+    }
     if (cubeReady && !betweenReps && session.isRunning()
         && (goal != Goal.CROSS || session.getMoveCount() == 0)) {
       handler.removeCallbacks(executionTick);
@@ -394,7 +588,16 @@ public class CrossDrillActivity extends DrillScreenActivity {
    */
   @Override
   public void onMove(CubeMove move) {
-    if (!cubeReady || finished || session == null) {
+    if (finished || session == null) {
+      return;
+    }
+    if (preparingTarget) {
+      if (follower != null) {
+        updatePhysicalScramble(follower.onMove(move));
+      }
+      return;
+    }
+    if (!cubeReady || (physical && !betweenReps && !session.isRunning())) {
       return;
     }
     // The rep is over but the cube is still theirs to turn: this is where they try the short way,
@@ -417,13 +620,16 @@ public class CrossDrillActivity extends DrillScreenActivity {
       onRepFinished(rep); // which brings the colours back, so greying first would only flicker
       return;
     }
-    if (first) {
+    if (first && goal != Goal.CROSS_PLUS_ONE) {
       if (goal == Goal.CROSS) {
         cube.setStickering(CubeStickering.allGrey());
       } else {
         executionStartedAt = SystemClock.elapsedRealtime();
         executionTick.run();
       }
+    }
+    if (first && goal == Goal.CROSS_PLUS_ONE) {
+      statusPill.setVisibility(View.GONE);
     }
     panel.setYourMoves(session.getFoldedMoves());
     if (goal != Goal.CROSS) {
@@ -463,6 +669,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
     // be able to change because of what putting a solution on screen happens to do.
     playRepBeat(rep);
     showBetweenReps(rep);
+    if (goal == Goal.CROSS_PLUS_ONE) {
+      btReview.setVisibility(View.VISIBLE);
+      btReview.setOnClickListener(v -> openRepReview(rep, rep.getFoldedMoves()));
+    }
     btDone.setText(R.string.drill_cross_next);
   }
 
@@ -531,6 +741,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void nextRep() {
     handler.removeCallbacks(executionTick);
     betweenReps = false;
+    preparingTarget = false;
+    follower = null;
+    btDone.setEnabled(false);
+    btReview.setVisibility(View.GONE);
+    tvScramble.setVisibility(View.GONE);
     solutions = null;
     beatPlayed = null;
     exploring = false;
@@ -575,7 +790,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
               showSummary();
               return;
             }
-            if (session.isGoalReached()) {
+            if (goal == Goal.CROSS_PLUS_ONE ? session.isCrossBuilt() : session.isGoalReached()) {
               if (attempt < MAX_DEAL_ATTEMPTS) {
                 dealScramble(attempt + 1);
               } else {
@@ -606,20 +821,105 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void showScramble(String scramble) {
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     showGoalStickers();
-    showScrambleText(scramble);
+    if (!physical) {
+      showScrambleText(scramble);
+      btDone.setEnabled(true);
+    }
     setProgress(session.getReps().size() + 1, session.getSpec().getReps());
     showRepStrip(session.getReps().size());
     if (goal == Goal.CROSS) {
       solveInBackground(scramble, repSeq);
     }
-    if (cubeReady) {
+    if (physical) {
+      preparePhysicalScramble(SmartCubeManager.INSTANCE.getCurrentState());
+    } else if (cubeReady) {
       startPlanning();
     }
   }
 
   private void showScrambleText(String scramble) {
-    tvScramble.setText(getString(R.string.drill_cross_scramble_notation, scramble));
+    followedScramble.showText(getString(R.string.drill_cross_scramble_notation, scramble));
     tvScramble.setVisibility(View.VISIBLE);
+  }
+
+  private void preparePhysicalScramble(CubeState state) {
+    session.nextRep(session.getCurrentScramble());
+    preparingTarget = true;
+    follower = null;
+    btDone.setEnabled(false);
+    tvScramble.setVisibility(View.VISIBLE);
+    showStatus(getString(R.string.drill_cross_physical));
+    if (state != null) {
+      CubieCube target = new CubieCube();
+      target.fromFacelet(session.getFacelets());
+      follower = new TargetScrambleFollower(state.getFacelets(), target);
+      updatePhysicalScramble(true);
+    } else {
+      renderFollowedScramble();
+    }
+  }
+
+  @Override
+  public void onState(CubeState state) {
+    if (!physical || finished || betweenReps || session == null || !session.isRunning()) {
+      return;
+    }
+    if (preparingTarget && follower != null) {
+      updatePhysicalScramble(follower.onState(state));
+    } else if (preparingTarget || !session.getFacelets().equals(state.getFacelets())) {
+      preparePhysicalScramble(state);
+    }
+  }
+
+  private void updatePhysicalScramble(boolean changed) {
+    if (follower.isComplete()) {
+      if (!cubeReady) {
+        return;
+      }
+      preparingTarget = false;
+      follower = null;
+      tvScramble.setVisibility(View.GONE);
+      followedScramble.showText("");
+      cube.setState(CubePatternFormat.format(session.getFacelets()));
+      startPlanning();
+      btDone.setEnabled(true);
+      return;
+    }
+    if (follower.needsPath() && follower.getPathFrom() != requestedPathFrom) {
+      TargetScrambleFollower active = follower;
+      CubieCube from = active.getPathFrom();
+      String scramble = session.getCurrentScramble();
+      requestedPathFrom = from;
+      new Thread(() -> {
+        String[] path = from.isSolved() ? scramble.split("\\s+")
+            : CubePath.between(from, active.getTarget());
+        runOnUiThread(() -> {
+          if (active != follower || from != active.getPathFrom() || finished || isFinishing()) {
+            return;
+          }
+          if (path == null) {
+            showSummary();
+          } else if (active.setPath(from, path)) {
+            updatePhysicalScramble(true);
+          }
+        });
+      }).start();
+    }
+    if (changed) {
+      renderFollowedScramble();
+    }
+  }
+
+  private void renderFollowedScramble() {
+    if (!preparingTarget || finished) {
+      return;
+    }
+    if (follower == null || follower.needsPath()) {
+      followedScramble.showText(R.string.drill_first_pair_finding);
+    } else {
+      followedScramble.show(follower.getScramble(), follower, CubeType.THREE_BY_THREE,
+          getResources().getConfiguration().orientation);
+    }
   }
 
   private void showGoalStickers() {
@@ -656,11 +956,6 @@ public class CrossDrillActivity extends DrillScreenActivity {
             }
             solutions = found;
             session.setOptimalLength(found.length);
-            if (reviewScramble != null) {
-              showReviewLine(found.length);
-              panel.showSolutionsAtStart(found.solutions, found.length);
-              return;
-            }
             if (betweenReps && !session.getReps().isEmpty()) {
               // Landed after its own rep ended, so the line it belongs under is already up, and so
               // is the row it belongs in.
@@ -779,6 +1074,14 @@ public class CrossDrillActivity extends DrillScreenActivity {
    * them say what the shortest way was, so it is not spelled out a third time beside them.
    */
   private void showLastRep(CrossDrillRep rep) {
+    if (goal == Goal.CROSS_PLUS_ONE && rep.isBuilt()) {
+      setLastRep(null, 0, getString(R.string.drill_cross_split_value,
+              getString(R.string.drill_practice_cross), formatTime(rep.getCrossMs())),
+          false, getString(R.string.drill_cross_split_value,
+              getString(R.string.drill_cross_after_cross), formatTime(rep.getAfterCrossMs())));
+      repSplit.setVisibility(View.GONE);
+      return;
+    }
     if (goal != Goal.CROSS) {
       setLastRep(null, 0, rep.isBuilt()
               ? FormatterService.INSTANCE.formatSolveTime(rep.getExecutionMs())
@@ -862,6 +1165,16 @@ public class CrossDrillActivity extends DrillScreenActivity {
     showSummaryFor(StepPalette.cfop(this).colorFor(CROSS_FAMILY));
 
     List<CrossDrillRep> reps = session.getReps();
+    if (goal == Goal.CROSS_PLUS_ONE) {
+      ((TextView) findViewById(R.id.tvDrillSummaryEyebrow)).setText(R.string.drill_finished);
+      ((TextView) findViewById(R.id.tvDrillCrossMovesColumn)).setText(R.string.drill_practice_cross);
+      TextView heading = findViewById(R.id.tvDrillCrossTimeColumn);
+      heading.setText(R.string.drill_cross_after_cross);
+      heading.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+      showRepRows(reps);
+      showPairSummary(reps);
+      return;
+    }
     setSummaryEyebrow(finishedAfter(reps.size()));
     showRepRows(reps);
     if (goal != Goal.CROSS) {
@@ -934,6 +1247,32 @@ public class CrossDrillActivity extends DrillScreenActivity {
         getString(R.string.drill_summary_cell_average));
   }
 
+  private void showPairSummary(List<CrossDrillRep> reps) {
+    int completed = 0;
+    long cross = 0;
+    long afterCross = 0;
+    for (CrossDrillRep rep : reps) {
+      if (rep.isBuilt()) {
+        completed++;
+        cross += rep.getCrossMs();
+        afterCross += rep.getAfterCrossMs();
+      }
+    }
+    setSummaryHero(String.valueOf(completed), getString(R.string.drill_summary_cell_of, reps.size()),
+        getString(R.string.drill_cross_goal_completed));
+    if (completed == 0) {
+      hideSummaryCells();
+      return;
+    }
+    String average = getString(R.string.drill_summary_cell_average);
+    setSummaryCell(0, getString(R.string.drill_practice_cross), formatTime(cross / completed), average);
+    setSummaryCell(1, getString(R.string.drill_cross_after_cross), formatTime(afterCross / completed), average);
+  }
+
+  private String formatTime(long ms) {
+    return FormatterService.INSTANCE.formatSolveTime(ms);
+  }
+
   /** How a rep finished, for the strip and its line: a rep with no shortest to compare is unscored. */
   private static int outcomeOf(CrossDrillRep rep) {
     if (!rep.isBuilt()) {
@@ -956,7 +1295,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
       ((TextView) row.findViewById(R.id.tvDrillCrossRepNumber)).setText(String.valueOf(i + 1));
       TextView moves = row.findViewById(R.id.tvDrillCrossRepMoves);
       TextView planning = row.findViewById(R.id.tvDrillCrossRepPlanning);
-      if (rep.isBuilt()) {
+      if (rep.isBuilt() && goal == Goal.CROSS_PLUS_ONE) {
+        moves.setText(formatTime(rep.getCrossMs()));
+        planning.setText(formatTime(rep.getAfterCrossMs()));
+      } else if (rep.isBuilt()) {
         moves.setText(getString(R.string.drill_cross_rep_moves, rep.getMoveCount()));
         planning.setText(FormatterService.INSTANCE.formatSolveTime(
             goal == Goal.CROSS ? rep.getPlanningMs() : rep.getExecutionMs()));
@@ -966,6 +1308,9 @@ public class CrossDrillActivity extends DrillScreenActivity {
         moves.setTextColor(practiceInk(R.color.secondary_text));
         planning.setText(R.string.drill_case_no_time);
         planning.setTextColor(practiceInk(R.color.secondary_text));
+      }
+      if (goal == Goal.CROSS_PLUS_ONE) {
+        row.setOnClickListener(v -> openRepReview(rep, rep.getFoldedMoves()));
       }
       TextView verdict = row.findViewById(R.id.tvDrillCrossRepVerdict);
       int outcome = outcomeOf(rep);
@@ -985,4 +1330,5 @@ public class CrossDrillActivity extends DrillScreenActivity {
     }
     findViewById(R.id.llDrillCrossReps).setVisibility(reps.isEmpty() ? View.GONE : View.VISIBLE);
   }
+
 }

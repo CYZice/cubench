@@ -63,6 +63,7 @@
              android:text="@string/drill_summary_column_position"/>
 
           <TextView
+             android:id="@+id/tvDrillCrossMovesColumn"
              style="@style/DrillTargetHeading"
              android:layout_width="0dp"
              android:layout_weight="1"

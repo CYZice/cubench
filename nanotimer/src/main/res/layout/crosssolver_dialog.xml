@@ -22,7 +22,7 @@
        android:layout_weight="1"
        android:text="@string/cross_neutrality"
        android:textAllCaps="true"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12sp"
        android:letterSpacing="0.08"/>
 
@@ -41,7 +41,7 @@
   <LinearLayout
      android:id="@+id/llCrossModeSeg"
      android:orientation="horizontal"
-     android:background="@drawable/view_segment_group"
+     android:background="?attr/historyInset"
      android:padding="3dp"
      android:layout_width="match_parent"
      android:layout_height="wrap_content"/>
@@ -58,7 +58,7 @@
        android:layout_height="wrap_content"
        android:text="@string/cross_face"
        android:textAllCaps="true"
-       android:textColor="@color/secondary_text"
+       android:textColor="?attr/timerMutedInk"
        android:textSize="12sp"
        android:letterSpacing="0.08"
        android:layout_marginBottom="6dp"/>

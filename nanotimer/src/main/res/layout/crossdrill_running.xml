@@ -89,7 +89,7 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:layout_gravity="center"
-       android:background="@drawable/smart_cube_pill"
+       android:background="?attr/practiceChip"
        android:backgroundTint="@color/green_soft"
        android:drawableLeft="@drawable/ic_optimal_check"
        android:drawablePadding="7dp"
@@ -163,7 +163,7 @@
              android:layout_width="wrap_content"
              android:layout_height="wrap_content"
              android:layout_gravity="center"
-             android:background="@drawable/smart_cube_pill"
+             android:background="?attr/practiceChip"
              android:backgroundTint="?attr/timerFocusPaper"
              android:paddingLeft="14dp"
              android:paddingRight="14dp"
@@ -197,7 +197,7 @@
                android:layout_width="wrap_content"
                android:layout_height="wrap_content"
                android:includeFontPadding="false"
-               android:textColor="@color/white"
+               android:textColor="?attr/timerInk"
                android:fontFamily="@font/roboto_bold"
                android:textSize="@dimen/drill_cross_count_size"
                android:fontFeatureSettings="tnum"/>
@@ -234,10 +234,25 @@
              android:layout_width="wrap_content"
              android:layout_height="wrap_content"
              android:layout_marginTop="5dp"
-             android:textColor="@color/secondary_text"
+             android:textColor="?attr/timerMutedInk"
              android:textSize="14sp"
              android:fontFeatureSettings="tnum"/>
         </LinearLayout>
+
+        <Spinner
+           android:id="@+id/spCrossReviewPair"
+           android:layout_width="match_parent"
+           android:layout_height="wrap_content"
+           android:minHeight="48dp"
+           android:contentDescription="@string/drill_cross_pair_target"
+           android:visibility="gone"/>
+
+        <TextView
+           android:id="@+id/tvCrossReviewMessage"
+           android:layout_width="match_parent"
+           android:layout_height="wrap_content"
+           android:textColor="?attr/timerMutedInk"
+           android:visibility="gone"/>
 
         <!-- Your moves and the shortest, walkable on the cube above, on the drill card. -->
         <com.cube.nanotimer.gui.widget.CrossSolutionPanel
@@ -250,6 +265,18 @@
            android:paddingRight="10dp"
            android:paddingTop="12dp"
            android:paddingBottom="4dp"
+           android:visibility="gone"/>
+
+        <androidx.appcompat.widget.AppCompatButton
+           android:id="@+id/btCrossReviewWalk"
+           style="@style/CubenchDrillSecondaryButton"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:layout_marginTop="6dp"
+           android:minHeight="44dp"
+           android:paddingStart="12dp"
+           android:paddingEnd="12dp"
+           android:text="@string/drill_cross_walk_yours"
            android:visibility="gone"/>
 
       </LinearLayout>
@@ -271,7 +298,7 @@
          android:layout_weight="1"
          android:singleLine="true"
          android:ellipsize="end"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="16sp"
          android:fontFeatureSettings="tnum"/>
 
@@ -280,13 +307,12 @@
          android:id="@+id/tvDrillMode"
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
-         android:background="@drawable/smart_cube_pill"
-         android:backgroundTint="@color/white_wash_10"
+         android:background="?attr/practiceChip"
          android:paddingLeft="10dp"
          android:paddingRight="10dp"
          android:paddingTop="3dp"
          android:paddingBottom="3dp"
-         android:textColor="@color/secondary_text"
+         android:textColor="?attr/timerMutedInk"
          android:textSize="12sp"/>
     </LinearLayout>
 
@@ -299,6 +325,15 @@
 
     <!-- Announcing the cross is finished, and then taking the next one. Not a start or a stop:
          a cross that is really built ends its own rep, and this is the only end a wrong one has. -->
+    <androidx.appcompat.widget.AppCompatButton
+       android:id="@+id/btCrossReview"
+       style="@style/CubenchDrillSecondaryButton"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:minHeight="44dp"
+       android:text="@string/drill_cross_see_route"
+       android:visibility="gone"/>
+
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/btDrillCrossDone"
        style="@style/CubenchDrillPrimaryButton"

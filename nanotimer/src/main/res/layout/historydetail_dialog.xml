@@ -47,7 +47,7 @@
          android:layout_width="wrap_content"
          android:layout_height="wrap_content"
          android:layout_gravity="center_vertical"
-         android:textColor="@color/white"
+         android:textColor="?attr/timerInk"
          android:textStyle="bold"
          android:fontFeatureSettings="tnum"
          android:textSize="36sp"/>
@@ -100,7 +100,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="2dp"
      android:gravity="center"
-     android:textColor="@color/secondary_text"
+     android:textColor="?attr/timerMutedInk"
      android:textSize="13sp"/>
 
   <!-- The only child that may shrink: it gives up its height to the actions below rather than
@@ -133,14 +133,14 @@
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
            android:text="@string/mean_of_three"
-           android:textColor="@color/secondary_text"
+           android:textColor="?attr/timerMutedInk"
            android:textSize="15sp"/>
         <TextView
            android:id="@+id/tvMeanOfThree"
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
            android:layout_marginLeft="8dp"
-           android:textColor="@color/white"
+           android:textColor="?attr/timerInk"
            android:textStyle="bold"
            android:textSize="15sp"/>
       </LinearLayout>
@@ -157,7 +157,8 @@
         <TextView
            android:text="@string/scramble"
            android:layout_gravity="center_vertical"
-           style="@style/DialogSectionLabel"/>
+           style="@style/DialogSectionLabel"
+             android:textColor="?attr/timerMutedInk"/>
         <Space
            android:layout_width="0dp"
            android:layout_height="wrap_content"
@@ -191,10 +192,12 @@
          android:clickable="true"
          android:focusable="true"
          android:foreground="?android:attr/selectableItemBackground"
-         style="@style/TableCardView">
+         style="@style/TableCardView"
+           android:background="?attr/historyCard">
         <com.cube.nanotimer.util.view.FontFitTextView
            android:id="@+id/tvScramble"
            style="@style/ScrambleTextField"
+           android:textColor="?attr/timerInk"
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:padding="12dp"
@@ -221,7 +224,8 @@
            android:layout_marginBottom="6dp">
           <TextView
              android:id="@+id/breakdownLabel"
-             style="@style/DialogSectionLabel"/>
+             style="@style/DialogSectionLabel"
+             android:textColor="?attr/timerMutedInk"/>
           <Space
              android:layout_width="0dp"
              android:layout_height="wrap_content"
@@ -241,7 +245,8 @@
              android:id="@+id/movesSwitchLabel"
              android:layout_marginRight="6dp"
              android:text="@string/breakdown_moves"
-             style="@style/DialogSectionLabel"/>
+             style="@style/DialogSectionLabel"
+             android:textColor="?attr/timerMutedInk"/>
           <androidx.appcompat.widget.SwitchCompat
              android:id="@+id/swMoves"
              android:layout_width="wrap_content"
@@ -253,7 +258,8 @@
            android:id="@+id/breakdownCard"
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
-           style="@style/TableCardView">
+           style="@style/TableCardView"
+           android:background="?attr/historyCard">
           <LinearLayout
              android:orientation="vertical"
              android:layout_width="match_parent"
@@ -277,7 +283,7 @@
                android:layout_gravity="center_horizontal"
                android:gravity="center_horizontal"
                android:layout_marginBottom="8dp"
-               android:textColor="@color/warning"
+               android:textColor="?attr/timerWarningInk"
                android:visibility="gone"
                style="@style/BreakdownMeta"/>
             <!-- The one mistake nothing else can point at: a parity done wrongly or not at all. -->
@@ -285,7 +291,7 @@
                android:id="@+id/breakdownParity"
                android:layout_gravity="center_horizontal"
                android:layout_marginBottom="8dp"
-               android:textColor="@color/danger_text"
+               android:textColor="?attr/timerDangerInk"
                android:visibility="gone"
                style="@style/BreakdownMeta"/>
             <!-- Where the reading stopped, said under the verdict it qualifies. -->
@@ -293,7 +299,7 @@
                android:id="@+id/breakdownLost"
                android:layout_gravity="center_horizontal"
                android:layout_marginBottom="8dp"
-               android:textColor="@color/secondary_text"
+               android:textColor="?attr/timerMutedInk"
                android:visibility="gone"
                style="@style/BreakdownMeta"/>
             <com.cube.nanotimer.util.view.BreakdownTable
@@ -324,7 +330,7 @@
              android:paddingBottom="@dimen/space_xs"
              android:background="?android:attr/selectableItemBackground"
              android:textSize="12sp"
-             android:textColor="@color/lightblue"
+             android:textColor="?attr/timerAccentInk"
              android:visibility="gone"/>
 
           <!-- Quiet, and under the breakdown rather than beside its label: it is only ever wanted by
@@ -341,7 +347,7 @@
              android:background="?android:attr/selectableItemBackground"
              android:text="@string/report_reconstruction"
              android:textSize="12sp"
-             android:textColor="@color/lightblue"
+             android:textColor="?attr/timerAccentInk"
              android:visibility="gone"/>
         </LinearLayout>
 
@@ -358,12 +364,14 @@
         <TextView
            android:text="@string/averages"
            android:layout_marginBottom="6dp"
-           style="@style/DialogSectionLabel"/>
+           style="@style/DialogSectionLabel"
+             android:textColor="?attr/timerMutedInk"/>
 
         <androidx.cardview.widget.CardView
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
-           style="@style/TableCardView">
+           style="@style/TableCardView"
+           android:background="?attr/historyCard">
 
           <LinearLayout
              android:layout_width="match_parent"
@@ -379,32 +387,32 @@
                android:id="@+id/avgTileFive"
                android:background="?android:attr/selectableItemBackground"
                style="@style/DialogStatTile">
-              <TextView android:id="@+id/tvAvgKeyFive" android:text="5" style="@style/DialogStatKey" android:textColor="@color/lightblue"/>
-              <TextView android:id="@+id/tvAvgOfFive" style="@style/DialogStatValueMinor"/>
+              <TextView android:id="@+id/tvAvgKeyFive" android:text="5" style="@style/DialogStatKey" android:textColor="?attr/timerAccentInk"/>
+              <TextView android:id="@+id/tvAvgOfFive" style="@style/DialogStatValueMinor" android:textColor="?attr/timerInk"/>
             </LinearLayout>
 
             <LinearLayout
                android:id="@+id/avgTileTwelve"
                android:background="?android:attr/selectableItemBackground"
                style="@style/DialogStatTile">
-              <TextView android:id="@+id/tvAvgKeyTwelve" android:text="12" style="@style/DialogStatKey" android:textColor="@color/lightblue"/>
-              <TextView android:id="@+id/tvAvgOfTwelve" style="@style/DialogStatValueMinor"/>
+              <TextView android:id="@+id/tvAvgKeyTwelve" android:text="12" style="@style/DialogStatKey" android:textColor="?attr/timerAccentInk"/>
+              <TextView android:id="@+id/tvAvgOfTwelve" style="@style/DialogStatValueMinor" android:textColor="?attr/timerInk"/>
             </LinearLayout>
 
             <LinearLayout
                android:id="@+id/avgTileFifty"
                android:background="?android:attr/selectableItemBackground"
                style="@style/DialogStatTile">
-              <TextView android:id="@+id/tvAvgKeyFifty" android:text="50" style="@style/DialogStatKey" android:textColor="@color/lightblue"/>
-              <TextView android:id="@+id/tvAvgOfFifty" style="@style/DialogStatValueMinor"/>
+              <TextView android:id="@+id/tvAvgKeyFifty" android:text="50" style="@style/DialogStatKey" android:textColor="?attr/timerAccentInk"/>
+              <TextView android:id="@+id/tvAvgOfFifty" style="@style/DialogStatValueMinor" android:textColor="?attr/timerInk"/>
             </LinearLayout>
 
             <LinearLayout
                android:id="@+id/avgTileHundred"
                android:background="?android:attr/selectableItemBackground"
                style="@style/DialogStatTile">
-              <TextView android:id="@+id/tvAvgKeyHundred" android:text="100" style="@style/DialogStatKey" android:textColor="@color/lightblue"/>
-              <TextView android:id="@+id/tvAvgOfHundred" style="@style/DialogStatValueMinor"/>
+              <TextView android:id="@+id/tvAvgKeyHundred" android:text="100" style="@style/DialogStatKey" android:textColor="?attr/timerAccentInk"/>
+              <TextView android:id="@+id/tvAvgOfHundred" style="@style/DialogStatValueMinor" android:textColor="?attr/timerInk"/>
             </LinearLayout>
           </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -427,14 +435,18 @@
        android:text="@string/plus_two"
        android:layout_marginRight="6dp"
        android:layout_weight="1"
-       style="@style/DialogActionButton"/>
+       style="@style/DialogActionButton"
+       android:background="@drawable/cubench_drill_secondary"
+       android:textColor="?attr/timerInk"/>
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/buDNF"
        android:text="@string/DNF"
        android:layout_marginLeft="6dp"
        android:layout_marginRight="6dp"
        android:layout_weight="1"
-       style="@style/DialogActionButton"/>
+       style="@style/DialogActionButton"
+       android:background="@drawable/cubench_drill_secondary"
+       android:textColor="?attr/timerInk"/>
     <androidx.appcompat.widget.AppCompatButton
        android:id="@+id/buDelete"
        android:text="@string/delete"

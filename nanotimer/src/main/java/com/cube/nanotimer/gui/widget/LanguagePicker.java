@@ -11,7 +11,6 @@ import com.cube.nanotimer.util.helper.Utils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Locale;
 
 /** The app's language: the flagged list Settings opens, and the restart a new pick needs. */
 public final class LanguagePicker {
@@ -55,11 +54,7 @@ public final class LanguagePicker {
   }
 
   private static int currentIndex(Context context) {
-    String current = context.getApplicationContext()
-        .getSharedPreferences(Utils.LANGUAGE_PREFS_NAME, 0).getString(Utils.LANGUAGE_PREF_KEY, null);
-    if (current == null) {
-      current = Locale.getDefault().getLanguage();
-    }
+    String current = Utils.appLanguage(context);
     String[] codes = context.getResources().getStringArray(R.array.language_codes);
     int exact = Arrays.asList(codes).indexOf(current);
     if (exact >= 0) {

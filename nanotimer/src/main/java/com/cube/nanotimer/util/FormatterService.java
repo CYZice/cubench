@@ -1,5 +1,6 @@
 package com.cube.nanotimer.util;
 
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.text.SpannableString;
@@ -7,10 +8,12 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.ReplacementSpan;
+import android.text.format.DateFormat;
 import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.text.ParseException;
@@ -159,7 +162,7 @@ public enum FormatterService {
 
   /** Turns per second, to one decimal — the precision the figure is worth. */
   public String formatTps(double tps) {
-    return String.format(Locale.getDefault(), "%.1f", tps);
+    return String.format(displayLocale(), "%.1f", tps);
   }
 
   public String formatSolveTime(Long solveTime, String defaultValue) {
@@ -296,8 +299,7 @@ public enum FormatterService {
     if (ms == null) {
       return "";
     }
-    SimpleDateFormat sdf = new SimpleDateFormat("MMM d, yyyy · HH:mm:ss", Locale.ENGLISH);
-    return sdf.format(new Date(ms));
+    return formatDisplayDate(ms, "yMMMd", "HH:mm:ss");
   }
 
   /** The same moment to the minute, for a row too narrow to finish the seconds. */
@@ -305,7 +307,7 @@ public enum FormatterService {
     if (ms == null) {
       return "";
     }
-    return new SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.ENGLISH).format(new Date(ms));
+    return formatDisplayDate(ms, "yMMMd", "HH:mm");
   }
 
   /**
@@ -333,23 +335,21 @@ public enum FormatterService {
     if (ms == null) {
       return "";
     }
-    return new SimpleDateFormat("HH:mm:ss", Locale.ENGLISH).format(new Date(ms));
+    return new SimpleDateFormat("HH:mm:ss", displayLocale()).format(new Date(ms));
   }
 
   public String formatDate(Long ms) {
     if (ms == null) {
       return "";
     }
-    SimpleDateFormat sdf = new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH);
-    return sdf.format(new Date(ms));
+    return formatDisplayDate(ms, "yMMMd", null);
   }
 
   public String formatMonthYear(Long ms) {
     if (ms == null) {
       return "";
     }
-    SimpleDateFormat sdf = new SimpleDateFormat("MMM, yyyy", Locale.ENGLISH);
-    return sdf.format(new Date(ms));
+    return formatDisplayDate(ms, "yMMM", null);
   }
 
   /** A session start as its picker states it: the year only when it is not the current one. */
@@ -360,8 +360,21 @@ public enum FormatterService {
     Calendar start = Calendar.getInstance();
     start.setTimeInMillis(ms);
     boolean thisYear = start.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR);
-    SimpleDateFormat sdf = new SimpleDateFormat(thisYear ? "MMM d · HH:mm" : "MMM d, yyyy · HH:mm", Locale.ENGLISH);
-    return sdf.format(new Date(ms));
+    return formatDisplayDate(ms, thisYear ? "MMMd" : "yMMMd", "HH:mm");
+  }
+
+  private String formatDisplayDate(long ms, String skeleton, String timePattern) {
+    Locale locale = displayLocale();
+    String pattern = DateFormat.getBestDateTimePattern(locale, skeleton);
+    if (timePattern != null) {
+      pattern += " · " + timePattern;
+    }
+    return new SimpleDateFormat(pattern, locale).format(new Date(ms));
+  }
+
+  private Locale displayLocale() {
+    Context context = App.INSTANCE.getContext();
+    return context == null ? Locale.getDefault() : Locale.forLanguageTag(Utils.appLanguage(context));
   }
 
   public String formatExportDateTime(Long ms) {

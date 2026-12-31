@@ -521,7 +521,12 @@
 
   <string name="release_notes_features_html" formatted="false">
     <![CDATA[
-    <u><b>v2.2.7 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.8 <i>(New version)</i></b></u><br/>
+    <ul>
+      <li>Switch between Timer, History and Statistics in the same main screen.</li>
+      <li>Local analysis now shows cross move counts, F2L rotations and last-layer recognition stats. Rank cases by extra time or rotations and start targeted drills directly.</li>
+    </ul>
+    <u><b>v2.2.7</b></u><br/>
     <ul>
       <li>Matching light and dark themes for practice details, recommended solutions and solve review</li>
       <li>Cross + 1 practice shows separate times for the cross and the first F2L pair, with a suggested solution in the review</li>

@@ -483,7 +483,12 @@
   <string name="can_not_add_time_while_generating">没有可用的打乱时无法添加成绩</string>
 
   <string name="release_notes_features_html" formatted="false"><![CDATA[
-    <u><b>v2.2.7 <i>（新版本）</i></b></u><br/>
+    <u><b>v2.2.8 <i>（新版本）</i></b></u><br/>
+    <ul>
+      <li>计时、记录和统计现在可以在同一主界面内切换。</li>
+      <li>本地分析新增十字步数、F2L 转体和末层识别等统计。可按累计多耗时或转体次数查看案例排名，并直接开始针对性练习。</li>
+    </ul>
+    <u><b>v2.2.7</b></u><br/>
     <ul>
       <li>统一专项练习详情、解法和复盘的浅色与深色界面</li>
       <li>十字 + 1 练习分别显示十字和第一组 F2L 的用时，复盘可查看建议解法</li>

@@ -41,6 +41,69 @@ import static org.junit.Assert.assertTrue;
 public class AnalysisCasesFilterTest {
 
   @Test
+  public void rankedF2lRendersAndLaunchesOnlyEligibleCases() {
+    Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    instrumentation.runOnMainSync(() -> {
+      Context target = instrumentation.getTargetContext();
+      android.content.res.Configuration config =
+          new android.content.res.Configuration(target.getResources().getConfiguration());
+      config.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
+      Context context = new ContextThemeWrapper(target.createConfigurationContext(config),
+          R.style.CubenchPracticeLightTheme);
+      Options.INSTANCE.setContext(target);
+      View root = LayoutInflater.from(context).inflate(R.layout.analysis_cases, null);
+      List<String> launched = new ArrayList<>();
+      AnalysisCases cases = new AnalysisCases(context, root, new AnalysisCases.Listener() {
+        @Override public void onCasePicked(String code) {}
+        @Override public void onFamilyPicked() {}
+        @Override public void onRecommendedDrills(String family) {}
+        @Override public void onLocalDrill(String family, List<String> codes) {
+          launched.addAll(codes);
+        }
+      });
+      List<StepStats> timed = Arrays.asList(
+          new StepStats("pair_4", 14, 39200, 9800, 2300, 2900, 112000000),
+          new StepStats("pair_7", 11, 27500, 5500, 1800, 2700, 70000000),
+          new StepStats("pair_12", 12, 25200, 4800, 1700, 2400, 55000000),
+          new StepStats("pair_1", 20, 28000, 6000, 1100, 1700, 40000000));
+      cases.setFamily("f2l");
+      cases.show(new MethodStatistics(timed, 24), timed, Collections.emptyList(),
+          StepPalette.cfop(context), CubeMethod.CFOP);
+      LinearLayout rows = root.findViewById(R.id.llCaseTableRows);
+      View first = rows.getChildAt(0);
+      TextView name = first.findViewById(R.id.tvCaseRowName);
+      TextView primary = first.findViewById(R.id.tvCaseRowValueOne);
+      TextView note = first.findViewById(R.id.tvCaseRowNote);
+      assertEquals("F2L 4", name.getText().toString());
+      assertEquals(context.getString(R.string.analysis_rank_seconds,
+          new MethodStatistics(timed, 24).getTimeLostMs("pair_4") / 1000d),
+          primary.getText().toString());
+      assertTrue(note.getText().toString().contains(context.getString(R.string.analysis_rotation_none)));
+      assertEquals(View.GONE, first.findViewById(R.id.tvCaseRowValueTwo).getVisibility());
+      TextView action = root.findViewById(R.id.tvAnalysisRecommendedLabel);
+      root.findViewById(R.id.llAnalysisRecommended).performClick();
+      assertEquals(Arrays.asList("pair_4", "pair_7"), launched);
+      assertEquals(context.getResources().getQuantityString(R.plurals.analysis_drill_ranked, 2, 2),
+          action.getText().toString());
+      int width = Math.round(366 * context.getResources().getDisplayMetrics().density);
+      root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+      root.layout(0, 0, width, root.getMeasuredHeight());
+      root.getViewTreeObserver().dispatchOnPreDraw();
+      Bitmap bitmap = Bitmap.createBitmap(width, Math.min(root.getHeight(), width * 2),
+          Bitmap.Config.ARGB_8888);
+      Canvas canvas = new Canvas(bitmap);
+      canvas.drawColor(GUIUtils.themeColor(context, R.attr.timerPaper, R.color.white));
+      root.draw(canvas);
+      try (java.io.FileOutputStream file = target.openFileOutput("f2l-ranked-preview.png", 0)) {
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, file);
+      } catch (java.io.IOException e) {
+        throw new AssertionError(e);
+      }
+    });
+  }
+
+  @Test
   public void solutionFiltersKeepUntimedMatchesReachableAndDoNotShowUnrelatedCases() {
     Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     instrumentation.runOnMainSync(() -> {
@@ -57,6 +120,7 @@ public class AnalysisCasesFilterTest {
 
         @Override public void onFamilyPicked() {}
         @Override public void onRecommendedDrills(String family) {}
+        @Override public void onLocalDrill(String family, List<String> codes) {}
       });
       List<StepStats> timed = Arrays.asList(
           new StepStats("oll_21", 2, 4000, 1000, 1900, 2100, 8020000),
@@ -76,8 +140,8 @@ public class AnalysisCasesFilterTest {
       View filter = root.findViewById(R.id.analysisSolutionFilter);
       LinearLayout rows = root.findViewById(R.id.llCaseTableRows);
       FlowLayout untimed = root.findViewById(R.id.flAnalysisRestCases);
-      assertEquals(filter, filters.getChildAt(0));
-      assertEquals(2, filters.getChildCount());
+      assertEquals(filter, filters.getChildAt(1));
+      assertEquals(3, filters.getChildCount());
       assertTrue(filter.isSelected());
       assertEquals(View.GONE, root.findViewById(R.id.llAnalysisKnowledgeCard).getVisibility());
       assertEquals(1, rows.getChildCount());
@@ -111,6 +175,7 @@ public class AnalysisCasesFilterTest {
           @Override public void onCasePicked(String code) {}
           @Override public void onFamilyPicked() {}
           @Override public void onRecommendedDrills(String family) {}
+          @Override public void onLocalDrill(String family, List<String> codes) {}
         });
         List<StepStats> timed = Arrays.asList(
             new StepStats("pll_t", 2, 4000, 1000, 1900, 2100, 8020000),

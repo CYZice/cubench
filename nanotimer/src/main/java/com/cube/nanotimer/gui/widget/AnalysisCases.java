@@ -51,11 +51,8 @@ import java.util.function.IntConsumer;
  * which set has 57 cases in it than about which case to look at. Ranking is only meaningful inside
  * one set, so the tab opens on the method's first step and the segments switch between them.
  *
- * <p><b>Every column here is a reading, and none of them is a verdict.</b> The table ranked by cost
- * once, a margin over the step's mean times a count, which is a judgement about what is worth
- * working on wearing a number's clothes. That ranking belongs to the coach, which still makes it
- * out of {@link MethodStatistics#getTimeLostMs}. What is left says how often a case came up, how
- * slow it runs, how good it has been and how steady it is, and the reader weighs them.
+ * <p>The CFOP case list highlights one metric at a time. Its default is cumulative time above
+ * the stage average ({@link MethodStatistics#getTimeLostMs}).
  *
  * <p><b>The set is shown whole, in two parts, and they run on two different clocks.</b> The table is
  * the cases that went in with one algorithm, each read over its own last solves (the tab's own
@@ -138,6 +135,7 @@ public class AnalysisCases {
 
     /** @param family the step the tab shows, whose costliest cases the plan drills */
     void onRecommendedDrills(String family);
+    void onLocalDrill(String family, List<String> codes);
   }
 
   private List<AnalysisReview.CrossExample> crossExamples = Collections.emptyList();
@@ -181,6 +179,22 @@ public class AnalysisCases {
   private boolean algorithmsReading;
   private Set<String> matchingSolutions = Collections.emptySet();
   private int[] crossCounts;
+  private AnalysisReview localReview;
+  private static final int TABLE_ORDER = 0;
+  private static final int EXTRA_TIME = 4;
+  private static final int ROTATIONS = 5;
+  private static final int[] CASE_SORT_LABELS = {
+      R.string.analysis_sort_lost,
+      R.string.drill_summary_cell_mean,
+      R.string.drill_summary_cell_best,
+      R.string.drill_stats_column_spread,
+      R.string.analysis_sort_rotations
+  };
+  private static final int[] CASE_SORTS = {
+      EXTRA_TIME, MEAN_COLUMN, BEST_COLUMN, SPREAD_COLUMN, ROTATIONS
+  };
+  private int localSort = EXTRA_TIME;
+  private List<String> drillCases = Collections.emptyList();
   private boolean crossReading;
   private boolean coachAvailable;
 
@@ -193,7 +207,8 @@ public class AnalysisCases {
         new CaseTableHeadings.Listener() {
           @Override
           public void onRanked(int column, boolean descending) {
-            showCases();
+            localSort = TABLE_ORDER;
+            redraw();
           }
         });
     headings.setLabel(R.string.analysis_column_case);
@@ -213,7 +228,11 @@ public class AnalysisCases {
     root.findViewById(R.id.llAnalysisRecommended).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        listener.onRecommendedDrills(family);
+        if (drillCases.isEmpty()) {
+          listener.onRecommendedDrills(family);
+        } else {
+          listener.onLocalDrill(family, drillCases);
+        }
       }
     });
   }
@@ -221,6 +240,7 @@ public class AnalysisCases {
   /** Opens on one family, for a reader who arrived by tapping that step rather than the tab. */
   public void setFamily(String family) {
     this.family = "f2l".equals(family) ? "pair" : family;
+    localSort = EXTRA_TIME;
     group = null;
     solutionFilter = SolutionFilter.ALL;
   }
@@ -247,14 +267,13 @@ public class AnalysisCases {
   }
 
   public void setCrossReview(AnalysisReview review, boolean reading, IntConsumer openExample) {
+    localReview = review;
     crossExamples = review == null ? Collections.emptyList() : review.getCrosses();
     openCrossExample = openExample;
     crossCounts = review == null ? null : review.getCrossCounts();
     crossReading = reading;
     crossLimit = CROSS_PAGE_SIZE;
-    if (showsCross()) {
-      showCross();
-    }
+    if (statistics != null) redraw();
   }
 
   public void setCoachAvailable(boolean available) {
@@ -298,6 +317,9 @@ public class AnalysisCases {
     root.findViewById(R.id.llAnalysisRestGroups)
         .setVisibility(anything ? View.VISIBLE : View.GONE);
     if (!anything) {
+      root.findViewById(R.id.tvAnalysisLocalSummary).setVisibility(View.GONE);
+      drillCases = Collections.emptyList();
+      showRecommended();
       rows.removeAllViews();
       root.findViewById(R.id.tvAnalysisCasesNone).setVisibility(View.GONE);
       return;
@@ -322,7 +344,12 @@ public class AnalysisCases {
     AlgorithmFigures figures = algorithmFigures.get("pair".equals(family) ? "f2l" : family);
     matchingSolutions = figures == null || solutionFilter == SolutionFilter.ALL
         ? Collections.emptySet() : figures.getNotStandardCases();
+    if (!isRankedFamily()) {
+      localSort = TABLE_ORDER;
+    }
+    drillCases = Collections.emptyList();
     showFamilies();
+    showLocalSummary();
     showRecommended();
     if (showsCross()) {
       root.findViewById(R.id.llAnalysisCaseTable).setVisibility(View.GONE);
@@ -392,6 +419,25 @@ public class AnalysisCases {
       addSegment(segments, inflater, code, "pair".equals(code) ? CaseSets.F2L.title()
           : Utils.toSmartCubeStepLocalizedName(context, code, 0));
     }
+    if (isRankedFamily()) {
+      int size = CASE_SORTS.length - ("pair".equals(family) ? 0 : 1);
+      CharSequence[] labels = new CharSequence[size];
+      int selected = 0;
+      for (int i = 0; i < size; i++) {
+        labels[i] = context.getText(CASE_SORT_LABELS[i]);
+        if (CASE_SORTS[i] == localSort) selected = i;
+      }
+      TextView chip = CaseFilterBar.inflateChip(inflater, filter, R.layout.case_filter_chip);
+      chip.setText(context.getString(R.string.analysis_sort_chip, labels[selected]));
+      final int checked = selected;
+      chip.setOnClickListener(v -> CaseFilterBar.analysisDialog(context)
+          .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+            localSort = CASE_SORTS[which];
+            dialog.dismiss();
+            redraw();
+          }).show());
+      filter.addView(chip);
+    }
     String figuresFamily = "pair".equals(family) ? "f2l" : family;
     if (!showsCross() && (algorithmFigures.containsKey(figuresFamily) || filtersSolutions()
         || (algorithmsReading && CaseSets.ofFamily(family) != null))) {
@@ -431,9 +477,68 @@ public class AnalysisCases {
     row.addView(chip);
   }
 
+  private boolean isRankedFamily() {
+    return method == CubeMethod.CFOP
+        && ("pair".equals(family) || "oll".equals(family) || "pll".equals(family));
+  }
+
+  private void showLocalSummary() {
+    TextView view = root.findViewById(R.id.tvAnalysisLocalSummary);
+    String text = null;
+    if (method == CubeMethod.CFOP && "pair".equals(family)) {
+      com.cube.nanotimer.coach.F2lRotationFigure rotations =
+          localReview == null ? null : localReview.getRotationFigure();
+      if (rotations == null) {
+        text = context.getString(crossReading ? R.string.analysis_cross_reading
+            : R.string.analysis_rotation_none);
+      } else {
+        text = context.getString(R.string.analysis_rotation_summary, rotations.getRotatedPairs(),
+            rotations.getPairs(), Math.round(100f * rotations.getRotatedPairs() / rotations.getPairs()),
+            rotations.getSolves());
+        if (rotations.getExcessMs() != null) {
+          text += "\n" + context.getString(R.string.analysis_rotation_gap,
+              rotations.getExcessMs() / 1000d);
+        }
+      }
+    } else if (showsCross() && localReview != null && crossCounts != null) {
+      int count = localReview.getOrdinaryCrossCount();
+      if (count > 0) {
+        double optimum = (double) localReview.getCrossOptimalMoves() / count;
+        double extra = (double) localReview.getCrossExtraMoves() / count;
+        text = context.getString(R.string.analysis_cross_local, optimum + extra, optimum,
+            extra, count, crossCounts[3]);
+      } else if (crossCounts[3] > 0) {
+        text = context.getString(R.string.analysis_xcross_local, crossCounts[3]);
+      }
+    } else if (isRankedFamily() && localReview != null) {
+      int one = localReview.looks(family, 1);
+      int two = localReview.looks(family, 2);
+      StepStats step = statistics.getFamily(family);
+      List<String> lines = new ArrayList<>();
+      if (one + two > 0) lines.add(context.getString(R.string.analysis_looks_local, one, two));
+      if (step != null && step.getCount() > 0) {
+        lines.add(context.getString(R.string.analysis_look_times,
+            step.getMeanRecognitionMs() / 1000d, step.getMeanExecutionMs() / 1000d));
+      }
+      if ("pll".equals(family) && localReview.getAufCount() > 0) {
+        lines.add(context.getString(R.string.analysis_auf_local,
+            localReview.getMeanAufMs() / 1000d, localReview.getAufCount()));
+      }
+      if (!lines.isEmpty()) text = android.text.TextUtils.join("\n", lines);
+    }
+    view.setText(text);
+    view.setVisibility(text == null ? View.GONE : View.VISIBLE);
+  }
+
   private void showRecommended() {
+    ((TextView) root.findViewById(R.id.tvAnalysisRecommendedLabel))
+        .setText(drillCases.isEmpty() ? context.getString(R.string.analysis_recommended_drills)
+            : context.getResources().getQuantityString(R.plurals.analysis_drill_ranked,
+                drillCases.size(), drillCases.size()));
+    root.findViewById(R.id.tvAnalysisRecommendedPlan)
+        .setVisibility(drillCases.isEmpty() ? View.VISIBLE : View.GONE);
     root.findViewById(R.id.llAnalysisRecommended).setVisibility(
-        coachAvailable && method == CubeMethod.CFOP
+        !drillCases.isEmpty() || coachAvailable && method == CubeMethod.CFOP
             && ("oll".equals(family) || "pll".equals(family)) ? View.VISIBLE : View.GONE);
   }
 
@@ -657,13 +762,63 @@ public class AnalysisCases {
     return set;
   }
 
+  public List<String> rotationPracticeCases() {
+    if (localReview == null || timedCases == null) {
+      return Collections.emptyList();
+    }
+    List<StepStats> ranked = new ArrayList<>();
+    for (StepStats step : timedCases) {
+      if (DRAWN.containsKey(step.getCode()) && "pair".equals(MethodStatistics.familyOf(step.getCode()))) {
+        ranked.add(step);
+      }
+    }
+    ranked.sort((a, b) -> compareRotations(a.getCode(), b.getCode()));
+    return practiceCases(ranked, ROTATIONS);
+  }
+
+  private int compareRotations(String a, String b) {
+    int order = Long.compare(rotationValue(b), rotationValue(a));
+    return order != 0 ? order : a.compareTo(b);
+  }
+
+  private long rotationValue(String code) {
+    return localReview == null || localReview.rotationSamples(code) == 0
+        ? -1 : localReview.rotatedPairs(code);
+  }
+
+  private List<String> practiceCases(List<StepStats> ranked, int sort) {
+    List<String> selected = new ArrayList<>();
+    for (StepStats step : ranked) {
+      String code = step.getCode();
+      boolean pair = "pair".equals(MethodStatistics.familyOf(code));
+      int samples = sort == ROTATIONS
+          ? localReview == null ? 0 : localReview.rotationSamples(code) : step.getCount();
+      long priority = sort == ROTATIONS ? rotationValue(code) : statistics.getTimeLostMs(code);
+      if (samples >= 5 && (sort != EXTRA_TIME && sort != ROTATIONS || priority > 0)
+          && (!pair || com.cube.nanotimer.smartcube.step.CaseAlgorithms.pairPicture(code) != null)) {
+        selected.add(code);
+        if (selected.size() == 4) break;
+      }
+    }
+    return selected;
+  }
+
   private void showCases() {
     List<StepStats> cases = casesOf(family);
-    final int column = headings.column();
-    final boolean descending = headings.descending();
+    final boolean singleMetric = localSort != TABLE_ORDER;
+    final int column = singleMetric ? localSort : headings.column();
+    final boolean descending = singleMetric || headings.descending();
     Collections.sort(cases, new Comparator<StepStats>() {
       @Override
       public int compare(StepStats a, StepStats b) {
+        if (localSort == ROTATIONS) {
+          return compareRotations(a.getCode(), b.getCode());
+        }
+        if (localSort == EXTRA_TIME) {
+          int order = Long.compare(statistics.getTimeLostMs(b.getCode()),
+              statistics.getTimeLostMs(a.getCode()));
+          return order != 0 ? order : a.getCode().compareTo(b.getCode());
+        }
         // A case that cannot quote the ranked column sits under the ones that can, whichever way
         // round it is turned, as it does on the step table.
         boolean quotableA = quotable(a, column);
@@ -676,6 +831,8 @@ public class AnalysisCases {
       }
     });
 
+    drillCases = isRankedFamily() ? practiceCases(cases, localSort) : Collections.emptyList();
+    showRecommended();
     rows.removeAllViews();
     root.findViewById(R.id.llAnalysisCaseTable)
         .setVisibility(cases.isEmpty() ? View.GONE : View.VISIBLE);
@@ -715,8 +872,43 @@ public class AnalysisCases {
                   ? FormatterService.INSTANCE.formatSolveTime(stepCase.getStdDevMs())
                   : context.getString(R.string.NA),
               GUIUtils.themeColor(context, R.attr.timerMutedInk, R.color.secondary_text))
-          .rank(column)
+          .rank(localSort == TABLE_ORDER ? column : -1)
           .chevron();
+      List<String> notes = new ArrayList<>();
+      int samples = localReview == null ? 0 : localReview.rotationSamples(code);
+      if (singleMetric) {
+        row.noCount();
+        row.view().findViewById(R.id.llCaseRowMeter).setVisibility(View.GONE);
+        row.view().findViewById(R.id.tvCaseRowValueTwo).setVisibility(View.GONE);
+        row.view().findViewById(R.id.tvCaseRowValueThree).setVisibility(View.GONE);
+        TextView primary = row.view().findViewById(R.id.tvCaseRowValueOne);
+        primary.getLayoutParams().width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        primary.setSingleLine(false);
+        primary.setMaxLines(1);
+        primary.setAlpha(1f);
+        if (localSort == EXTRA_TIME) {
+          primary.setText(context.getString(R.string.analysis_rank_seconds,
+              statistics.getTimeLostMs(code) / 1000d));
+        } else if (localSort == ROTATIONS && samples > 0) {
+          primary.setText(context.getString(R.string.analysis_rank_rotations,
+              localReview.rotatedPairs(code), samples));
+        } else {
+          primary.setText(localSort == ROTATIONS || !quotable(stepCase, column)
+              ? context.getString(R.string.NA)
+              : FormatterService.INSTANCE.formatSolveTime(value(stepCase, column)));
+        }
+        notes.add(context.getResources().getQuantityString(R.plurals.analysis_rank_samples,
+            stepCase.getCount(), stepCase.getCount()));
+      }
+      if ("pair".equals(family)) {
+        if (samples == 0) {
+          notes.add(context.getString(R.string.analysis_rotation_none));
+        } else if (localSort != ROTATIONS) {
+          notes.add(context.getString(R.string.analysis_rotation_row,
+              localReview.rotatedPairs(code), samples));
+        }
+      }
+      row.note(android.text.TextUtils.join("\n", notes));
       row.view().setOnClickListener(new View.OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -726,12 +918,17 @@ public class AnalysisCases {
       rows.addView(row.view());
     }
     headings.refresh();
+    View table = root.findViewById(R.id.llAnalysisCaseTable);
+    table.findViewById(R.id.vCaseTableRule).setVisibility(
+        localSort == TABLE_ORDER ? View.VISIBLE : View.GONE);
+    ((View) table.findViewById(R.id.tvCaseTableLabel).getParent()).setVisibility(
+        localSort == TABLE_ORDER ? View.VISIBLE : View.GONE);
   }
 
   /** A CMLL's name alone: the segment already says CMLL, and the prefix cut the longer names short. */
   private String rowName(String code) {
     if ("pair".equals(family)) {
-      return CaseSets.F2L.groupOf(code).getName(context);
+      return "F2L " + com.cube.nanotimer.smartcube.step.CaseAlgorithms.pairCase(code);
     }
     String cmll = CmllCases.fullName(code);
     return cmll != null ? cmll : Utils.toSmartCubeCaseHeadline(context, code);

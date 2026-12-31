@@ -1,6 +1,7 @@
 package com.cube.nanotimer.gui;
 
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.text.InputType;
@@ -29,6 +30,7 @@ import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.coach.CoachGlossary;
+import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
 import com.cube.nanotimer.coach.PlanSchedule;
 import com.cube.nanotimer.coach.StepBaseline;
@@ -834,6 +836,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           stepPauses = pauses;
           cases.setCrossReview(review, false, AnalysisActivity.this::openReviewSolve);
           analysisReview = review;
+          redrawPractice();
           showPauseReview();
           showAlgorithmFigures();
           showComposition();
@@ -1422,7 +1425,12 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (practiceTeaser) {
       planView.setPracticeTeaser(into, learnNextOffered());
     } else {
-      planView.setPractice(into, sets);
+      List<String> ranked = cases.rotationPracticeCases();
+      List<CoachPractice.Set> ordered = new ArrayList<>();
+      for (CoachPractice.Set set : sets) {
+        ordered.add(set.prioritizePairs(ranked));
+      }
+      planView.setPractice(into, ordered);
     }
     findViewById(R.id.llAnalysisPractice)
         .setVisibility(into.getChildCount() == 0 ? View.GONE : View.VISIBLE);
@@ -1631,6 +1639,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     cases.setCoachAvailable(practiceCoach() != null);
     cases.setAlgorithmFigures(algorithmFigures, algorithmsReading);
     cases.show(statistics, readOneAlgorithm, known, palette, method);
+    redrawPractice();
   }
 
   private AnalysisCases.Listener casesListener() {
@@ -1638,6 +1647,19 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       @Override
       public void onCasePicked(String caseCode) {
         CaseSheet.newInstance(caseCode).show(getSupportFragmentManager(), "case");
+      }
+
+      @Override
+      public void onLocalDrill(String family, List<String> codes) {
+        DrillSpec.Type type = "pair".equals(family) ? DrillSpec.Type.F2L_PAIR
+            : DrillSpec.Type.CASE_EXECUTION;
+        DrillSpec spec = new DrillSpec("analysis_" + family, type, DrillSpec.Delivery.VIRTUAL,
+            codes, DrillSpec.Selection.ROUND_ROBIN, 12, 0, null);
+        Intent intent = new Intent(AnalysisActivity.this, DrillActivity.class);
+        intent.putExtra(DrillActivity.EXTRA_SPEC, spec.toJson());
+        intent.putExtra(DrillActivity.EXTRA_LAYER_FACE, DrillSetupActivity.layerFace().name());
+        intent.putExtra(DrillActivity.EXTRA_SOLVE_TYPE, solveType);
+        startActivity(intent);
       }
 
       @Override

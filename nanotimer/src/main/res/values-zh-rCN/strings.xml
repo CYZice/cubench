@@ -1930,4 +1930,27 @@
   <string name="drill_summary_duration_hours">%1$d 小时 %2$02d 分</string>
   <string name="drill_summary_duration_minutes">%1$d 分 %2$d 秒</string>
   <string name="drill_summary_duration_seconds">%1$d 秒</string>
+  <string name="analysis_sort_chip">按%1$s ▾</string>
+  <string name="analysis_sort_lost">累计多耗时</string>
+  <string name="analysis_sort_rotations">转体次数</string>
+  <string name="analysis_rotation_none">暂无转体数据</string>
+  <string name="analysis_rotation_summary">转体 %1$d/%2$d 对（%3$d%%），来自 %4$d 次复原</string>
+  <string name="analysis_rotation_gap">平均动作间隔差（有转体 − 无转体）：%1$+.2f 秒</string>
+  <string name="analysis_rotation_row">转体 %1$d / %2$d 对（有记录）</string>
+  <string name="analysis_cross_local">实际 %1$.1f 步 · 最少 %2$.1f 步 · 平均多走 %3$.1f 步（%4$d 次十字）· X-cross %5$d 次</string>
+  <string name="analysis_xcross_local">X-cross %1$d 次</string>
+  <string name="analysis_looks_local">一步 %1$d 次 · 两步 %2$d 次</string>
+  <string name="analysis_look_times">平均识别 %1$.2f 秒 · 转动 %2$.2f 秒</string>
+  <string name="analysis_auf_local">最后对齐前平均停顿 %1$.2f 秒（%2$d 次）</string>
+  <string name="analysis_lost_row">累计多耗时 %1$.2f 秒</string>
+  <string name="analysis_rank_seconds">+%1$.1f 秒</string>
+  <string name="analysis_rank_rotations">%1$d / %2$d 对</string>
+  <plurals name="analysis_drill_ranked">
+    <item quantity="one">练习榜首 %d 种</item>
+    <item quantity="other">练习榜首 %d 种</item>
+  </plurals>
+  <plurals name="analysis_rank_samples">
+    <item quantity="one">%d 次实战</item>
+    <item quantity="other">%d 次实战</item>
+  </plurals>
 </resources>

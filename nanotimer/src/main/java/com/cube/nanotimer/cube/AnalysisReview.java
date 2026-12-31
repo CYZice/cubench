@@ -1,12 +1,16 @@
 package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.coach.CrossTurn;
+import com.cube.nanotimer.coach.F2lRotationFigure;
+import com.cube.nanotimer.coach.PairRotation;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Representative solves from the same window as the analysis, without replaying a solve again. */
 public final class AnalysisReview {
@@ -16,6 +20,13 @@ public final class AnalysisReview {
   private long waitMs;
   private long stopMs;
   private int crossExtra;
+  private int crossOptimal;
+  private final List<PairRotation> rotations = new ArrayList<>();
+  private final Map<String, int[]> rotationCases = new HashMap<>();
+  private final Map<String, int[]> looks = new HashMap<>();
+  private F2lRotationFigure rotationFigure;
+  private int aufCount;
+  private long aufTime;
   private final int[] crossCounts = new int[4];
   private final List<CrossExample> crosses = new ArrayList<>();
   private final List<Pause> waits = new ArrayList<>();
@@ -29,6 +40,25 @@ public final class AnalysisReview {
         continue;
       }
       review.solves++;
+      for (PairRotation pair : reading.getRotations()) {
+        review.rotations.add(pair);
+        if (pair.getCaseCode() != null) {
+          int[] counts = review.rotationCases.computeIfAbsent(pair.getCaseCode(), key -> new int[2]);
+          counts[0]++;
+          if (pair.getRotations() > 0) counts[1]++;
+        }
+      }
+      for (SolveReading.Execution step : reading.getExecutions()) {
+        int algorithms = step.getAlgorithms();
+        if (algorithms == 1 || algorithms == 2) {
+          review.looks.computeIfAbsent(step.getFamily(), key -> new int[2])[algorithms - 1]++;
+        }
+      }
+      Long auf = reading.getFinalAufMs();
+      if (auf != null && auf >= 0) {
+        review.aufCount++;
+        review.aufTime += auf;
+      }
       CrossTurn cross = reading.getCross();
       if (cross != null) {
         int extra = cross.getExtraMoves();
@@ -36,6 +66,7 @@ public final class AnalysisReview {
         review.crosses.add(new CrossExample(solve, cross));
         if (!cross.isXCross()) {
           review.crossExtra += extra;
+          review.crossOptimal += cross.getOptimalMoves();
         }
       }
       Pause wait = null;
@@ -68,7 +99,39 @@ public final class AnalysisReview {
     Comparator<Pause> longest = Comparator.comparingLong((Pause p) -> p.millis).reversed();
     review.waits.sort(longest);
     review.stops.sort(longest);
+    review.rotationFigure = F2lRotationFigure.of(review.rotations, 1, 10, 5);
     return review;
+  }
+
+  public F2lRotationFigure getRotationFigure() {
+    return rotationFigure;
+  }
+
+  public int rotationSamples(String code) {
+    int[] counts = rotationCases.get(code);
+    return counts == null ? 0 : counts[0];
+  }
+
+  public int rotatedPairs(String code) {
+    int[] counts = rotationCases.get(code);
+    return counts == null ? 0 : counts[1];
+  }
+
+  public int looks(String family, int algorithms) {
+    int[] counts = looks.get(family);
+    return counts == null ? 0 : counts[algorithms - 1];
+  }
+
+  public int getCrossOptimalMoves() {
+    return crossOptimal;
+  }
+
+  public int getAufCount() {
+    return aufCount;
+  }
+
+  public long getMeanAufMs() {
+    return aufCount == 0 ? 0 : aufTime / aufCount;
   }
 
   public int getSolveCount() {

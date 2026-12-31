@@ -59,6 +59,20 @@ public final class CoachPractice {
       return cases;
     }
 
+    public Set prioritizePairs(List<String> ranked) {
+      if (!"f2l".equals(family) || ranked.isEmpty() || drill.getType() != DrillSpec.Type.F2L_PAIR) {
+        return this;
+      }
+      List<String> chosen = new ArrayList<>(ranked);
+      for (String code : cases) {
+        if (chosen.size() >= 4) break;
+        if (!chosen.contains(code)) chosen.add(code);
+      }
+      return new Set(family, chosen, new DrillSpec(drill.getId(), drill.getType(),
+          drill.getDelivery(), chosen, drill.getSelection(), drill.getReps(),
+          drill.getWinsToRetire(), drill.getLabel()));
+    }
+
     public DrillSpec getDrill() {
       return drill;
     }

@@ -61,7 +61,7 @@ public final class F2lRotationFigure {
    * @param gapFloor how many gaps with a rotation the excess needs behind it, else it is not sent
    * @param caseFloor how many pairs a case needs in a slot before it is quoted
    */
-  static F2lRotationFigure of(List<PairRotation> pairs, int solveFloor, int gapFloor,
+  public static F2lRotationFigure of(List<PairRotation> pairs, int solveFloor, int gapFloor,
       int caseFloor) {
     Set<Long> solveIds = new LinkedHashSet<Long>();
     int rotations = 0;

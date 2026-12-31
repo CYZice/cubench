@@ -5,6 +5,8 @@
    style="@style/ViewSegmentCompact"
    android:layout_height="36dp"
    android:gravity="center"
+   android:singleLine="false"
+   android:maxLines="1"
    android:paddingLeft="24dp"
    android:paddingRight="24dp"
    android:textSize="17sp"/>

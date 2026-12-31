@@ -2143,4 +2143,27 @@
   <string name="drill_cross_walk_yours">Step through your moves</string>
   <string name="drill_cross_walk_suggested">Step through suggested moves</string>
   <string name="coach_copy_purchase_token_debug">Copy purchase token (debug)</string>
+  <string name="analysis_sort_chip">Sort by %1$s ▾</string>
+  <string name="analysis_sort_lost">Total extra time</string>
+  <string name="analysis_sort_rotations">Pairs with rotations</string>
+  <string name="analysis_rotation_none">No rotation data</string>
+  <string name="analysis_rotation_summary">Rotated %1$d/%2$d pairs (%3$d%%) across %4$d solves</string>
+  <string name="analysis_rotation_gap">Average move gap difference (rotated − unrotated): %1$+.2f s</string>
+  <string name="analysis_rotation_row">Rotated %1$d / %2$d tracked pairs</string>
+  <string name="analysis_cross_local">Actual %1$.1f · optimal %2$.1f · extra %3$.1f moves (%4$d crosses) · X-cross %5$d</string>
+  <string name="analysis_xcross_local">X-cross: %1$d</string>
+  <string name="analysis_looks_local">One look: %1$d · Two looks: %2$d</string>
+  <string name="analysis_look_times">Average recognition %1$.2f s · execution %2$.2f s</string>
+  <string name="analysis_auf_local">Final alignment wait: %1$.2f s (%2$d samples)</string>
+  <string name="analysis_lost_row">Extra time %1$.2f s</string>
+  <string name="analysis_rank_seconds">+%1$.1f s</string>
+  <string name="analysis_rank_rotations">%1$d / %2$d pairs</string>
+  <plurals name="analysis_drill_ranked">
+    <item quantity="one">Practice top %d case</item>
+    <item quantity="other">Practice top %d cases</item>
+  </plurals>
+  <plurals name="analysis_rank_samples">
+    <item quantity="one">%d solve</item>
+    <item quantity="other">%d solves</item>
+  </plurals>
 </resources>

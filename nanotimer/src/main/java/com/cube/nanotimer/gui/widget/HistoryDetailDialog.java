@@ -858,7 +858,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     String moves = ScrambleViewNotation.toCubingNotation(scramble, cubeType);
     String readable = ScrambleFormatterService.INSTANCE.formatScrambleAsSingleLine(scramble, cubeType);
     // When the diagram can't be drawn (a Clock pin notation), show the text and nudge toward the
-    // notation that does render — mirrors TimerActivity.openScrambleView.
+    // notation that does render — mirrors TimerPane.openScrambleView.
     String fallback = (moves == null && cubeType == CubeType.CLOCK)
         ? getString(R.string.scramble_view_clock_notation_hint) + "\n\n" + readable
         : readable;

@@ -3,7 +3,7 @@
      that says the room is lit from where the time is, not a shape anybody should be able to name.
 
      Never opaque anywhere, which is what lets it sit over the timer's ground rather than instead of
-     it. TimerActivity repaints that whole ground on every press, and anything opaque over it reads
+     it. TimerPane repaints that whole ground on every press, and anything opaque over it reads
      as a rectangle the press missed; this has no edge to read. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <gradient

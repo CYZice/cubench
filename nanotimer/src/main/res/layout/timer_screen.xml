@@ -200,7 +200,7 @@
           </FrameLayout>
 
           <!-- What is drawn below the timer: the scramble's state, or the connected cube
-               in its place (TimerActivity.refreshStatePreviewOwner). One or the other, never both. The
+               in its place (TimerPane.refreshStatePreviewOwner). One or the other, never both. The
                height is set from code — see ScrambleStatePreview.PICTURE_PX — and left at nothing where
                the screen cannot fit even the smallest preview. Neither view is built until needed. -->
           <FrameLayout

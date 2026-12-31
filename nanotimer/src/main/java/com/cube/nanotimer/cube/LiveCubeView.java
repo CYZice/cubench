@@ -26,7 +26,7 @@ import com.cube.nanotimer.smartcube.model.CubeStateListener;
  * <p>On the timer it draws in the gap under the scramble, in place of the scramble's state diagram:
  * a cube that is following the scramble move by move needs no picture of it, and the two at once
  * left both of them too small to read. The screen owns that swap, not this class — see
- * {@code TimerActivity.refreshStatePreviewOwner}.
+ * {@code TimerPane.refreshStatePreviewOwner}.
  *
  * <p><b>⚠️ The pose is the RAW gyro reading, and a slice must not be taken out of it.</b> The cube
  * reports a slice as its two opposite faces and nothing else, so the state drawn here is the one the

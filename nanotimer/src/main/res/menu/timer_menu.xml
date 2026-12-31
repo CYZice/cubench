@@ -14,7 +14,7 @@
      app:showAsAction="always"/>
 
   <!-- No showAsAction on any of these: the solve type picks which one goes to the action bar,
-       and TimerActivity promotes it. -->
+       and TimerPane promotes it. -->
   <item android:id="@+id/itScrambleView"
     android:icon="@drawable/ic_menu_scramble_view"
     android:title="@string/scramble_view"/>

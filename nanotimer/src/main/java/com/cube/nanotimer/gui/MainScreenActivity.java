@@ -133,6 +133,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private boolean openTimerOnStart;
   private boolean statisticsSelected;
   private boolean timerRequested;
+  private boolean showingTimer;
+  private TimerPane timerPane;
+  private static final String STATE_TIMER_SELECTED = "timerSelected";
   private boolean timerSelectionReady;
 
   private CubeType curCubeType;
@@ -243,14 +246,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
     bars.setAppearanceLightStatusBars(lightTheme);
     bars.setAppearanceLightNavigationBars(lightTheme);
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-      int paper = MainTabs.color(this, R.attr.timerPaper);
-      int dark = ContextCompat.getColor(this, R.color.graybg);
-      getWindow().setStatusBarColor(lightTheme && Build.VERSION.SDK_INT < 23 ? dark : paper);
-      getWindow().setNavigationBarColor(lightTheme && Build.VERSION.SDK_INT < 26 ? dark : paper);
-    }
+    applyHistoryBarColors();
 
-    openTimerOnStart = savedInstanceState == null && Intent.ACTION_MAIN.equals(getIntent().getAction());
+    openTimerOnStart = savedInstanceState == null ? Intent.ACTION_MAIN.equals(getIntent().getAction())
+        : savedInstanceState.getBoolean(STATE_TIMER_SELECTED);
     setContentView(R.layout.mainscreen_screen);
     currentOrientation = getResources().getConfiguration().orientation;
 
@@ -268,7 +267,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       @Override
       public void handleOnBackPressed() {
         DrawerLayout drawer = findViewById(R.id.drawerLayout);
-        if (drawer.isDrawerVisible(GravityCompat.START)) {
+        if (showingTimer) {
+          timerPane.handleBack();
+        } else if (drawer.isDrawerVisible(GravityCompat.START)) {
           closeDrawer();
         } else if (timerSelectionReady || curSolveType != null) {
           requestTimer();
@@ -389,7 +390,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
         MainTabs.color(this, R.attr.timerAccentInk), timeInk);
 
-    findViewById(R.id.drawerLayout).setVisibility(openTimerOnStart ? View.INVISIBLE : View.VISIBLE);
+    showSelectedPane();
     selectStatistics(statisticsSelected);
   }
 
@@ -404,13 +405,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   protected void onSaveInstanceState(Bundle state) {
     super.onSaveInstanceState(state);
     state.putBoolean(MainTabs.EXTRA_STATISTICS, statisticsSelected);
+    state.putBoolean(STATE_TIMER_SELECTED, showingTimer || openTimerOnStart);
   }
 
   private void selectStatistics(boolean selected) {
     statisticsSelected = selected;
     findViewById(R.id.recordsPane).setVisibility(selected ? View.GONE : View.VISIBLE);
     findViewById(R.id.statisticsPane).setVisibility(selected ? View.VISIBLE : View.GONE);
-    MainTabs.bind(this, selected ? R.id.tabStatistics : R.id.tabHistory, this::requestTimer,
+    MainTabs.bind(findViewById(R.id.drawerLayout), selected ? R.id.tabStatistics : R.id.tabHistory, this::requestTimer,
         () -> selectStatistics(false), () -> selectStatistics(true));
     if (selected) {
       refreshStatisticsTrend();
@@ -428,12 +430,71 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
       openTimerOnStart = false;
       timerRequested = false;
-      Intent intent = new Intent(this, TimerActivity.class);
-      intent.putExtra("cubeType", curCubeType);
-      intent.putExtra("solveType", curSolveType);
-      intent.putExtra("solvesCount", solvesCount);
-      MainTabs.show(this, intent);
+      if (timerPane == null || !timerPane.isFor(curCubeType, curSolveType)) {
+        changeTimerSelection(curCubeType, curSolveType, solvesCount);
+      } else {
+        timerPane.refreshRecords(solvesCount);
+        showingTimer = true;
+        showSelectedPane();
+        timerPane.resume();
+      }
     }
+  }
+
+  void changeTimerSelection(CubeType puzzle, SolveType type, int count) {
+    android.widget.FrameLayout container = findViewById(R.id.timerPaneHost);
+    if (timerPane != null) {
+      timerPane.destroy();
+      container.removeView(timerPane.view());
+    }
+    timerPane = new TimerPane(this, puzzle, type, count);
+    container.addView(timerPane.view());
+    showingTimer = true;
+    showSelectedPane();
+    timerPane.resume();
+  }
+
+  void showHistoryFromTimer(boolean statistics) {
+    timerPane.pause();
+    showingTimer = false;
+    selectStatistics(statistics);
+    showSelectedPane();
+    applyHistoryBarColors();
+    refreshSavedSelection();
+  }
+
+  private void showSelectedPane() {
+    findViewById(R.id.timerPaneHost).setVisibility(showingTimer ? View.VISIBLE : View.GONE);
+    findViewById(R.id.drawerLayout).setVisibility(showingTimer || openTimerOnStart
+        ? View.GONE : View.VISIBLE);
+  }
+
+  private void applyHistoryBarColors() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+      int paper = MainTabs.color(this, R.attr.timerPaper);
+      int dark = ContextCompat.getColor(this, R.color.graybg);
+      getWindow().setStatusBarColor(lightTheme && Build.VERSION.SDK_INT < 23 ? dark : paper);
+      getWindow().setNavigationBarColor(lightTheme && Build.VERSION.SDK_INT < 26 ? dark : paper);
+    }
+  }
+
+  private void refreshSavedSelection() {
+    curCubeType = Utils.getCurrentCubeType(this);
+    int selectedId = Utils.getCurrentSolveTypeId(this);
+    if (curSolveType == null || curSolveType.getId() != selectedId) {
+      curSolveType = new SolveType(selectedId, "", false, null, curCubeType.getId());
+    }
+    refreshCubeTypes();
+  }
+
+  @Override
+  public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+    return (showingTimer && timerPane.onKeyDown(keyCode, event)) || super.onKeyDown(keyCode, event);
+  }
+
+  @Override
+  public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+    return (showingTimer && timerPane.onKeyUp(keyCode, event)) || super.onKeyUp(keyCode, event);
   }
 
   @Override
@@ -685,20 +746,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       recreate();
       return;
     }
-    if (!openTimerOnStart) {
-      findViewById(R.id.drawerLayout).setVisibility(View.VISIBLE);
-    }
-
+    showSelectedPane();
     smartCubeChip.start();
     invalidateOptionsMenu();
-
-    // The timer toolbar may have switched the selection while history was in the background.
-    curCubeType = Utils.getCurrentCubeType(this);
-    int selectedId = Utils.getCurrentSolveTypeId(this);
-    if (curSolveType == null || curSolveType.getId() != selectedId) {
-      curSolveType = new SolveType(selectedId, "", false, null, curCubeType.getId());
+    if (showingTimer) {
+      timerPane.resume();
+    } else {
+      refreshSavedSelection();
     }
-    refreshCubeTypes();
 
     startTimeAgoTicks();
     CoachBeta.addListener(betaListener);
@@ -758,7 +813,24 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   }
 
   @Override
+  protected void onPostResume() {
+    super.onPostResume();
+    openRequestedTimer();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (timerPane != null) {
+      timerPane.destroy();
+    }
+    super.onDestroy();
+  }
+
+  @Override
   protected void onPause() {
+    if (showingTimer) {
+      timerPane.pause();
+    }
     super.onPause();
     CoachBeta.removeListener(betaListener);
     smartCubeChip.stop();
@@ -793,8 +865,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }
     currentOrientation = newConfig.orientation;
     smartCubeChip.stop();
-
+    if (timerPane != null) {
+      ((ViewGroup) timerPane.view().getParent()).removeView(timerPane.view());
+    }
     setContentView(R.layout.mainscreen_screen);
+    if (timerPane != null) {
+      ((ViewGroup) findViewById(R.id.timerPaneHost)).addView(timerPane.view());
+      timerPane.onConfigurationChanged(newConfig);
+    }
     initViews();
     invalidateOptionsMenu(); // the toolbar is a new one, so its items are rebuilt onto it
 
@@ -873,7 +951,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           setCurSolveType(newCurSolveType);
           refreshHero();
           refreshHistory();
-          if (!openTimerOnStart) {
+          if (!openTimerOnStart && !showingTimer) {
             maybeInviteToCoach();
           }
         }
@@ -1149,7 +1227,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           refreshingHistory = false;
           openTimerOnStart = false;
           timerRequested = false;
-          findViewById(R.id.drawerLayout).setVisibility(View.VISIBLE);
+          showSelectedPane();
         }
       });
     }

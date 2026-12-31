@@ -3,23 +3,18 @@ package com.cube.nanotimer.gui;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.media.AudioManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.MenuItemCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.Menu;
@@ -29,6 +24,11 @@ import android.view.View;
 import android.view.View.OnTouchListener;
 import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
+import android.view.ContextThemeWrapper;
+import android.view.LayoutInflater;
+import androidx.appcompat.view.SupportMenuInflater;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.view.ViewStub;
 import android.view.animation.OvershootInterpolator;
 import android.animation.ValueAnimator;
@@ -113,7 +113,7 @@ import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 
-public class TimerActivity extends NanoTimerActivity implements ResultListener, TimeChangedHandler {
+final class TimerPane extends ContextThemeWrapper implements ResultListener, TimeChangedHandler {
 
   private enum TimerState {STOPPED, RUNNING, INSPECTING}
 
@@ -238,82 +238,76 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
   };
 
-  @Override
-  protected void onCreate(Bundle savedInstanceState) {
-    lightTimer = MainTabs.isLight(this);
-    setTheme(lightTimer ? R.style.NanoTimerTimerLightTheme : R.style.NanoTimerTimerTheme);
-    super.onCreate(savedInstanceState);
-    WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-    bars.setAppearanceLightStatusBars(lightTimer);
-    bars.setAppearanceLightNavigationBars(lightTimer);
-    setContentView(R.layout.timer_screen);
-    setVolumeControlStream(AudioManager.STREAM_MUSIC);
-    currentOrientation = getResources().getConfiguration().orientation;
+  private final MainScreenActivity host;
+  private final FrameLayout pane;
+  private Toolbar toolbar;
+  private boolean active;
+  private boolean destroyed;
 
-    cubeType = (CubeType) getIntent().getSerializableExtra("cubeType");
-    solveType = (SolveType) getIntent().getSerializableExtra("solveType");
-    historySolvesCount = getIntent().getIntExtra("solvesCount", 0);
-    if (cubeType == null || solveType == null) {
-      finish();
-      return;
-    }
+  TimerPane(MainScreenActivity host, CubeType cubeType, SolveType solveType, int solvesCount) {
+    super(host, MainTabs.isLight(host) ? R.style.NanoTimerTimerLightTheme
+        : R.style.NanoTimerTimerTheme);
+    this.host = host;
+    this.lightTimer = MainTabs.isLight(host);
+    this.cubeType = cubeType;
+    this.solveType = solveType;
+    this.historySolvesCount = solvesCount;
+    this.pane = new FrameLayout(this);
+    pane.setSaveFromParentEnabled(false);
+    currentOrientation = getResources().getConfiguration().orientation;
     cubeSession = new CubeSession();
-    App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
 
     smartCubeChip = new SmartCubeChip(this::openSmartCubeConnect,
         timerColor(R.attr.timerAccentInk), timerColor(R.attr.timerInk));
     solveController = new SmartCubeSolveController(new SolveControllerListener());
     liveCube = new LiveCubeView(layoutTouchListener, false);
     statePreview = new ScrambleStatePreview(this, layoutTouchListener);
-    initActionBar();
-
     readTimerOptions();
-
-    addOverlays();
-    initViews();
-
+    buildView();
     defaultTimerTextColor = tvTimer.getTextColors();
     resetTimer();
     setDefaultBannerText();
-
-    refreshSession();
-
+    refreshRecords(solvesCount);
     generateScramble();
-
-    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-      @Override
-      public void handleOnBackPressed() {
-        if (timerState == TimerState.RUNNING) {
-          stopTimer(false);
-          resetTimer();
-        } else if (timerState == TimerState.INSPECTING) { // for automatic inspection mode
-          stopInspectionTimer();
-          resetTimer();
-        } else {
-          if (timer != null) {
-            timer.cancel();
-            timer.purge();
-          }
-          moveTaskToBack(true);
-        }
-      }
-    });
   }
 
-  @Override
-  protected void onNewIntent(Intent intent) {
-    super.onNewIntent(intent);
-    setIntent(intent);
-    if (cubeType != intent.getSerializableExtra("cubeType")
-        || !solveType.equals(intent.getSerializableExtra("solveType"))
-        || lightTimer != MainTabs.isLight(this)) {
-      recreate();
-      return;
-    }
-    historySolvesCount = intent.getIntExtra("solvesCount", 0);
+  View view() {
+    return pane;
+  }
+
+  boolean isFor(CubeType puzzle, SolveType type) {
+    return cubeType == puzzle && solveType.equals(type);
+  }
+
+  void refreshRecords(int solvesCount) {
+    historySolvesCount = solvesCount;
     App.INSTANCE.getService().getSolveAverages(solveType, solveAverageCallback);
     refreshSession();
     refreshLastSolveFromHistory();
+  }
+
+  void handleBack() {
+    if (timerState == TimerState.RUNNING) {
+      stopTimer(false);
+      resetTimer();
+    } else if (timerState == TimerState.INSPECTING) {
+      stopInspectionTimer();
+      resetTimer();
+    } else {
+      host.moveTaskToBack(true);
+    }
+  }
+
+  private <T extends View> T findViewById(int id) {
+    return pane.findViewById(id);
+  }
+
+  private void runOnUiThread(Runnable callback) {
+    host.runOnUiThread(() -> {
+      if (!destroyed) {
+        callback.run();
+      }
+    });
   }
 
   private void readTimerOptions() {
@@ -338,7 +332,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       public void onData(Long data) {
         runOnUiThread(() -> {
           hasNewSession = data != null && data > 0;
-          supportInvalidateOptionsMenu();
+          updateTimerMenu();
         });
       }
     });
@@ -373,16 +367,20 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           }
           if (saved != null) {
             shown.setComment(saved.getComment());
-            supportInvalidateOptionsMenu();
+            updateTimerMenu();
           }
         });
       }
     });
   }
 
-  @Override
-  protected void onResume() {
-    super.onResume();
+  void resume() {
+    if (active) {
+      return;
+    }
+    active = true;
+    groundAbove = 0;
+    applyGround();
     readTimerOptions();
     if (timerState == TimerState.STOPPED) {
       setKeepScreenOn(keepScreenOnWhenTimerOff);
@@ -396,9 +394,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     renderStatePreview(); // and so may what the picture under the scramble is drawn as
   }
 
-  @Override
-  protected void onPause() {
-    super.onPause();
+  void pause() {
+    if (!active) {
+      return;
+    }
+    active = false;
+    dismissLastSolveHint();
     smartCubeChip.stop();
     solveController.stop();
     liveCube.stop();
@@ -406,8 +407,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     SmartCubeManager.INSTANCE.removeConnectionListener(statePreviewOwner);
   }
 
-  @Override
-  protected void onDestroy() {
+  void destroy() {
+    pause();
+    destroyed = true;
     ScramblerService.INSTANCE.removeRandomStateGenListener(randomStateGenListener);
     // A Timer thread outlives the screen: left running it ticks into a dead activity forever.
     cancelTimer();
@@ -426,7 +428,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     if (focusTransition != null) { // nothing left to fade on a screen that is going
       focusTransition.ringGone();
     }
-    super.onDestroy();
   }
 
   private class SolveControllerListener implements SmartCubeSolveController.Listener {
@@ -493,53 +494,61 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
   }
 
-  /**
-   * The bar names what is being timed. The strip rides in it rather than under it, which gives the
-   * screen back the row it used to stand in; its empty space still starts and stops the timer, so
-   * the bar is not a dead zone the way a plain toolbar is.
-   */
-  private void initActionBar() {
-    groundAbove = 0; // a fresh bar and root wear the theme's colour until they are told otherwise
-    ActionBar actionBar = getSupportActionBar();
-    actionBar.setDisplayHomeAsUpEnabled(!showMenu);
-    actionBar.setTitle("");
-    actionBar.setDisplayShowCustomEnabled(true);
-    View strip = getLayoutInflater().inflate(R.layout.timer_identity_strip, null);
-    actionBar.setCustomView(strip,
-        new ActionBar.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+  private void buildView() {
+    pane.removeAllViews();
+    groundAbove = 0;
+    LayoutInflater inflater = LayoutInflater.from(this);
+    LinearLayout column = new LinearLayout(this);
+    column.setOrientation(LinearLayout.VERTICAL);
+    pane.addView(column, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,
+        LayoutParams.MATCH_PARENT));
 
-    Toolbar decorToolbar = findToolbar(getWindow().getDecorView());
-    if (decorToolbar != null) {
-      if (lightTimer) {
-        decorToolbar.setPopupTheme(R.style.NanoTimerTimerLightPopup);
-      }
-      decorToolbar.setOnTouchListener(layoutTouchListener);
-      // The platform holds a title 16dp clear of the navigation button. The strip is a good deal
-      // wider than a title, and on a long puzzle name that gap is what ellipsizes it.
-      decorToolbar.setContentInsetStartWithNavigation(0);
+    toolbar = new Toolbar(this);
+    column.addView(toolbar, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,
+        getResources().getDimensionPixelSize(R.dimen.app_bar_height)));
+    if (lightTimer) {
+      toolbar.setPopupTheme(R.style.NanoTimerTimerLightPopup);
     }
+    toolbar.setContentInsetStartWithNavigation(0);
+    toolbar.setOnTouchListener(layoutTouchListener);
+    View strip = inflater.inflate(R.layout.timer_identity_strip, toolbar, false);
+    toolbar.addView(strip, new Toolbar.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    toolbar.setOnMenuItemClickListener(this::onOptionsItemSelected);
+    toolbar.setNavigationOnClickListener(view -> {
+      if (timerState == TimerState.RUNNING) {
+        cancelPressed();
+      } else if (timerState == TimerState.INSPECTING) {
+        stopInspectionTimer();
+        resetTimer();
+      }
+    });
+    View body = inflater.inflate(R.layout.timer_screen, column, false);
+    body.setFitsSystemWindows(false);
+    column.addView(body, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+    addOverlays();
+    initViews();
+    updateToolbarNavigation();
+    updateTimerMenu();
   }
 
-  private Toolbar findToolbar(View view) {
-    if (view instanceof Toolbar) {
-      return (Toolbar) view;
+  private void updateTimerMenu() {
+    toolbar.getMenu().clear();
+    populateTimerMenu(toolbar.getMenu());
+    prepareTimerMenu(toolbar.getMenu());
+  }
+
+  private void updateToolbarNavigation() {
+    Drawable cancel = showMenu ? null : ContextCompat.getDrawable(this, R.drawable.ic_cancel_solve);
+    if (cancel != null) {
+      cancel.mutate().setTint(timerColor(R.attr.timerInk));
     }
-    if (view instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) view;
-      for (int i = 0; i < group.getChildCount(); i++) {
-        Toolbar found = findToolbar(group.getChildAt(i));
-        if (found != null) {
-          return found;
-        }
-      }
-    }
-    return null;
+    toolbar.setNavigationIcon(cancel);
+    toolbar.setNavigationContentDescription(R.string.discard_solve_title);
   }
 
   /**
    * The two things drawn over the whole screen rather than in it. Both are non-clickable, so the
-   * timer stays one tap target, and both idle drawing nothing. {@code setContentView} empties the
-   * content parent, so a rotation has to put them back.
+   * timer stays one tap target, and both idle drawing nothing.
    */
   private void addOverlays() {
     // First, so the ring and the confetti are over it rather than under it. It is a wash and not a
@@ -548,13 +557,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     focusPool = new View(this);
     focusPool.setBackgroundResource(R.drawable.timer_focus_pool);
     focusPool.setAlpha(0f);
-    addContentView(focusPool, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    pane.addView(focusPool, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     particleView = new ParticleView(this); // the personal-best confetti
-    addContentView(particleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    pane.addView(particleView, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     inspectionRing = new InspectionRingView(this, timerColor(R.attr.timerAccentInk),
         timerColor(R.attr.timerWarningInk), timerColor(R.attr.timerDangerInk),
         timerColor(R.attr.timerDivider));
-    addContentView(inspectionRing, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    pane.addView(inspectionRing, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     focusTransition = new FocusTransition(inspectionRing); // a rotation brings a new ring with it
   }
 
@@ -588,7 +597,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     solveReview = findViewById(R.id.solveReview);
     solveReview.setOnClickListener(view -> {
       if (finishedCubeReview && lastSolveTime != null && canSwitchTimerPage()) {
-        DialogUtils.showFragment(this,
+        DialogUtils.showFragment(host,
             HistoryDetailDialog.forReview(lastSolveTime, cubeType, this));
       }
     });
@@ -617,7 +626,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
     layout = (ViewGroup) findViewById(R.id.mainLayout);
     layout.setOnTouchListener(layoutTouchListener);
-    MainTabs.bind(this, R.id.tabTimer, null, () -> openHistory(false), () -> openHistory(true));
+    MainTabs.bind(pane, R.id.tabTimer, null, () -> openHistory(false), () -> openHistory(true));
     updateHistoryTab();
 
     // The cube takes the same listener the action bar does, so it is not a dead zone either.
@@ -685,8 +694,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void openHistory(boolean statistics) {
     if (canSwitchTimerPage()) {
-      MainTabs.show(this, new Intent(this, MainScreenActivity.class)
-          .putExtra(MainTabs.EXTRA_STATISTICS, statistics));
+      host.showHistoryFromTimer(statistics);
     }
   }
 
@@ -705,8 +713,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           @Override
           public void onData(Map<Integer, Integer> counts) {
             runOnUiThread(() -> {
-              if (canShowTypePicker() && getSupportFragmentManager().findFragmentByTag("dialog") == null) {
-                DialogUtils.showFragment(TimerActivity.this, SolveTypePickers.cubes(TimerActivity.this,
+              if (canShowTypePicker() && host.getSupportFragmentManager().findFragmentByTag("dialog") == null) {
+                DialogUtils.showFragment(host, SolveTypePickers.cubes(TimerPane.this,
                     0, puzzles, counts, cubeType, (id, position) -> {
                       if (position >= 0 && puzzles.get(position) != cubeType) {
                         changePuzzle(puzzles.get(position));
@@ -731,8 +739,8 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           @Override
           public void onData(Map<Integer, Integer> counts) {
             runOnUiThread(() -> {
-              if (canShowTypePicker() && getSupportFragmentManager().findFragmentByTag("dialog") == null) {
-                DialogUtils.showFragment(TimerActivity.this, SolveTypePickers.types(TimerActivity.this,
+              if (canShowTypePicker() && host.getSupportFragmentManager().findFragmentByTag("dialog") == null) {
+                DialogUtils.showFragment(host, SolveTypePickers.types(TimerPane.this,
                     0, types, counts, cubeType, solveType, false, (id, position) -> {
                       if (position >= 0 && types.get(position).getId() != solveType.getId()) {
                         SolveType selection = types.get(position);
@@ -748,8 +756,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   private boolean canShowTypePicker() {
-    return canSwitchTimerPage() && getLifecycle().getCurrentState().isAtLeast(
-        androidx.lifecycle.Lifecycle.State.RESUMED) && !getSupportFragmentManager().isStateSaved();
+    return active && canSwitchTimerPage() && !host.getSupportFragmentManager().isStateSaved();
   }
 
   private void changePuzzle(CubeType puzzle) {
@@ -774,17 +781,14 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     Utils.setCurrentCubeType(this, puzzle);
     Utils.setCurrentSolveType(this, selection);
-    Intent intent = new Intent(getIntent());
-    intent.putExtra("cubeType", puzzle);
-    intent.putExtra("solveType", selection);
     Integer count = counts.get(selection.getId());
-    intent.putExtra("solvesCount", count == null ? 0 : count);
-    setIntent(intent);
-    recreate();
+    host.changeTimerSelection(puzzle, selection, count == null ? 0 : count);
   }
 
   private void updateHistoryTab() {
-    findViewById(R.id.tabHistory).setEnabled(!recordPending && pendingWrites == 0);
+    boolean ready = !recordPending && pendingWrites == 0;
+    findViewById(R.id.tabHistory).setEnabled(ready);
+    findViewById(R.id.tabStatistics).setEnabled(ready);
     updateStepBarAction();
   }
 
@@ -844,7 +848,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    */
   private void centreNow(boolean settle) {
     int[] at = new int[2];
-    View decor = getWindow().getDecorView();
+    View decor = host.getWindow().getDecorView();
     float centreX = decor.getWidth() / 2f;
     float centreY = decor.getHeight() / 2f;
     centreOverlay(focusPool, centreX, centreY);
@@ -887,7 +891,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return;
     }
     int[] at = new int[2];
-    View decor = getWindow().getDecorView();
+    View decor = host.getWindow().getDecorView();
     float centreX = decor.getWidth() / 2f;
     float centreY = decor.getHeight() / 2f;
     // Where the digits end up, not where they are: the move may still be running.
@@ -943,18 +947,16 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return; // a press sets the ground on every down and up; the window only wants the changes
     }
     groundAbove = color;
-    ActionBar actionBar = getSupportActionBar();
-    if (actionBar != null) {
-      actionBar.setBackgroundDrawable(new ColorDrawable(color));
-    }
+    toolbar.setBackgroundColor(color);
+    pane.setBackgroundColor(color);
     View root = findViewById(R.id.timerScreenRoot);
     if (root != null) {
       root.setBackgroundColor(color);
     }
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+    if (active && Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
       int dark = ContextCompat.getColor(this, R.color.graybg);
-      getWindow().setStatusBarColor(lightTimer && Build.VERSION.SDK_INT < 23 ? dark : color);
-      getWindow().setNavigationBarColor(lightTimer && Build.VERSION.SDK_INT < 26 ? dark : color);
+      host.getWindow().setStatusBarColor(lightTimer && Build.VERSION.SDK_INT < 23 ? dark : color);
+      host.getWindow().setNavigationBarColor(lightTimer && Build.VERSION.SDK_INT < 26 ? dark : color);
     }
   }
 
@@ -1060,15 +1062,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     identityStrip.setVisibility(timerState == TimerState.STOPPED ? View.VISIBLE : View.INVISIBLE);
   }
 
-  @Override
-  public boolean onPrepareOptionsMenu(Menu menu) {
+  private void prepareTimerMenu(Menu menu) {
     // The label says which way the tap goes; a DNF with no time to restore keeps offering "DNF".
     menu.findItem(R.id.itDNF).setTitle(
         (lastSolveTime != null && lastSolveTime.canUndoDNF()) ? R.string.undo_dnf : R.string.DNF);
     menu.findItem(R.id.itSessionDetails).setVisible(showMenu && hasNewSession);
     menu.findItem(R.id.itCrossSolver).setVisible(showMenu && isCrossSolverAvailable());
     menu.findItem(R.id.itScrambleView).setVisible(showMenu && ScrambleViewNotation.getRenderKey(cubeType) != null);
-    return super.onPrepareOptionsMenu(menu);
   }
 
   private boolean isCrossSolverAvailable() {
@@ -1088,10 +1088,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     return scrambleType == null || scrambleType.endsSolved();
   }
 
-  @Override
   @SuppressLint("RestrictedApi")
-  public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.timer_menu, menu);
+  private void populateTimerMenu(Menu menu) {
+    new SupportMenuInflater(this).inflate(R.menu.timer_menu, menu);
     if (menu instanceof MenuBuilder) {
       ((MenuBuilder) menu).setOptionalIconsVisible(true);
     }
@@ -1112,7 +1111,6 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // The chip stays available between solves, including before the first connection.
     MenuItem smartCubeItem = menu.findItem(R.id.itSmartCube);
     smartCubeChip.bind(smartCubeItem, smartCubeItem != null ? smartCubeItem.getActionView() : null);
-    return true;
   }
 
   /** Promotes the solve type's chosen action to the action bar; the rest stay in the overflow menu. */
@@ -1147,22 +1145,17 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   private void openSmartCubeConnect() {
-    DialogUtils.showFragment(this, new SmartCubeConnectDialog());
+    DialogUtils.showFragment(host, new SmartCubeConnectDialog());
   }
 
   private void showMenuButton(boolean show) {
     if (this.showMenu != show) {
       this.showMenu = show;
-      supportInvalidateOptionsMenu();
+      updateTimerMenu();
 
       // The navigation slot stays live through a run, as a cross: phones without a back button
       // still need a way to abandon a solve.
-      Drawable cancel = show ? null : ContextCompat.getDrawable(this, R.drawable.ic_cancel_solve);
-      if (cancel != null) {
-        cancel.mutate().setTint(timerColor(R.attr.timerInk));
-      }
-      getSupportActionBar().setHomeAsUpIndicator(cancel);
-      getSupportActionBar().setDisplayHomeAsUpEnabled(!show);
+      updateToolbarNavigation();
 
       // The menu items go with it (the loop in onCreateOptionsMenu), so the rest of the bar is
       // empty during a run and stays a tap target rather than a row of dead controls.
@@ -1270,7 +1263,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void openLastSolve() {
     if (lastSolveTime != null) {
-      DialogUtils.showFragment(this, HistoryDetailDialog.newInstance(lastSolveTime, cubeType, this));
+      DialogUtils.showFragment(host, HistoryDetailDialog.newInstance(lastSolveTime, cubeType, this));
     } else {
       DialogUtils.showShortInfoMessage(this, R.string.no_solve_for_action);
     }
@@ -1290,7 +1283,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
     solveType.setQuickAction(TimerQuickAction.LAST_SOLVE);
     App.INSTANCE.getService().updateSolveTypeQuickAction(solveType, null);
-    supportInvalidateOptionsMenu();
+    updateTimerMenu();
   }
 
   /**
@@ -1298,13 +1291,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * and replay live. Shown once.
    */
   private void showLastSolveHint() {
-    if (lastSolveHint != null || timerState != TimerState.STOPPED || isFinishing()) {
+    if (lastSolveHint != null || timerState != TimerState.STOPPED || host.isFinishing()) {
       return;
     }
     Options.INSTANCE.setLastSolveHintSeen(true);
     CharSequence text = getString(R.string.last_solve_hint);
     // Gives up when the bar has no room for the button: the hint is not worth a dimmed screen.
-    lastSolveHint = SpotlightOverlay.show(this,
+    lastSolveHint = SpotlightOverlay.show(host,
         () -> findViewById(R.id.itLastSolve), text, () -> {
       dismissLastSolveHint();
       openLastSolve();
@@ -1315,7 +1308,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         dismissLastSolveHint();
       }
     };
-    getOnBackPressedDispatcher().addCallback(this, lastSolveHintBack);
+    host.getOnBackPressedDispatcher().addCallback(host, lastSolveHintBack);
   }
 
   private void dismissLastSolveHint() {
@@ -1328,23 +1321,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     lastSolveHintBack = null;
   }
 
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    if (item.getItemId() == android.R.id.home && timerState != TimerState.STOPPED) {
-      // The cross: a stop tap like any other, which then asks whether to keep the time.
-      if (timerState == TimerState.RUNNING) {
-        cancelPressed();
-      } else {
-        stopInspectionTimer();
-        resetTimer();
-      }
-      return true;
-    }
+  private boolean onOptionsItemSelected(MenuItem item) {
     if (timerState == TimerState.STOPPED) {
       switch (item.getItemId()) {
         case R.id.itDrills:
           if (canSwitchTimerPage()) {
-            startActivity(new Intent(this, DrillSetupActivity.class));
+            host.startActivity(new Intent(this, DrillSetupActivity.class));
           }
           return true;
         case R.id.itPlusTwo:
@@ -1374,7 +1356,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           openLastSolve();
           break;
         case R.id.itSessionDetails:
-          DialogUtils.showFragment(this, SessionDetailDialog.newInstance(solveType));
+          DialogUtils.showFragment(host, SessionDetailDialog.newInstance(solveType));
           break;
         case R.id.itNewSession:
           DialogUtils.showYesNoConfirmation(this, getString(R.string.new_session_confirmation), new YesNoListener() {
@@ -1392,7 +1374,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           if (currentScramble != null) {
             String scramble = ScrambleFormatterService.INSTANCE.formatScrambleAsSingleLine(currentScramble, cubeType);
             AddNewTimeDialog dialog = AddNewTimeDialog.newInstance(solveType, scramble);
-            DialogUtils.showFragment(this, dialog);
+            DialogUtils.showFragment(host, dialog);
           } else {
             DialogUtils.showShortInfoMessage(this, R.string.can_not_add_time_while_generating);
           }
@@ -1400,7 +1382,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
         case R.id.itCrossSolver:
           if (currentScramble != null) {
             String scramble = ScrambleFormatterService.INSTANCE.formatScrambleAsSingleLine(currentScramble, cubeType);
-            DialogUtils.showFragment(this, CrossSolverDialog.newInstance(scramble));
+            DialogUtils.showFragment(host, CrossSolverDialog.newInstance(scramble));
           } else {
             DialogUtils.showShortInfoMessage(this, R.string.cross_no_scramble);
           }
@@ -1409,15 +1391,16 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
           openScrambleView();
           break;
       }
+      return true;
     }
-    return super.onOptionsItemSelected(item);
+    return false;
   }
 
   /** Every assignment goes through here so the DNF item's label follows the solve it acts on. */
   private void setLastSolveTime(SolveTime solveTime) {
     lastSolveTime = solveTime;
     updateStepBarAction();
-    supportInvalidateOptionsMenu();
+    updateTimerMenu();
   }
 
   /**
@@ -1438,7 +1421,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     save(lastSolveTime);
     tvTimer.setText(FormatterService.INSTANCE.formatMarkedSolveTime(lastSolveTime));
     setTimerTextColor(lastSolveTime.getTime());
-    supportInvalidateOptionsMenu(); // the menu item now offers the other direction
+    updateTimerMenu(); // the menu item now offers the other direction
   }
 
   @Override
@@ -1489,24 +1472,19 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       String fallback = (moves == null && cubeType == CubeType.CLOCK)
           ? getString(R.string.scramble_view_clock_notation_hint) + "\n\n" + readable
           : readable;
-      DialogUtils.showFragment(this, ScrambleViewDialog.newInstance(key, moves, fallback,
+      DialogUtils.showFragment(host, ScrambleViewDialog.newInstance(key, moves, fallback,
           ScrambleViewNotation.get3DPuzzleId(cubeType), currentHolding));
     } else {
       DialogUtils.showShortInfoMessage(this, R.string.scramble_view_no_scramble);
     }
   }
 
-  @Override
-  public void onConfigurationChanged(Configuration newConfig) {
-    super.onConfigurationChanged(newConfig);
+  void onConfigurationChanged(Configuration newConfig) {
     if (newConfig.orientation != currentOrientation) {
       currentOrientation = newConfig.orientation;
       CharSequence timerText = tvTimer.getText(); // spans and all: a marked time keeps its mark
 
-      setContentView(R.layout.timer_screen);
-      addOverlays();
-      initActionBar(); // a fresh strip: the one in the bar was scaled for the other orientation
-      initViews();
+      buildView();
 
       if (timerState == TimerState.STOPPED) {
         tvTimer.setText(timerText);
@@ -1546,22 +1524,20 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     solveAverageCallback.onData(solveAverages);
   }
 
-  @Override
-  public boolean onKeyDown(int keyCode, KeyEvent event) {
+  boolean onKeyDown(int keyCode, KeyEvent event) {
     if (keyCode == KeyEvent.KEYCODE_SPACE && event.getRepeatCount() == 0) {
       onTouchEvent(MotionEvent.ACTION_DOWN);
       return true;
     }
-    return super.onKeyDown(keyCode, event);
+    return false;
   }
 
-  @Override
-  public boolean onKeyUp(int keyCode, KeyEvent event) {
+  boolean onKeyUp(int keyCode, KeyEvent event) {
     if (keyCode == KeyEvent.KEYCODE_SPACE && event.getRepeatCount() == 0) {
       onTouchEvent(MotionEvent.ACTION_UP);
       return true;
     }
-    return super.onKeyUp(keyCode, event);
+    return false;
   }
 
   private void startTimer() {
@@ -1756,7 +1732,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * This is the reason why the orientation should not be allowed to change during inspection.
    */
   private void enableScreenRotationChanges(boolean enable) {
-    ScreenUtils.enableScreenRotationChanges(this, enable);
+    if (enable) {
+      // Restore the shared window's normal policy after the timer releases its lock.
+      host.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
+    } else {
+      ScreenUtils.enableScreenRotationChanges(host, false);
+    }
   }
 
   private void nextSolveStep() {
@@ -1833,7 +1814,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
     if (solveTime.getTime() > 0 && !reviewRequested) { // ask for a review after a completed solve, never after a DNF
       reviewRequested = true;
-      InAppReviewManager.maybeRequestReview(this, historySolvesCount);
+      InAppReviewManager.maybeRequestReview(host, historySolvesCount);
     }
   }
 
@@ -2183,9 +2164,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       return;
     }
     if (solveType.isBlind()) {
-      BlindSetupPrompt.askOnce(this, solveType);
+      BlindSetupPrompt.askOnce(host, solveType);
     } else {
-      PreferredMethodPrompt.askOnce(this);
+      PreferredMethodPrompt.askOnce(host);
     }
   }
 

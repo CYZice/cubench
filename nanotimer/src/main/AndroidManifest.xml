@@ -39,9 +39,6 @@
         <action android:name="android.intent.action.VIEW" />
       </intent-filter>
     </activity>
-    <activity
-       android:name=".gui.TimerActivity"
-       android:configChanges="orientation|screenSize|keyboard|keyboardHidden"/>
     <activity android:name=".gui.OptionsActivity"/>
     <activity android:name=".gui.CoachNotificationsActivity"/>
     <activity android:name=".gui.AnalysisActivity"/>

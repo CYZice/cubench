@@ -21,8 +21,6 @@
   <attr name="historyCard" format="reference"/>
   <attr name="historyInset" format="reference"/>
   <attr name="historyRecordInk" format="color"/>
-  <color name="timer_light_ink">#272520</color>
-  <color name="timer_light_muted_ink">#666157</color>
 
   <style name="NanoTimerTimerTheme" parent="NanoTimerTheme">
     <item name="timerPaper">@color/graybg</item>

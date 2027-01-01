@@ -278,4 +278,6 @@
   <!-- A count on a case picture's corner, ringed in the ground colour so it reads as lifted off it. -->
   <color name="case_badge">#4A5056</color>
 
+  <color name="timer_light_ink">#272520</color>
+  <color name="timer_light_muted_ink">#666157</color>
 </resources>

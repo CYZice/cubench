@@ -117,7 +117,7 @@ public final class DrillSpec {
 
   /** How the case is put in front of the user. */
   public enum Delivery {
-    /** The virtual cube holds the case and the smart cube is only the input. */
+    /** Wire value for a generated virtual target. The player matches it on the smart cube. */
     VIRTUAL;
 
     public String code() {

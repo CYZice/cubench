@@ -5,7 +5,7 @@
    android:shape="rectangle">
   <gradient
      android:angle="270"
-     android:startColor="#34444C"
+     android:startColor="@color/coach_offer_bottom"
      android:centerColor="@color/dialog_surface"
      android:centerY="0.4"
      android:endColor="@color/dialog_surface"/>

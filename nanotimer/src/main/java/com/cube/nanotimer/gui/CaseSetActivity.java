@@ -170,7 +170,6 @@ public class CaseSetActivity extends NanoTimerActivity
   protected void onCreate(Bundle savedInstanceState) {
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
     setContentView(R.layout.case_set);
     set = CaseSets.byId(getIntent().getStringExtra(EXTRA_SET));
     if (set == null) {

@@ -218,7 +218,7 @@ public class CoachPlanFeedbackView {
       option.setText(words[i]);
       option.setTextSize(13.5f);
       option.setTextColor(SurfaceTheme.ink(activity, R.color.white));
-      option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFFFD27A));
+      option.setButtonTintList(android.content.res.ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.feedback_marker)));
       reasons.addView(option);
       if (answer.getReasons().contains(all[i])) {
         option.setChecked(true);
@@ -363,7 +363,7 @@ public class CoachPlanFeedbackView {
     Drawable pencil =
         ContextCompat.getDrawable(activity, R.drawable.ic_action_edit).mutate();
     pencil.setBounds(0, 0, dp(16), dp(16));
-    DrawableCompat.setTint(pencil, 0xFFFFD27A);
+    DrawableCompat.setTint(pencil, ContextCompat.getColor(activity, R.color.feedback_marker));
     edit.setCompoundDrawablesRelative(pencil, null, null, null);
     showStars((LinearLayout) rateCard.findViewById(R.id.llFbStars), open);
     EditText text = rateCard.findViewById(R.id.etFbText);
@@ -682,10 +682,10 @@ public class CoachPlanFeedbackView {
       part.setTextSize(14);
       part.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
       part.setPadding(dp(15), dp(8), dp(15), dp(8));
-      int fill = 0xFF3A454C;
+      int fill = ContextCompat.getColor(activity, R.color.feedback_idle);
       int ink = SurfaceTheme.ink(activity, R.color.white);
       if (i == picked) {
-        fill = i == 0 ? 0xFF3F5A45 : 0xFF5C4A2C;
+        fill = ContextCompat.getColor(activity, i == 0 ? R.color.feedback_yes : R.color.feedback_no);
         ink = i == 0 ? SurfaceTheme.ink(activity, R.color.green) : SurfaceTheme.ink(activity, R.color.warning);
         part.setText((i == 0 ? "✓ " : "") + activity.getString(labels[i]));
       }

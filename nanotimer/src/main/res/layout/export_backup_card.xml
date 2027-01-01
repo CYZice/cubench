@@ -48,7 +48,7 @@
            android:text="@string/backup_everything"
            android:textSize="18sp"
            android:textStyle="bold"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:singleLine="true"
            android:ellipsize="end"/>
 

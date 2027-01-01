@@ -57,7 +57,7 @@
      android:layout_marginLeft="12dp"
      android:layout_marginStart="12dp"
      android:textSize="17sp"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      android:singleLine="true"
      android:ellipsize="end"/>
 

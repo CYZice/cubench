@@ -106,7 +106,7 @@
              android:layout_weight="1"
              android:textSize="17sp"
              android:textStyle="bold"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:fontFeatureSettings="tnum"
              android:singleLine="true"/>
 

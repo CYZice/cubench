@@ -20,7 +20,7 @@
      android:paddingRight="12dp"
      android:paddingTop="10dp"
      android:paddingBottom="10dp"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      android:textSize="16sp"
      android:inputType="textCapSentences"/>
 

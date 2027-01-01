@@ -61,7 +61,7 @@ public class DrillPauseDialog extends DialogPreference {
     final TextView readout = new TextView(context);
     readout.setGravity(Gravity.CENTER);
     readout.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40);
-    readout.setTextColor(ContextCompat.getColor(context, R.color.white));
+    readout.setTextColor(ContextCompat.getColor(context, R.color.surface_ink));
     Typeface bold = ResourcesCompat.getFont(context, R.font.roboto_bold);
     readout.setTypeface(bold);
     readout.setFontFeatureSettings("tnum");

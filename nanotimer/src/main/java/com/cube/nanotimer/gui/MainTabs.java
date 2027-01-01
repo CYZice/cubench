@@ -1,18 +1,18 @@
 package com.cube.nanotimer.gui;
 
 import android.content.Context;
-import android.preference.PreferenceManager;
 import android.util.TypedValue;
 import android.view.View;
 
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.helper.SurfaceTheme;
 
 /** Shared tab styling and bindings for the main window. */
 final class MainTabs {
   private MainTabs() {}
 
   static boolean isLight(Context context) {
-    return PreferenceManager.getDefaultSharedPreferences(context).getBoolean("timer_light_mode", true);
+    return SurfaceTheme.isLight(context);
   }
 
   static int color(Context context, int attribute) {

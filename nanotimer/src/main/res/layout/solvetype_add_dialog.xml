@@ -19,7 +19,7 @@
      android:layout_width="match_parent"
      android:layout_height="wrap_content"
      android:layout_marginTop="2dp"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      android:textStyle="bold"
      android:textSize="20sp"/>
 
@@ -51,7 +51,7 @@
          android:paddingRight="12dp"
          android:paddingTop="10dp"
          android:paddingBottom="10dp"
-         android:textColor="@color/white"
+         android:textColor="@color/surface_ink"
          android:textSize="16sp"
          android:inputType="textCapSentences"/>
 
@@ -117,7 +117,7 @@
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:text="@string/blind_mode"
-               android:textColor="@color/white"
+               android:textColor="@color/surface_ink"
                android:textSize="16sp"/>
             <TextView
                android:id="@+id/tvBlindSummary"
@@ -166,7 +166,7 @@
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:text="@string/inspection"
-               android:textColor="@color/white"
+               android:textColor="@color/surface_ink"
                android:textSize="16sp"/>
             <!-- Says why the switch is dead once blind mode owns the answer. -->
             <TextView

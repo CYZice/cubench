@@ -5,7 +5,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:background="#E6080A0C"
+   android:background="@color/learned_scrim"
    android:clickable="true"
    android:focusable="true">
 
@@ -54,7 +54,7 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:layout_marginTop="4dp"
-       android:textColor="@color/white"
+       android:textColor="@color/surface_ink"
        android:textSize="32sp"
        android:textStyle="bold"/>
 
@@ -73,7 +73,7 @@
        android:layout_marginTop="16dp"
        android:gravity="center"
        android:lineSpacingExtra="2dp"
-       android:textColor="#E6FFFFFF"
+       android:textColor="@color/surface_ink"
        android:textSize="15.5sp"/>
 
     <ProgressBar

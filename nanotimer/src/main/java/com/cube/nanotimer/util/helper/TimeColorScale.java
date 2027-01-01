@@ -9,8 +9,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Maps a solve time to a color on the green→white→red gradient (fast→median→slow).
- * The white pivot is the median (interpolated on even counts so it never lands on an end);
+ * Maps a solve time to a color on the green→neutral→red gradient (fast→median→slow).
+ * The neutral pivot is the median (interpolated on even counts so it never lands on an end);
  * the fast/slow ends are the 5th/95th percentiles so outliers can't stretch the scale, or
  * the raw min/max when {@code trimOutliers} is off. Rebuild via {@link #setTimes} per data
  * load; {@link #colorFor} is O(1) per row.
@@ -22,18 +22,18 @@ public class TimeColorScale {
 
   private final int colorFast;    // green
   private final int colorSlow;    // red
-  private final int colorNeutral; // white (around the median)
+  private final int colorNeutral; // foreground around the median
   private final int colorDnf;     // dnf_time (gray)
 
   // Gradient anchors over the loaded window; valid only when hasRange is true.
   private boolean hasRange;
   private long fast;   // fast (green) end
-  private long median; // neutral (white) pivot
+  private long median; // neutral pivot
   private long slow;   // slow (red) end
 
   public TimeColorScale(Context context) {
-    this(context.getResources().getColor(R.color.green), context.getResources().getColor(R.color.white),
-        context.getResources().getColor(R.color.red), context.getResources().getColor(R.color.dnf_time));
+    this(SurfaceTheme.ink(context, R.color.green), SurfaceTheme.ink(context, R.color.white),
+        SurfaceTheme.ink(context, R.color.red), SurfaceTheme.ink(context, R.color.dnf_time));
   }
 
   public TimeColorScale(int fast, int neutral, int slow, int dnf) {
@@ -75,12 +75,12 @@ public class TimeColorScale {
       slow = sorted.get(sorted.size() - 1);
     }
     median = median(sorted);
-    // Keep the white pivot strictly inside the gradient so neither end maps to white.
+    // Keep the pivot inside the gradient.
     median = Math.max(fast, Math.min(slow, median));
     hasRange = fast < slow;
   }
 
-  /** Color for a solve: green near the fast end, white around the median, red near the slow end. */
+  /** Color for a solve: green near the fast end, neutral around the median, red near the slow end. */
   public int colorFor(SolveTime st) {
     return colorFor(st.getTime(), st.isDNF());
   }

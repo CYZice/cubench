@@ -452,6 +452,7 @@
        android:text="@string/delete"
        android:layout_marginLeft="6dp"
        android:layout_weight="1"
+       android:textColor="@color/white"
        android:background="@drawable/dialog_action_button_danger"
        style="@style/DialogActionButton"/>
   </LinearLayout>

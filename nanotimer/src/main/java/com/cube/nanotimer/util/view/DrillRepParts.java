@@ -145,10 +145,10 @@ public final class DrillRepParts {
     bar.setSegments(times, colors);
   }
 
-  /** The parts in words: each name quiet and its figure in white, a lit part wholly in its colour. */
+  /** The parts in words: each name quiet and its figure in the primary text color, a lit part wholly in its colour. */
   public static CharSequence words(Context context, List<Part> parts) {
     SpannableStringBuilder words = new SpannableStringBuilder();
-    int white = ContextCompat.getColor(context, R.color.white);
+    int ink = ContextCompat.getColor(context, R.color.surface_ink);
     for (Part part : parts) {
       if (words.length() > 0) {
         words.append(SPACE);
@@ -157,7 +157,7 @@ public final class DrillRepParts {
       words.append(context.getString(part.nameRes)).append(' ');
       int figure = words.length();
       words.append(FormatterService.INSTANCE.formatSolveTime(part.ms));
-      words.setSpan(new ForegroundColorSpan(part.lit ? part.color : white),
+      words.setSpan(new ForegroundColorSpan(part.lit ? part.color : ink),
           part.lit ? start : figure, words.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
     return words;

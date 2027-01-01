@@ -94,7 +94,6 @@ public class DrillCaseStatsActivity extends NanoTimerActivity {
   protected void onCreate(Bundle savedInstanceState) {
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
     setContentView(R.layout.drill_case_stats);
     setTitle(R.string.case_sheet_in_drills);
 
@@ -269,9 +268,7 @@ public class DrillCaseStatsActivity extends NanoTimerActivity {
       for (DrillCaseAttempt attempt : counted) {
         times.add(value(attempt.getRep(), column));
       }
-      scales[column] = new TimeColorScale(SurfaceTheme.ink(this, R.color.green),
-          SurfaceTheme.ink(this, R.color.white), SurfaceTheme.ink(this, R.color.red),
-          SurfaceTheme.ink(this, R.color.dnf_time));
+      scales[column] = new TimeColorScale(this);
       scales[column].setTimes(times, false);
     }
   }

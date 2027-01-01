@@ -50,7 +50,7 @@
            android:layout_height="wrap_content"
            android:layout_marginTop="@dimen/space_xs"
            android:textSize="15sp"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:fontFeatureSettings="tnum"/>
       </LinearLayout>
 
@@ -85,7 +85,7 @@
        android:layout_marginTop="@dimen/space_m"
        android:text="@string/restore_replaces_everything"
        android:textSize="14sp"
-       android:textColor="@color/white"/>
+       android:textColor="@color/surface_ink"/>
 
     <TextView
        android:layout_width="match_parent"

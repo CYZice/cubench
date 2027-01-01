@@ -99,6 +99,8 @@ public class CrossDrillSessionTest {
     CrossDrillSession cf = new CrossDrillSession(spec, CrossDrillSession.Goal.CF);
     assertTrue(cf.nextRep("D"));
     assertFalse(cf.isGoalReached());
+    assertNull(cf.declareFinished());
+    cf.markCaseShown(1000);
     assertFalse(cf.declareFinished().isBuilt());
   }
 

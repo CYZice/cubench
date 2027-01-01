@@ -12,5 +12,5 @@
    android:drawableEnd="@drawable/ic_chevron_down"
    android:drawableRight="@drawable/ic_chevron_down"
    android:singleLine="true"
-   android:textColor="@color/white"
+   android:textColor="@color/surface_ink"
    android:textSize="14sp"/>

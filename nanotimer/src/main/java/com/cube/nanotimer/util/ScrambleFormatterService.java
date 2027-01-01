@@ -82,7 +82,7 @@ public enum ScrambleFormatterService {
     String s = formatScramble(scramble, cubeType, orientation);
     Spannable base = pendingInk == null ? colorFormattedScramble(s, cubeType) : null;
     Spannable span = new SpannableString(s);
-    int pendingColor = pendingInk == null ? getColor(R.color.white) : pendingInk;
+    int pendingColor = pendingInk == null ? getColor(R.color.surface_ink) : pendingInk;
 
     List<int[]> tokens = moveTokenRanges(s);
     for (int tokenIndex = 0; tokenIndex < tokens.size(); tokenIndex++) {
@@ -136,7 +136,7 @@ public enum ScrambleFormatterService {
 
   /** Build the "undo your wrong moves" prompt shown when the follow goes off the scramble. */
   public Spannable formatReverseMoves(String header, String reverseMoves) {
-    return formatReverseMoves(header, reverseMoves, getColor(R.color.gray400), getColor(R.color.red));
+    return formatReverseMoves(header, reverseMoves, getColor(R.color.secondary_text), getColor(R.color.danger_text));
   }
 
   public Spannable formatReverseMoves(String header, String reverseMoves, int headerInk, int movesInk) {
@@ -179,7 +179,7 @@ public enum ScrambleFormatterService {
   private Spannable colorFormattedScramble(String scramble, CubeType cubeType) {
     Spannable span = new SpannableString(scramble);
     final char delimiter = getScrambleDelimiter(cubeType);
-    int defaultColor = App.INSTANCE.getContext().getResources().getColor(R.color.white);
+    int defaultColor = App.INSTANCE.getContext().getResources().getColor(R.color.surface_ink);
     int alternateColor = App.INSTANCE.getContext().getResources().getColor(R.color.lightblue);
     int prevLinesCharCount = 0;
     String[] lines = scramble.split("\n");

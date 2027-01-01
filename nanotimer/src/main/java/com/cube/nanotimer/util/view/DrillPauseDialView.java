@@ -75,7 +75,7 @@ public class DrillPauseDialView extends View {
   public DrillPauseDialView(Context context, AttributeSet attributes) {
     super(context, attributes);
     density = getResources().getDisplayMetrics().density;
-    disc.setColor(0xFF000000);
+    disc.setColor(ContextCompat.getColor(context, R.color.pause_disc));
     ring.setStyle(Paint.Style.STROKE);
     ring.setStrokeCap(Paint.Cap.ROUND);
     ring.setStrokeWidth(RING_DP * density);
@@ -83,7 +83,7 @@ public class DrillPauseDialView extends View {
     drain.setStrokeCap(Paint.Cap.ROUND);
     drain.setStrokeWidth(DRAIN_DP * density);
     track = ContextCompat.getColor(context, R.color.white_wash_10);
-    drainColor = ContextCompat.getColor(context, R.color.white);
+    drainColor = ContextCompat.getColor(context, R.color.surface_ink);
     float sp = getResources().getDisplayMetrics().scaledDensity;
     label.setTextAlign(Paint.Align.CENTER);
     label.setTextSize(LABEL_SP * sp);

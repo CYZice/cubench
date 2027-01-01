@@ -107,7 +107,7 @@
   <string name="settings">设置</string>
   <string name="look_and_feel">外观</string>
   <string name="timer_light_mode">浅色模式</string>
-  <string name="timer_light_mode_summary">计时、记录、统计和专项练习设置使用暖白底色</string>
+  <string name="timer_light_mode_summary">全应用使用暖白底色，包括设置、练习和弹窗</string>
   <string name="timer_compact_average">%1$s：%2$s</string>
   <string name="timer_release_to_start">松手开始</string>
   <string name="timer_screen">计时界面</string>
@@ -483,7 +483,12 @@
   <string name="can_not_add_time_while_generating">没有可用的打乱时无法添加成绩</string>
 
   <string name="release_notes_features_html" formatted="false"><![CDATA[
-    <u><b>v2.2.8 <i>（新版本）</i></b></u><br/>
+    <u><b>v2.2.9 <i>（新版本）</i></b></u><br/>
+    <ul>
+      <li>十字、F2L 和末层等专项练习现在会从实体魔方的当前状态引导打乱。到达目标后开始观察，下一手才计入复原。</li>
+      <li>浅色模式扩展到设置、公式库、图表、导出、智能魔方连接和更新日志等页面与弹窗。</li>
+    </ul>
+    <u><b>v2.2.8</b></u><br/>
     <ul>
       <li>计时、记录和统计现在可以在同一主界面内切换。</li>
       <li>本地分析新增十字步数、F2L 转体和末层识别等统计。可按累计多耗时或转体次数查看案例排名，并直接开始针对性练习。</li>
@@ -1201,7 +1206,7 @@
   <string name="drill_summary_recorded">已记录</string>
   <string name="drill_mode_recording">记录成绩</string>
   <string name="drill_mode_not_recording">不记录</string>
-  <string name="drill_virtual_case_hint">看屏幕上的题面，直接转动实体魔方，无需先打乱。</string>
+  <string name="drill_case_ready">打乱完成，观察后开始复原</string>
   <string name="drill_summary_not_recorded">未记录</string>
   <string name="drill_help_title">关于这项专项练习</string>
   <string name="drill_help_body">这项专项练习的设置。</string>
@@ -1914,7 +1919,7 @@
   <string name="analysis_filter_matches">符合条件的情况</string>
   <string name="analysis_filter_other_matches">其他符合条件的情况</string>
   <string name="drill_cross_scramble_notation">打乱：%1$s</string>
-  <string name="drill_cross_physical">实体跟打乱</string>
+  <string name="drill_cross_physical">实体打乱 · 白色朝上，绿色朝前</string>
   <string name="drill_cross_after_cross">十字后到第一对</string>
   <string name="drill_cross_split_value">%1$s · %2$s</string>
   <string name="drill_cross_only">只做十字</string>

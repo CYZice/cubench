@@ -23,7 +23,7 @@
        android:layout_width="46dp"
        android:layout_height="46dp"
        android:text="+"
-       android:textColor="@color/white"
+       android:textColor="@color/surface_ink"
        android:textSize="26sp"
        android:textStyle="bold"
        android:gravity="center"
@@ -49,7 +49,7 @@
        android:paddingRight="12dp"
        android:paddingTop="11dp"
        android:paddingBottom="11dp"
-       android:textColor="@color/white"
+       android:textColor="@color/surface_ink"
        android:inputType="textCapSentences"
        android:imeOptions="actionDone"
        style="@style/SmallTextField"/>
@@ -61,7 +61,7 @@
      android:layout_width="match_parent"
      android:layout_height="match_parent"
      android:longClickable="true"
-     android:divider="@color/gray800"
+     android:divider="@color/dialog_divider"
      android:dividerHeight="1dp"
      android:layout_marginTop="16dp"/>
 

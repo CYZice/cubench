@@ -243,7 +243,6 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   protected void onCreate(Bundle savedInstanceState) {
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
     setContentView(R.layout.analysis_screen);
     setTitle(R.string.analysis_title);
 

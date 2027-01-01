@@ -172,7 +172,7 @@ public class CaseTableHeadings {
         name, descending ? DESCENDING : ASCENDING) : name);
     heading.setTextColor(ranked && accent != 0 ? accent : GUIUtils.themeColor(
         root.getContext(), ranked ? R.attr.timerInk : R.attr.timerMutedInk,
-        ranked ? R.color.white : R.color.secondary_text));
+        ranked ? R.color.surface_ink : R.color.secondary_text));
   }
 
   private void rank(int picked) {

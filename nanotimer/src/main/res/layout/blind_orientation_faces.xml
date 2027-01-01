@@ -45,7 +45,7 @@
      android:layout_height="wrap_content"
      android:layout_marginTop="6dp"
      android:gravity="center"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      android:textSize="13sp"/>
 
 </LinearLayout>

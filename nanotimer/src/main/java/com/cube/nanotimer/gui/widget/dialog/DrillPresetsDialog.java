@@ -181,7 +181,7 @@ public class DrillPresetsDialog {
     TextView name = GUIUtils.newTextView(activity);
     name.setText(preset.getName());
     name.setTextSize(15);
-    name.setTextColor(ContextCompat.getColor(activity, R.color.white));
+    name.setTextColor(ContextCompat.getColor(activity, R.color.surface_ink));
     name.setLayoutParams(new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     row.addView(name);

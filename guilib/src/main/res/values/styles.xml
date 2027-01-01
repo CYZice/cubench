@@ -14,7 +14,7 @@
   <style name="DialogTitle">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:textStyle">bold</item>
     <item name="android:textSize">20sp</item>
   </style>
@@ -57,7 +57,7 @@
     <item name="android:gravity">center</item>
     <item name="android:singleLine">true</item>
     <item name="android:fontFeatureSettings">tnum</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
 
   <!-- The same value where the row is secondary to the one above it, as the best averages are to
@@ -144,7 +144,7 @@
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginTop">8dp</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:textSize">14.5sp</item>
     <item name="android:textStyle">bold</item>
   </style>
@@ -244,7 +244,7 @@
     <item name="android:gravity">center</item>
     <item name="android:singleLine">true</item>
     <item name="android:fontFeatureSettings">tnum</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
   <style name="StatTileSubPx">
     <item name="android:layout_width">match_parent</item>
@@ -279,7 +279,7 @@
     <item name="android:gravity">right|center_vertical</item>
     <item name="android:singleLine">true</item>
     <item name="android:fontFeatureSettings">tnum</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
 
   <!-- History screen hero card. Same rule as the timer's cells, in dp: what it is, then the
@@ -302,7 +302,7 @@
     <item name="android:gravity">center</item>
     <item name="android:singleLine">true</item>
     <item name="android:fontFeatureSettings">tnum</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:layout_marginTop">1dp</item>
   </style>
   <!-- A third line, for a cell whose value needs saying what it is of. -->
@@ -376,7 +376,7 @@
     <item name="android:gravity">right</item>
     <item name="android:singleLine">true</item>
     <item name="android:fontFeatureSettings">tnum</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
   <style name="SplitLegendCellPx">
     <item name="android:textSize">15px</item>
@@ -417,7 +417,7 @@
   </style>
   <style name="RecordOverlayLabelPx" parent="RecordOverlayCellPx">
     <item name="android:textStyle">bold</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:paddingRight">12px</item>
   </style>
   <style name="RecordOverlayMarginPx" parent="RecordOverlayCellPx">
@@ -438,7 +438,7 @@
     <item name="android:layout_marginLeft">2px</item>
     <item name="android:layout_marginRight">2px</item>
     <item name="android:singleLine">true</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
 
   <!-- Multi-step timing rows: muted step labels, bold tabular step times. -->
@@ -470,7 +470,7 @@
   <style name="StepLegendTimePx" parent="StepLegendNamePx">
     <item name="android:layout_marginLeft">4px</item>
     <item name="android:textStyle">bold</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:fontFeatureSettings">tnum</item>
   </style>
 
@@ -481,7 +481,7 @@
     <item name="android:layout_width">0dp</item>
     <item name="android:padding">1dp</item>
     <item name="android:layout_weight">1</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
 
   <style name="TableCellPx" parent="TableCell">
@@ -638,7 +638,7 @@
     <item name="android:layout_width">wrap_content</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:textSize">14sp</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:gravity">right</item>
     <item name="android:paddingLeft">8dp</item>
     <item name="android:paddingTop">3dp</item>
@@ -724,7 +724,7 @@
   </style>
 
   <style name="BreakdownSubTotalCell" parent="BreakdownSubCell">
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
   </style>
 
   <!-- The solve's totals, beside the switch they describe. A figure rather than a heading, so it
@@ -739,7 +739,7 @@
        read, so it runs the width of the table rather than sharing its columns. -->
   <style name="BreakdownMoves">
     <item name="android:textSize">13sp</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:lineSpacingExtra">2dp</item>
   </style>
 
@@ -839,7 +839,7 @@
 
   <style name="DrillTargetValue">
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:textColor">@color/white</item>
+    <item name="android:textColor">@color/surface_ink</item>
     <item name="android:textSize">14sp</item>
     <item name="android:fontFeatureSettings">tnum</item>
   </style>

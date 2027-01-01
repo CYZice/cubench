@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Bundle;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -25,12 +26,17 @@ public class NanoTimerActivity extends AppCompatActivity {
 
   @Override
   protected void attachBaseContext(Context base) {
+    // Resolve styles, drawables and custom-view colors from the same app preference,
+    // even when Android itself is using the opposite appearance.
+    getDelegate().setLocalNightMode(SurfaceTheme.isLight(base)
+        ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES);
     super.attachBaseContext(Utils.localizedContext(base));
   }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    applySystemBars();
     App.INSTANCE.setContext(this);
 
     ActionBar actionBar = getSupportActionBar();
@@ -43,7 +49,7 @@ public class NanoTimerActivity extends AppCompatActivity {
     setTheme(SurfaceTheme.screen(this));
   }
 
-  protected final void applyPracticeSystemBars() {
+  private void applySystemBars() {
     boolean light = SurfaceTheme.isLight(this);
     WindowInsetsControllerCompat bars =
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());

@@ -4,7 +4,6 @@ import android.animation.ValueAnimator;
 import android.text.Spannable;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.ScrambleFormatterService;
 import com.cube.nanotimer.util.helper.GUIUtils;
@@ -41,8 +40,8 @@ public class ScrambleFollowAnimator {
   private final List<TintableSpan> executedSpans = new ArrayList<>(); // just turned, fading grey
 
   public ScrambleFollowAnimator(TextView textView) {
-    this(textView, ContextCompat.getColor(textView.getContext(), R.color.cube_yellow),
-        ContextCompat.getColor(textView.getContext(), R.color.gray600));
+    this(textView, GUIUtils.themeColor(textView.getContext(), R.attr.timerNextMoveInk, R.color.cube_yellow),
+        GUIUtils.themeColor(textView.getContext(), R.attr.timerMutedInk, R.color.gray600));
   }
 
   public ScrambleFollowAnimator(TextView textView, int currentColor, int doneColor) {

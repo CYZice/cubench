@@ -15,8 +15,6 @@ import android.os.Handler;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -243,9 +241,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     lightTheme = MainTabs.isLight(this);
     setTheme(lightTheme ? R.style.CubenchHistoryLightTheme : R.style.CubenchHistoryTheme);
     super.onCreate(savedInstanceState);
-    WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-    bars.setAppearanceLightStatusBars(lightTheme);
-    bars.setAppearanceLightNavigationBars(lightTheme);
     applyHistoryBarColors();
 
     openTimerOnStart = savedInstanceState == null ? Intent.ACTION_MAIN.equals(getIntent().getAction())

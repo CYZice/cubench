@@ -24,8 +24,8 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * A drill being run: the virtual cube holds the case, the smart cube is only the input, and the
- * user's own cube ends up scrambled, which is expected and needs nothing done about it.
+ * A dealt case is a target until the physical cube reaches it. Only then do the two cubes
+ * track the same solution and the recognition clock run.
  *
  * <p><b>Why this needs nothing from the gyro.</b> A cube reports its turns against its own centres,
  * so feeding them straight to a virtual cube keeps that cube equal to the physical one whatever the
@@ -158,13 +158,8 @@ public final class DrillSession {
   private String practiceCase;
   /** An algorithm being tried for it, which deals it at that algorithm's angle; null for any. */
   private String practiceAlgorithm;
-  /**
-   * Turns made after a practice rep ended and before the next one is shown, kept for that one: the
-   * same case comes next, so a fast start is already on it. Null outside that gap.
-   */
-  private List<CarriedTurn> carried;
-  /** Whether the rep up follows straight on from a practice rep, owning the turns made between. */
-  private boolean followsOn;
+  /** True when the follower, rather than a wall-clock cutoff, separates setup from solving. */
+  private boolean targetReached;
   private RotationReader rotationReader;
   private GripReader gripReader;
   /** The last grip read with the layer's face on top, for when a slice leaves the core tipped. */
@@ -281,9 +276,7 @@ public final class DrillSession {
   }
 
   /**
-   * Puts the next case on the virtual cube, or returns false when the drill is over. The rep does
-   * not start here: it starts when the case reaches the user's eyes, which only the caller knows
-   * and says with {@link #markCaseShown}.
+   * Deals the next target. The screen calls {@link #markTargetReached} after alignment.
    */
   public boolean nextRep() {
     if (practiceCase != null) {
@@ -315,7 +308,6 @@ public final class DrillSession {
     }
     practiceCase = code;
     practiceAlgorithm = algorithm;
-    carried = null; // another case, or another angle: nothing turned before was meant for it
     deal(code);
   }
 
@@ -328,7 +320,6 @@ public final class DrillSession {
   public void endPractice() {
     practiceCase = null;
     practiceAlgorithm = null;
-    carried = null;
     currentCase = null;
     caseShownAtMs = NOT_SHOWN;
   }
@@ -611,95 +602,17 @@ public final class DrillSession {
    * is what this used to do, charged every one of those beats to the user's recognition.
    */
   public void markCaseShown(long hostMs) {
-    showCase(hostMs);
-  }
-
-  /**
-   * {@link #markCaseShown}, returning the turns made since the last practice rep ended, which
-   * the case up has been given: the caller has to give them to whatever else follows the case.
-   * Empty unless this rep follows straight on from a practice rep of the same case.
-   */
-  public Shown showCase(long hostMs) {
     caseShownAtMs = hostMs;
-    List<CarriedTurn> kept = carried != null && practiceCase != null && currentCase != null
-        ? carried : null;
-    carried = null;
-    followsOn = kept != null;
-    if (!followsOn) {
-      // Turns count from here, so what the cube did before this is not something to recover: the
-      // next state it sends is what anything it misses from now on is measured against.
-      twin.reset();
-      return Shown.NONE;
-    }
-    // The twin is kept: it has followed the cube through the gap, so a turn missed in it is known.
-    for (CarriedTurn turn : kept) {
-      if (turn.getMove() != null) {
-        addTurn(turn.getMove());
-      } else {
-        cube = cube.multiply(turn.getMissed());
-      }
-    }
-    return new Shown(kept, isCaseDone() ? complete(false) : null);
+    targetReached = false;
+    twin.reset();
   }
 
-  /** Forgets the turns kept for the next practice rep, for a case dealt afresh rather than next. */
-  public void dropCarriedTurns() {
-    carried = null;
-  }
-
-  /** Whether turns made since a practice rep ended are being kept for the next one. */
-  public boolean hasCarriedTurns() {
-    return carried != null && !carried.isEmpty();
-  }
-
-  /** Whether this is the gap after a practice rep, whose turns are kept for the next one. */
-  public boolean isCarrying() {
-    return carried != null;
-  }
-
-  /** A turn made between two practice reps: reported, or recovered from a state the cube sent. */
-  public static final class CarriedTurn {
-
-    private final CubeMove move;
-    private final CubieCube missed;
-
-    CarriedTurn(CubeMove move, CubieCube missed) {
-      this.move = move;
-      this.missed = missed;
-    }
-
-    /** The turn as reported, or null for one recovered from a state. */
-    public CubeMove getMove() {
-      return move;
-    }
-
-    /** The turns recovered from a state, or null for a reported one. */
-    public CubieCube getMissed() {
-      return missed;
-    }
-  }
-
-  /** What showing a case gave it from the gap before it, and the rep that finished, if any. */
-  public static final class Shown {
-
-    private static final Shown NONE = new Shown(Collections.<CarriedTurn>emptyList(), null);
-
-    private final List<CarriedTurn> turns;
-    private final DrillRep rep;
-
-    private Shown(List<CarriedTurn> turns, DrillRep rep) {
-      this.turns = turns;
-      this.rep = rep;
-    }
-
-    public List<CarriedTurn> getTurns() {
-      return Collections.unmodifiableList(turns);
-    }
-
-    /** The rep those turns finished, or null if it is still going. */
-    public DrillRep getRep() {
-      return rep;
-    }
+  /** Seed recovery at the known target. A subsequent turn in the same BLE batch belongs
+   * to the solve even when its timestamp predates the UI callback. */
+  public void markTargetReached(long hostMs) {
+    markCaseShown(hostMs);
+    twin.missing(new CubeState(getFacelets()));
+    targetReached = true;
   }
 
   /**
@@ -787,10 +700,6 @@ public final class DrillSession {
    * than queued: the cube on screen missed them too, so the two stay in step, and a rep cannot be
    * timed against a case the user could not yet see.
    *
-   * <p><b>Except in practice</b>, where the next case is the same one at the same angle and a fast
-   * user is already turning it before it is up. Those turns are kept for it (see
-   * {@link #showCase}); dropping them left the case a few turns behind the user's hands.
-   *
    * @return the finished rep if that turn solved the case, null while it is still going
    */
   public DrillRep onMove(CubeMove move) {
@@ -799,10 +708,6 @@ public final class DrillSession {
     twin.onMove(move);
     if (move.getHostTimestampMs() != null) {
       clockSkewMs = move.getHostTimestampMs() - move.getCubeTimestampMs();
-    }
-    if (currentCase == null && carried != null) {
-      carried.add(new CarriedTurn(move, null));
-      return null;
     }
     if (currentCase == null || caseShownAtMs == NOT_SHOWN) {
       return null;
@@ -817,7 +722,7 @@ public final class DrillSession {
   private DrillRep addTurn(CubeMove move) {
     long at = move.getCubeTimestampMs();
     if (at < caseShownOnCubeClock()) {
-      // Only a rep following on: started before it was shown, on a case the user already knew
+      // The first post-target turn can arrive in the same batch as the last setup turn.
       caseShownAtMs = at + clockSkewMs;
     }
     if (moves.isEmpty()) {
@@ -859,10 +764,6 @@ public final class DrillSession {
    */
   public Correction onState(CubeState state) {
     CubieCube missed = twin.missing(state);
-    if (missed != null && currentCase == null && carried != null) {
-      carried.add(new CarriedTurn(null, missed)); // missed in the gap, so the next rep's
-      return Correction.NONE;
-    }
     if (missed == null || currentCase == null || caseShownAtMs == NOT_SHOWN) {
       return Correction.NONE;
     }
@@ -1130,7 +1031,6 @@ public final class DrillSession {
     currentCase = null;
     caseShownAtMs = NOT_SHOWN;
     // The same case comes next in practice, so what is turned before it is up is already on it
-    carried = practice ? new ArrayList<CarriedTurn>() : null;
     return rep;
   }
 
@@ -1205,13 +1105,13 @@ public final class DrillSession {
   /**
    * Whether a turn was made before the case up was shown, though delivered after: the end of the
    * previous case, or a start made too soon. It belongs to no rep, nor to anything following one.
-   * Never for a practice rep following on from the last, which owns every turn since that ended.
+   * A physical target provides a precise boundary even when delivery is delayed.
    */
   public boolean isFromBeforeTheCase(CubeMove move) {
     if (currentCase == null || caseShownAtMs == NOT_SHOWN) {
       return true;
     }
-    if (followsOn) {
+    if (targetReached) {
       return false;
     }
     long skew = move.getHostTimestampMs() != null

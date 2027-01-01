@@ -635,7 +635,7 @@ public class GraphActivity extends NanoTimerActivity implements TimeChangedHandl
     BarDataSet dataSet = new BarDataSet(entries, getString(R.string.solves));
     dataSet.setColor(getResourceColor(defaultColor));
     dataSet.setHighlightEnabled(false);
-    dataSet.setValueTextColor(getResourceColor(R.color.white));
+    dataSet.setValueTextColor(getResourceColor(R.color.surface_ink));
     dataSet.setValueTextSize(10f);
     dataSet.setValueFormatter(barValueFormatter);
 

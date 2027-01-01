@@ -31,7 +31,7 @@
        android:layout_weight="1"
        android:layout_marginRight="@dimen/space_s"
        android:text="@string/session_title"
-       android:textColor="@color/white"
+       android:textColor="@color/surface_ink"
        android:textSize="20sp"
        android:textStyle="bold"
        android:singleLine="true"
@@ -86,7 +86,7 @@
        android:layout_width="wrap_content"
        android:layout_height="wrap_content"
        android:layout_marginTop="1dp"
-       android:textColor="@color/white"
+       android:textColor="@color/surface_ink"
        android:textStyle="bold"
        android:textSize="36sp"
        android:fontFeatureSettings="tnum"/>

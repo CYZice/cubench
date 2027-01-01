@@ -355,7 +355,7 @@ public class SelectorListDialog extends NanoTimerDialogFragment {
       TextView tvName = (TextView) view.findViewById(R.id.tvName);
       tvName.setText(getItem(position));
       tvName.setTextColor(isSelected || isFooter
-        ? color : ContextCompat.getColor(getContext(), R.color.white));
+        ? color : ContextCompat.getColor(getContext(), R.color.surface_ink));
       GUIUtils.setWeight(tvName, isSelected ? Typeface.BOLD : Typeface.NORMAL);
 
       TextView tvFigure = (TextView) view.findViewById(R.id.tvFigure);

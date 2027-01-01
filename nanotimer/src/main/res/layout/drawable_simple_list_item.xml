@@ -30,7 +30,7 @@
      android:layout_marginLeft="@dimen/space_m"
      android:id="@+id/tvItem"
      android:layout_gravity="center_vertical"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      style="@style/ListViewItem"/>
 
 </LinearLayout>

@@ -211,7 +211,7 @@ public class CoachPlanView {
       rank.setText(String.valueOf(i + 1));
       tint(rank, colour);
       if (light) {
-        rank.setTextColor(ContextCompat.getColor(activity, R.color.white));
+        rank.setTextColor(ContextCompat.getColor(activity, R.color.surface_ink));
       }
       TextView name = chip.findViewById(R.id.tvCoachChipName);
       name.setText(Utils.toSmartCubeStepLocalizedName(activity, PREVIEW_FAMILIES[i], 0));
@@ -442,7 +442,7 @@ public class CoachPlanView {
       @Override
       public View getView(int position, View convertView, ViewGroup group) {
         TextView row = (TextView) super.getView(position, convertView, group);
-        int ink = GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white);
+        int ink = GUIUtils.themeColor(activity, R.attr.timerInk, R.color.surface_ink);
         row.setTextColor(ink);
         TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(ink));
         return row;
@@ -790,7 +790,7 @@ public class CoachPlanView {
     tvRank.setText(String.valueOf(rank));
     tint(tvRank, colour);
     if (light) {
-      tvRank.setTextColor(ContextCompat.getColor(activity, R.color.white));
+      tvRank.setTextColor(ContextCompat.getColor(activity, R.color.surface_ink));
     }
     TextView tvFamily = card.findViewById(R.id.tvCoachAreaFamily);
     tvFamily.setText(
@@ -827,7 +827,7 @@ public class CoachPlanView {
       chip.setColor(colour);
       badge.setBackground(chip);
       if (light) {
-        badge.setTextColor(ContextCompat.getColor(activity, R.color.white));
+        badge.setTextColor(ContextCompat.getColor(activity, R.color.surface_ink));
       }
       badge.setVisibility(View.VISIBLE);
     }
@@ -877,7 +877,7 @@ public class CoachPlanView {
     weigh(row.findViewById(R.id.vCoachBarRest), SCALE - filled);
     row.findViewById(R.id.vCoachBarFill).getBackground().mutate()
         .setTint(bar.own ? colour : wash(colour));
-    int ink = bar.own ? GUIUtils.themeColor(activity, R.attr.timerInk, R.color.white)
+    int ink = bar.own ? GUIUtils.themeColor(activity, R.attr.timerInk, R.color.surface_ink)
         : GUIUtils.themeColor(activity, R.attr.timerMutedInk, R.color.secondary_text);
     TextView label = row.findViewById(R.id.tvCoachBarLabel);
     label.setText(bar.label);

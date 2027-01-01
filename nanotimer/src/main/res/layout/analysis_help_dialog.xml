@@ -42,7 +42,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:text="@string/analysis_help_solve_title"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:textSize="20sp"
            android:textStyle="bold"/>
 
@@ -101,7 +101,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:text="@string/analysis_help_cases_title"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:textSize="20sp"
            android:textStyle="bold"/>
 
@@ -148,7 +148,7 @@
            android:layout_width="match_parent"
            android:layout_height="wrap_content"
            android:text="@string/analysis_help_plan_title"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:textSize="20sp"
            android:textStyle="bold"/>
 

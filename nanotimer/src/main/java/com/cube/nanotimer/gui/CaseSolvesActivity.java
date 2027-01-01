@@ -73,7 +73,6 @@ public class CaseSolvesActivity extends NanoTimerActivity
   protected void onCreate(Bundle savedInstanceState) {
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
     setContentView(R.layout.case_solves);
     setTitle(R.string.case_sheet_in_solves);
 
@@ -179,9 +178,7 @@ public class CaseSolvesActivity extends NanoTimerActivity
       for (CaseSolve one : counted) {
         times.add(value(one, column));
       }
-      scales[column] = new TimeColorScale(SurfaceTheme.ink(this, R.color.green),
-          SurfaceTheme.ink(this, R.color.white), SurfaceTheme.ink(this, R.color.red),
-          SurfaceTheme.ink(this, R.color.dnf_time));
+      scales[column] = new TimeColorScale(this);
       scales[column].setTimes(times, false);
     }
   }

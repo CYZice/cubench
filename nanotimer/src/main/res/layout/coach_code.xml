@@ -32,7 +32,7 @@
      android:hint="@string/coach_code_hint"
      android:maxLength="36"
      android:singleLine="true"
-     android:textColor="@color/white"
+     android:textColor="@color/surface_ink"
      android:textColorHint="@color/secondary_text"
      android:textSize="16sp"
      android:inputType="textCapCharacters|textNoSuggestions"/>

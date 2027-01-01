@@ -101,14 +101,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Runs a case drill: the case stands on the screen's cube, the smart cube is only the input, and the
- * user's own cube ends up scrambled, which is expected and needs nothing done about it.
- *
- * <p><b>There is no control that starts or stops a rep, and none may be added.</b> The cube reports
- * both ends of one: a rep begins when the case is put up and ends the moment
- * {@code CubieCube.isSolved} comes back true. Case after case with nothing to press is most of what
- * makes this feel unlike a scramble list. Neither button is an exception: one spends the rep in
- * front of the user, the other deals it again.
+ * The physical cube must match each dealt case before recognition starts. Setup turns belong
+ * to the scramble follower, never to the algorithm or the measured attempt.
  *
  * <p><b>The case on screen is never named.</b> Naming it would hand over the answer, and a
  * recognition drill would be timing reading instead. A case is named once its rep is over, beside
@@ -214,8 +208,6 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   private Button showAlg;
   /** Whether the rep up had its algorithm brought back. */
   private boolean shownThisRep;
-  /** Whether the cube carries a grey mask the next case may have to take off. */
-  private boolean stickered;
   /**
    * A learning drill's cases with no algorithm kept yet, each chosen for before the first rep. The
    * case is practised meanwhile, so whichever algorithm is tapped can be tried on the cube.
@@ -290,6 +282,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     super.onCreate(savedInstanceState);
     setContentView(R.layout.drill_screen);
     bindDrillScreen();
+    bindScramble(findViewById(R.id.tvDrillScramble));
     CoachClient coachClient = CoachClient.configured(this);
     coachAccess = coachClient != null && coachClient.hasAccess();
 
@@ -304,7 +297,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     pauseSkip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        endPause(false);
+        endPause();
       }
     });
     // The practice offer shows during the pause, under the catcher: a tap on it is still the offer's
@@ -541,10 +534,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     startWhenCubeConnected();
   }
 
-  /**
-   * The first case is queued before the page is up rather than waited for: the view holds it and
-   * draws it as its first frame, so the drill never opens on a solved cube it then replaces.
-   */
+  /** Deal the first target once the smart cube is connected. */
   @Override
   protected void startDrill() {
     if (!toChoose.isEmpty()) {
@@ -577,17 +567,13 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     return false;
   }
 
-  /** The case is on screen, which is where the first rep's recognition runs from. */
-  @Override
-  protected void onCaseVisible() {
-    caseShown();
-  }
-
-  /** An untouched case is timed from now, so the pause is not read as recognition. */
   @Override
   protected void onCubeBack() {
-    if (cubeReady && session.getCurrentCase() != null && session.getMovesSoFar().isEmpty()) {
-      caseShown();
+    if (session.getCurrentCase() != null) {
+      if (!session.getMovesSoFar().isEmpty()) {
+        session.resetRep();
+      }
+      putCaseBack();
     }
   }
 
@@ -624,21 +610,15 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
    */
   @Override
   public void onState(CubeState state) {
-    if (!cubeReady || finished || session == null) {
+    if (finished || session == null || followState(state) || !cubeReady
+        || session.getCurrentCase() == null) {
       return;
     }
-    boolean between = session.getCurrentCase() == null;
     DrillSession.Correction correction = session.onState(state);
-    if (between) {
-      if (session.hasCarriedTurns()) {
-        showNextCaseNow(); // a turn missed between practice reps starts the next one too
-      }
-      return;
-    }
     if (!correction.isRepaired()) {
       return;
     }
-    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
+    hideReady();
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     if (algorithmFollower != null && isAlgorithmUp()) {
       algorithmFollower.onMissed(correction.getMissed()); // or it reads the next turns as slips
@@ -649,33 +629,14 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     }
   }
 
-  /**
-   * A turn made before the case is on screen is dropped, not queued. Both cubes here miss it
-   * equally, so they stay in step, and the physical cube's own state never mattered; timing a rep
-   * against a case the user could not yet see would.
-   *
-   * <p>Not in practice: the same case comes next, so a turn during the beat is the next rep
-   * started. It ends the beat and goes onto that rep's case.
-   */
   @Override
   public void onMove(CubeMove move) {
-    if (!cubeReady || finished || session == null) {
-      return;
-    }
-    if (session.getCurrentCase() == null) {
-      if (session.isCarrying()) {
-        session.onMove(move); // kept for the next practice rep
-        showNextCaseNow();
-      }
-      return;
-    }
-    if (session.isFromBeforeTheCase(move)) {
-      // The previous case's turn delivered late: neither the case nor its algorithm has it
-      session.onMove(move);
+    if (finished || session == null || followMove(move) || !cubeReady
+        || session.getCurrentCase() == null) {
       return;
     }
     hidePracticeOffer(); // turning the next case is the answer to the offer
-    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
+    hideReady();
     cube.addMove(move.getNotation());
     if (algorithmFollower != null && isAlgorithmUp()) {
       algorithmFollower.onMove(move);
@@ -696,7 +657,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
    * hold is charged to nobody.
    */
   private void onRepFinished(DrillRep rep) {
-    findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.GONE);
+    hideReady();
     updateHeadingBetweenReps();
     recorder.record(rep);
     if (runsAtStart != null) {
@@ -835,7 +796,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   private final Runnable endPauseOnTime = new Runnable() {
     @Override
     public void run() {
-      endPause(false);
+      endPause();
     }
   };
 
@@ -847,11 +808,11 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     return x >= 0 && y >= 0 && x < view.getWidth() && y < view.getHeight();
   }
 
-  /** Ends the pause: the next case is dealt once the cube is clear, or at once for a turn. */
-  private void endPause(boolean now) {
+  /** Deal the next target once the cube is clear. */
+  private void endPause() {
     lastRepRow.removeCallbacks(endPauseOnTime);
     pauseSkip.setVisibility(View.GONE);
-    repPause.leave(showNextCase, now);
+    repPause.leave(showNextCase, false);
   }
 
   /** Stops whatever holds the finished rep, without dealing the next case. */
@@ -860,16 +821,6 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     lastRepRow.removeCallbacks(endPauseOnTime);
     pauseSkip.setVisibility(View.GONE);
     repPause.cancel();
-  }
-
-  /** Ends the beat or the pause early, for a practice rep the user has already started turning. */
-  private void showNextCaseNow() {
-    if (repPause.isActive()) {
-      endPause(true);
-      return;
-    }
-    lastRepRow.removeCallbacks(showNextCase);
-    showNextCase.run();
   }
 
   /** With the pause on, the rep's time in its colour against the drill so far, as on the strip. */
@@ -1042,18 +993,13 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   @Override
   protected void onStraightened() {
     if (session != null && session.straightened()) {
-      cube.setStickering(
-          CubeStickering.pieces(session.getShownEdges(), session.getShownCorners()));
       putCaseBack();
     }
   }
 
   private void putCaseBack() {
-    cube.setState(CubePatternFormat.format(session.getFacelets()));
     restartAlgorithmProgress();
-    if (cubeReady) {
-      caseShown();
-    }
+    prepareCase();
   }
 
   /**
@@ -1418,7 +1364,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
       // Grey until a full average, green for the fastest of those
       average.setTextColor(ContextCompat.getColor(this, reps < AlgorithmTimes.KEPT
           ? R.color.secondary_text : algorithm.equals(fastest) ? R.color.green_soft
-          : R.color.white));
+          : R.color.surface_ink));
       average.setVisibility(View.VISIBLE);
       TextView count = row.findViewById(R.id.tvChooseRowCount);
       count.setText(getResources().getQuantityString(R.plurals.drill_choose_last, reps, reps));
@@ -1445,7 +1391,6 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
       return; // also reached when the screen is torn down with the popup open
     }
     stopHold();
-    session.dropCarriedTurns(); // dealt afresh, not next: turns before it were not an attempt
     session.nextRep();
     drawCase();
   }
@@ -1622,25 +1567,10 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
 
   /** Puts the case just dealt on the screen's cube. */
   private void drawCase() {
-    TextView result = findViewById(R.id.tvDrillLastRep);
-    if (session.getReps().isEmpty() && TextUtils.isEmpty(result.getText())) {
-      findViewById(R.id.tvDrillVirtualCaseHint).setVisibility(View.VISIBLE);
-    }
-    if (session.getShownEdges() != null) {
-      cube.setStickering(
-          CubeStickering.pieces(session.getShownEdges(), session.getShownCorners()));
-      stickered = true;
-    } else if (stickered) {
-      cube.setStickering(CubeStickering.allShown()); // an OLL or PLL after a CMLL in one drill
-      stickered = false;
-    }
-    cube.setState(CubePatternFormat.format(session.getFacelets()));
     shownThisRep = false;
     restartAlgorithmProgress();
     hideLearningAlgorithm();
-    // ⚠️ The case now on screen is deliberately not named anywhere. Only the cube says what it
-    // is. The line naming the rep that is over stays, since one beat is not long enough to read
-    // it, but it stands back so that it cannot be taken for the name of this one.
+    // Show the previous result only after the new solve starts, never the new case name.
     recedeLastRep();
     if (session.getPracticeCase() == null) {
       if (session.getSpec().retiresCases()) {
@@ -1650,44 +1580,40 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
         showRepStrip(session.getReps().size());
       }
     }
-    // Only once the case is really up: before the page has drawn, the first one is not yet in
-    // front of anybody, and onCubeDrawn is what says it is.
-    if (cubeReady) {
-      caseShown();
-    }
+    prepareCase();
   }
 
-  /**
-   * The case is in front of the user, which is where the rep's looking runs from and where the
-   * turns that count start.
-   *
-   * <p>The cube's next reported state seeds what a turn it drops is measured against. Not the state
-   * read now: that runs ahead of turns still queued, which would then count twice and "repair" the
-   * new case by undoing them, two turns off whenever the user was already turning.
-   *
-   * <p>A practice rep started during the beat already has turns, which the session has put on
-   * the case; the screen's cube and the algorithm's greying get them here.
-   */
-  private void caseShown() {
-    showDailyProgress();
-    DrillSession.Shown shown = session.showCase(System.currentTimeMillis());
-    if (shown.getTurns().isEmpty()) {
-      return;
-    }
-    cube.setState(CubePatternFormat.format(session.getFacelets()));
-    if (algorithmFollower != null && isAlgorithmUp()) {
-      for (DrillSession.CarriedTurn turn : shown.getTurns()) {
-        if (turn.getMove() != null) {
-          algorithmFollower.onMove(turn.getMove());
-        } else {
-          algorithmFollower.onMissed(turn.getMissed());
-        }
+  private void prepareCase() {
+    findViewById(R.id.drillAlgorithmStage).setVisibility(View.GONE);
+    findViewById(R.id.drillScrambleStage).setVisibility(View.VISIBLE);
+    findViewById(R.id.tvDrillReady).setVisibility(View.GONE);
+    lastRepRow.setVisibility(View.INVISIBLE);
+    setCaseControls(false);
+    prepareTarget(session.getFacelets(), SmartCubeManager.INSTANCE.getCurrentState(), null, () -> {
+      findViewById(R.id.drillScrambleStage).setVisibility(View.GONE);
+      findViewById(R.id.drillAlgorithmStage).setVisibility(View.VISIBLE);
+      findViewById(R.id.tvDrillReady).setVisibility(View.VISIBLE);
+      setCaseControls(true);
+      if (session.getShownEdges() != null) {
+        cube.setStickering(CubeStickering.pieces(session.getShownEdges(), session.getShownCorners()));
       }
-      showAlgorithmProgress();
-    }
-    if (shown.getRep() != null) {
-      onRepFinished(shown.getRep());
-    }
+      showDailyProgress();
+      session.markTargetReached(System.currentTimeMillis());
+    });
+  }
+
+  private void setCaseControls(boolean enabled) {
+    findViewById(R.id.llDrillButtons).setAlpha(enabled ? 1f : 0.45f);
+    findViewById(R.id.btDrillChooseReset).setAlpha(enabled ? 1f : 0.45f);
+    findViewById(R.id.btDrillAlgorithm).setEnabled(enabled);
+    findViewById(R.id.btDrillReset).setEnabled(enabled);
+    findViewById(R.id.btDrillChooseReset).setEnabled(enabled);
+    skip.setEnabled(enabled);
+  }
+
+  private void hideReady() {
+    findViewById(R.id.tvDrillReady).setVisibility(View.GONE);
+    lastRepRow.setVisibility(View.VISIBLE);
   }
 
   /**
@@ -2047,7 +1973,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
     TextView tvMean = row.findViewById(R.id.tvDrillTargetMean);
     if (learning && timed > 0) {
       tvMean.setText(FormatterService.INSTANCE.formatSolveTime(total / timed));
-      tvMean.setTextColor(practiceInk(R.color.white));
+      tvMean.setTextColor(practiceInk(R.color.surface_ink));
     } else if (timed == 0) {
       tvMean.setText(R.string.drill_case_no_time);
       tvMean.setTextColor(practiceInk(R.color.secondary_text));

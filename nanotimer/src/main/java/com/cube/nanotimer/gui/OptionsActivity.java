@@ -50,7 +50,9 @@ public class OptionsActivity extends NanoTimerActivity implements SelectionHandl
     setContentView(R.layout.empty_screen);
     setTitle(R.string.settings);
 
-    getSupportFragmentManager().beginTransaction().replace(R.id.containerLayout, new OptionsFragment()).commit();
+    if (savedInstanceState == null) {
+      getSupportFragmentManager().beginTransaction().replace(R.id.containerLayout, new OptionsFragment()).commit();
+    }
   }
 
   @Override
@@ -82,6 +84,15 @@ public class OptionsActivity extends NanoTimerActivity implements SelectionHandl
     public void onCreate(Bundle savedInstanceState) {
       super.onCreate(savedInstanceState);
       addPreferencesFromResource(R.xml.preferences);
+      Preference appearance = findPreference("timer_light_mode");
+      if (appearance != null) {
+        appearance.setOnPreferenceChangeListener((preference, value) -> {
+          Activity activity = getActivity();
+          // SwitchPreference persists the new value after its listener returns.
+          activity.getWindow().getDecorView().post(activity::recreate);
+          return true;
+        });
+      }
 
       Preference smartCube = findPreference("smart_cube_category");
       if (smartCube != null && !SmartCubeGate.ENABLED) {

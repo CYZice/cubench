@@ -48,7 +48,7 @@ public class SolveStepBar extends LinearLayout {
     LayoutInflater.from(context).inflate(R.layout.solve_step_bar, this);
 
     colors = SolveStepBars.stepColors(context);
-    timeInk = ContextCompat.getColor(context, R.color.white);
+    timeInk = ContextCompat.getColor(context, R.color.surface_ink);
 
     bar = findViewById(R.id.solveStepBarView);
     legend = findViewById(R.id.stepLegend);

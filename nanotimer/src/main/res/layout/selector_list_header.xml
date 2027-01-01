@@ -54,7 +54,7 @@
          android:textSize="21sp"
          android:textStyle="bold"
          android:letterSpacing="-0.01"
-         android:textColor="@color/white"
+         android:textColor="@color/surface_ink"
          android:singleLine="true"
          android:ellipsize="end"/>
     </LinearLayout>

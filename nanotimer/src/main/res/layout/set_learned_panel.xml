@@ -4,7 +4,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
-   android:background="#F2080A0C"
+   android:background="@color/set_learned_scrim"
    android:clickable="true"
    android:focusable="true">
 
@@ -80,7 +80,7 @@
            android:layout_width="wrap_content"
            android:layout_height="wrap_content"
            android:layout_marginTop="2dp"
-           android:textColor="@color/white"
+           android:textColor="@color/surface_ink"
            android:textSize="40sp"
            android:textStyle="bold"/>
 
@@ -106,7 +106,7 @@
            android:layout_marginTop="16dp"
            android:gravity="center"
            android:text="@string/set_learned_cheer"
-           android:textColor="#E6FFFFFF"
+           android:textColor="@color/surface_ink"
            android:textSize="15.5sp"/>
 
         <TextView

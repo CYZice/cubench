@@ -2,6 +2,6 @@
 <!-- The beta's weekly loop, drawn as one band under the Free tile. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
    android:shape="rectangle">
-  <solid android:color="#354750"/>
+  <solid android:color="@color/coach_loop"/>
   <corners android:radius="12dp"/>
 </shape>

@@ -133,7 +133,7 @@ public class SelectorFragmentDialog extends NanoTimerDialogFragment {
     }
     row.setBackgroundResource(selected ? R.drawable.list_row_selected : 0);
     tvName.setTextColor(ContextCompat.getColor(getContext(),
-        selected ? R.color.lightblue : R.color.white));
+        selected ? R.color.lightblue : R.color.surface_ink));
     GUIUtils.setWeight(tvName, selected ? Typeface.BOLD : Typeface.NORMAL);
   }
 

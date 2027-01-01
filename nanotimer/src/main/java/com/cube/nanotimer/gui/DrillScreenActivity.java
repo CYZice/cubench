@@ -28,6 +28,10 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.cube.CubePath;
+import com.cube.nanotimer.cube.CubePatternFormat;
+import com.cube.nanotimer.cube.CubeStickering;
+import com.cube.nanotimer.cube.TargetScrambleFollower;
 import com.cube.nanotimer.cube.GyroReferenceListener;
 import com.cube.nanotimer.cube.LiveCubeView;
 import com.cube.nanotimer.cube.SmartCubeChip;
@@ -38,6 +42,8 @@ import com.cube.nanotimer.gui.widget.LastLayerCaseView;
 import com.cube.nanotimer.gui.widget.SmartCubeConnectDialog;
 import com.cube.nanotimer.gui.widget.StepCardBackground;
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.cube.CubieCube;
+import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
 import com.cube.nanotimer.smartcube.model.CubeMoveListener;
@@ -52,6 +58,8 @@ import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.DrillRepParts;
 import com.cube.nanotimer.util.view.DrillSplitBarView;
+import com.cube.nanotimer.util.view.FollowedScramble;
+import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.drill.DrillEnd;
 
 import java.util.List;
@@ -89,7 +97,6 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   protected void onCreate(Bundle savedInstanceState) {
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
   }
 
   /** Text roles share the practice theme; cube stickers and non-text signals keep their colors. */
@@ -197,8 +204,130 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   /** Deals the first case. Called once, when there is a cube to run the drill with. */
   protected abstract void startDrill();
 
-  /** The case is on screen, which is where a rep's looking runs from. */
-  protected abstract void onCaseVisible();
+  // The session holds the target, while the follower alone receives setup turns.
+  // A missing initial state or a pending solver result must never open the timer.
+  private CubieCube target;
+  private TargetScrambleFollower follower;
+  private CubieCube requestedFrom;
+  private TextView scrambleText;
+  private FollowedScramble progress;
+  private Runnable onTarget;
+  private String solvedStartPath;
+
+  protected final void bindScramble(TextView text) {
+    scrambleText = text;
+    progress = new FollowedScramble(text, this::renderScramble, new FollowedScramble.Palette(
+        MainTabs.color(this, R.attr.timerInk), MainTabs.color(this, R.attr.timerMutedInk),
+        MainTabs.color(this, R.attr.timerNextMoveInk), practiceInk(R.color.danger_text)));
+  }
+
+  protected final void prepareTarget(String facelets, CubeState state, String scramble,
+      Runnable ready) {
+    // The scramble uses the fixed centre frame. Restore the selected solving grip afterwards.
+    cube.setHold(null);
+    cube.setStickering(CubeStickering.allShown());
+    solvedStartPath = scramble;
+    target = new CubieCube();
+    target.fromFacelet(facelets);
+    onTarget = ready;
+    follower = null;
+    scrambleText.setVisibility(View.VISIBLE);
+    followState(state);
+  }
+
+  protected final boolean scrambling() {
+    return target != null;
+  }
+
+  protected final boolean followState(CubeState state) {
+    if (!scrambling()) {
+      return false;
+    }
+    if (state == null) {
+      renderScramble();
+      return true;
+    }
+    if (follower == null) {
+      follower = new TargetScrambleFollower(state.getFacelets(), target);
+    } else if (!follower.onState(state)) {
+      return true;
+    }
+    cube.setState(CubePatternFormat.format(follower.getFacelets()));
+    updateScramble(true);
+    return true;
+  }
+
+  protected final boolean followMove(CubeMove move) {
+    if (!scrambling()) {
+      return false;
+    }
+    if (follower != null) {
+      cube.addMove(move.getNotation());
+      updateScramble(follower.onMove(move));
+    }
+    return true; // including the turn that reached the target
+  }
+
+  private void updateScramble(boolean changed) {
+    if (follower.isComplete()) {
+      if (cubeReady && !cubeAway && !finished) {
+        Runnable ready = onTarget;
+        cube.setState(CubePatternFormat.format(follower.getFacelets()));
+        cube.setHold(restingRotation());
+        cancelScramble();
+        ready.run();
+      }
+      return;
+    }
+    if (follower.needsPath() && follower.getPathFrom() != requestedFrom) {
+      TargetScrambleFollower active = follower;
+      CubieCube from = active.getPathFrom();
+      requestedFrom = from;
+      if (from.isSolved() && solvedStartPath != null) {
+        active.setPath(from, solvedStartPath.trim().split("\\s+"));
+        renderScramble();
+        return;
+      }
+      new Thread(() -> {
+        String[] path = CubePath.between(from, active.getTarget());
+        runOnUiThread(() -> {
+          if (active != follower || from != active.getPathFrom() || finished
+              || isFinishing() || isDestroyed()) {
+            return;
+          }
+          if (path == null) {
+            showSummary();
+          } else if (active.setPath(from, path)) {
+            updateScramble(true);
+          }
+        });
+      }).start();
+    }
+    if (changed) {
+      renderScramble();
+    }
+  }
+
+  protected final void cancelScramble() {
+    target = null;
+    solvedStartPath = null;
+    follower = null;
+    onTarget = null;
+    progress.showText("");
+    scrambleText.setVisibility(View.GONE);
+  }
+
+  protected final void renderScramble() {
+    if (!scrambling() || finished) {
+      return;
+    }
+    if (follower == null || follower.needsPath()) {
+      progress.showText(R.string.drill_first_pair_finding);
+    } else {
+      progress.show(follower.getScramble(), follower, CubeType.THREE_BY_THREE,
+          getResources().getConfiguration().orientation);
+    }
+  }
 
   /** The drill is to end where it stands, keeping the reps it has. */
   protected abstract void showSummary();
@@ -588,7 +717,9 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
       webView.postOnAnimation(cube::redraw);
     }
     cubeReady = true;
-    onCaseVisible();
+    if (follower != null) {
+      updateScramble(true);
+    }
   }
 
   /**

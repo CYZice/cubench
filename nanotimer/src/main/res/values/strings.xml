@@ -121,7 +121,7 @@
   <string name="settings">Settings</string>
   <string name="look_and_feel">Look and feel</string>
   <string name="timer_light_mode">Light mode</string>
-  <string name="timer_light_mode_summary">Use a warm, light background for Timer, History, Stats, and practice setup</string>
+  <string name="timer_light_mode_summary">Use a warm light theme throughout the app</string>
   <string name="timer_compact_average">%1$s: %2$s</string>
   <string name="timer_release_to_start">Release to start</string>
   <string name="timer_screen">Timer screen</string>
@@ -521,7 +521,12 @@
 
   <string name="release_notes_features_html" formatted="false">
     <![CDATA[
-    <u><b>v2.2.8 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.9 <i>(New version)</i></b></u><br/>
+    <ul>
+      <li>Cross, F2L and last-layer drills now guide you from the current state of your smart cube to the target. Inspection starts at the target and the next turn starts the solve.</li>
+      <li>Light mode now covers settings, the algorithm library, graphs, export, smart cube pairing, release notes and other dialogs.</li>
+    </ul>
+    <u><b>v2.2.8</b></u><br/>
     <ul>
       <li>Switch between Timer, History and Statistics in the same main screen.</li>
       <li>Local analysis now shows cross move counts, F2L rotations and last-layer recognition stats. Rank cases by extra time or rotations and start targeted drills directly.</li>
@@ -1303,7 +1308,7 @@
   <string name="drill_summary_recorded">Recorded</string>
   <string name="drill_mode_recording">Saves attempts</string>
   <string name="drill_mode_not_recording">Doesn’t save</string>
-  <string name="drill_virtual_case_hint">Use the case on screen. Turn your smart cube without scrambling it first.</string>
+  <string name="drill_case_ready">Ready · Inspect, then turn to solve</string>
   <string name="drill_summary_not_recorded">Not recorded</string>
   <string name="drill_help_title">About this drill</string>
   <string name="drill_help_body">Settings for this drill.</string>
@@ -2131,7 +2136,7 @@
   <string name="analysis_filter_matches">Matching cases</string>
   <string name="analysis_filter_other_matches">Other matching cases</string>
   <string name="drill_cross_scramble_notation">Scramble: %1$s</string>
-  <string name="drill_cross_physical">Follow scramble on the cube</string>
+  <string name="drill_cross_physical">Scramble · White on top, green in front</string>
   <string name="drill_cross_after_cross">Cross to first pair</string>
   <string name="drill_cross_split_value">%1$s · %2$s</string>
   <string name="drill_cross_only">Cross only</string>

@@ -33,7 +33,7 @@
          android:layout_width="match_parent"
          android:layout_height="wrap_content"
          android:text="@string/solvetypes_help_title"
-         android:textColor="@color/white"
+         android:textColor="@color/surface_ink"
          android:textSize="20sp"
          android:textStyle="bold"/>
 
@@ -67,7 +67,7 @@
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:text="@string/edit"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:textSize="14.5sp"
              android:textStyle="bold"/>
           <TextView
@@ -102,7 +102,7 @@
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:text="@string/solvetypes_help_reorder"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:textSize="14.5sp"
              android:textStyle="bold"/>
           <TextView
@@ -137,7 +137,7 @@
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:text="@string/add_solvetype"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:textSize="14.5sp"
              android:textStyle="bold"/>
           <TextView

@@ -2,6 +2,6 @@
 <!-- A line of the plan the install does not have yet. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
    android:shape="rectangle">
-  <solid android:color="#4A525A"/>
+  <solid android:color="@color/coach_placeholder"/>
   <corners android:radius="7dp"/>
 </shape>

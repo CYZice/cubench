@@ -316,7 +316,9 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     if (kicker != null) {
       TextView over = root.findViewById(R.id.tvCaseKicker);
       over.setText(kicker);
-      over.setTextColor(ColorUtils.blendARGB(hue, Color.WHITE, 0.45f));
+      over.setTextColor(SurfaceTheme.isLight(root.getContext())
+          ? ColorUtils.blendARGB(hue, Color.BLACK, 0.25f)
+          : ColorUtils.blendARGB(hue, Color.WHITE, 0.45f));
       over.setVisibility(View.VISIBLE);
     }
   }

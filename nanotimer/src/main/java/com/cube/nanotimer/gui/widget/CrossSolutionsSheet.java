@@ -140,7 +140,7 @@ public final class CrossSolutionsSheet {
           ContextCompat.getColor(context, on ? R.color.lightblue : R.color.white_wash_10));
       chips.get(i).setBackground(shape);
       chips.get(i).setTextColor(
-          ContextCompat.getColor(context, on ? R.color.on_accent : R.color.gray200));
+          ContextCompat.getColor(context, on ? R.color.on_accent : R.color.surface_ink));
     }
   }
 
@@ -227,7 +227,7 @@ public final class CrossSolutionsSheet {
       ((TextView) view.findViewById(R.id.tvCrossSolutionIndex)).setText(String.valueOf(index + 1));
       TextView moves = view.findViewById(R.id.tvCrossSolutionMoves);
       moves.setText(rows.get(index));
-      moves.setTextColor(ContextCompat.getColor(context, on ? R.color.lightblue : R.color.gray200));
+      moves.setTextColor(ContextCompat.getColor(context, on ? R.color.lightblue : R.color.surface_ink));
       view.setBackgroundResource(on ? R.drawable.cross_solution_current : 0);
       return view;
     }

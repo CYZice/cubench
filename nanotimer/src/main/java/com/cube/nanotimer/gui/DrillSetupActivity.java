@@ -122,7 +122,6 @@ public class DrillSetupActivity extends NanoTimerActivity
 
   private static final String KEY_PRACTICE = "practice";
   private static final String KEY_CROSS_GOAL = "crossGoal";
-  private static final String KEY_CROSS_PHYSICAL = "crossPhysical";
   private static final String KEY_REPS = "reps";
   private static final String KEY_RECORDING = "recording";
   private static final String KEY_PLANNING_ON = "planning_on";
@@ -161,7 +160,6 @@ public class DrillSetupActivity extends NanoTimerActivity
     light = MainTabs.isLight(this);
     applyPracticeTheme();
     super.onCreate(savedInstanceState);
-    applyPracticeSystemBars();
     setContentView(R.layout.drill_setup);
     setTitle(R.string.drill_setup_title);
 
@@ -291,10 +289,6 @@ public class DrillSetupActivity extends NanoTimerActivity
     setPlanningSeconds(
         Options.INSTANCE.getDrillChoice(KEY_PLANNING_SECONDS, DEFAULT_PLANNING_SECONDS));
     crossGoal.setSelection(Options.INSTANCE.getDrillChoice(KEY_CROSS_GOAL, Goal.CROSS.ordinal()));
-    Switch physicalCross = findViewById(R.id.swDrillCrossPhysical);
-    physicalCross.setChecked(Options.INSTANCE.getDrillChoice(KEY_CROSS_PHYSICAL, 1) == 1);
-    physicalCross.setOnCheckedChangeListener((button, checked) ->
-        Options.INSTANCE.setDrillChoice(KEY_CROSS_PHYSICAL, checked ? 1 : 0));
     crossGoal.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
       @Override
       public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -556,8 +550,6 @@ public class DrillSetupActivity extends NanoTimerActivity
 
   private void refreshCrossGoal() {
     boolean crossOnly = selectedCrossGoal() == Goal.CROSS;
-    findViewById(R.id.swDrillCrossPhysical).setVisibility(
-        selectedCrossGoal() == Goal.CROSS_PLUS_ONE ? View.VISIBLE : View.GONE);
     findViewById(R.id.llDrillCrossPlanning).setVisibility(
         crossOnly ? View.VISIBLE : View.GONE);
     TextView title = findViewById(R.id.tvDrillPictureTitle);
@@ -747,8 +739,6 @@ public class DrillSetupActivity extends NanoTimerActivity
           ? "local-cross" : "local-" + goal.name().toLowerCase(Locale.ROOT);
       intent = new Intent(this, CrossDrillActivity.class);
       intent.putExtra(CrossDrillActivity.EXTRA_GOAL, goal);
-      intent.putExtra(CrossDrillActivity.EXTRA_PHYSICAL,
-          goal == Goal.CROSS_PLUS_ONE && ((Switch) findViewById(R.id.swDrillCrossPhysical)).isChecked());
       intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec
           .cross(id + "-" + crossFace.name().toLowerCase(Locale.ROOT), crossFace.name(),
               repCount, goal == Goal.CROSS && swPlanning.isChecked()

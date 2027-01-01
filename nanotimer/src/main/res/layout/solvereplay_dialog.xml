@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="1dp"
-        android:textColor="@color/white"
+        android:textColor="@color/surface_ink"
         android:textStyle="bold"
         android:textSize="28sp"
         android:fontFeatureSettings="tnum"/>
@@ -122,7 +122,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginLeft="6dp"
-        android:textColor="@color/white"
+        android:textColor="@color/surface_ink"
         android:textSize="15sp"
         android:fontFeatureSettings="tnum"/>
 

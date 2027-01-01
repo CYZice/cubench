@@ -12,8 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A cross drill being run: a whole scramble stands on the virtual cube, the smart cube is the input,
- * and the rep is over the moment the cross is there.
+ * The scramble defines a physical target. Planning and scoring start only after alignment.
  *
  * <p><b>Not {@link CubieCube#isSolved}.</b> That is what ends a last layer rep, and it is the wrong
  * question here: only four edges are being asked for and the other sixteen pieces are meant to be
@@ -109,9 +108,7 @@ public final class CrossDrillSession {
   }
 
   /**
-   * Puts a scramble on the virtual cube, or returns false when the drill is over. Like a case drill,
-   * the rep does not start here but when the scramble reaches the user's eyes
-   * ({@link #markCaseShown}).
+   * Deals a target. The screen calls {@link #markCaseShown} only after physical alignment.
    *
    * <p>Calling this again before a rep has finished simply replaces the scramble, which is what a
    * caller handed one whose cross was already built should do.
@@ -121,18 +118,23 @@ public final class CrossDrillSession {
       running = false;
       return false;
     }
-    cube = new CubieCube();
-    FaceTurns.apply(cube, scramble);
     currentScramble = scramble;
+    optimalLength = 0;
     running = true;
+    restartScramble();
+    return true;
+  }
+
+  /** A reconnect or state correction repeats this target without losing its computed optimum. */
+  public void restartScramble() {
+    cube = new CubieCube();
+    FaceTurns.apply(cube, currentScramble);
     moves.clear();
     firstMoveMs = 0;
     lastMoveMs = 0;
     crossAtMs = null;
     shownAtMs = NOT_SHOWN;
-    optimalLength = 0;
     planningExpired = false;
-    return true;
   }
 
   /**
@@ -195,11 +197,9 @@ public final class CrossDrillSession {
       clockSkewMs = move.getHostTimestampMs() - move.getCubeTimestampMs();
     }
     long at = move.getCubeTimestampMs();
-    if (at < shownOnCubeClock()) {
-      // Turned before the scramble was up and delivered late: the cube takes it, the clock and the
-      // stored solution do not.
-      cube.applyMove(move.getFace(), move.isPrime());
-      return isGoalReached() ? complete() : null;
+    // Setup is consumed before this session. A batched first solve turn can predate UI delivery.
+    if (moves.isEmpty() && at < shownOnCubeClock()) {
+      shownAtMs = at + clockSkewMs;
     }
     if (moves.isEmpty()) {
       firstMoveMs = at;
@@ -222,7 +222,7 @@ public final class CrossDrillSession {
    * @return the rep, or null when there is none running
    */
   public CrossDrillRep declareFinished() {
-    return running ? complete() : null;
+    return running && shownAtMs != NOT_SHOWN ? complete() : null;
   }
 
   /**

@@ -214,10 +214,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   }
 
   @Override
-  protected void onCaseVisible() {
-  }
-
-  @Override
   protected boolean isDrillRunning() {
     return spec != null && !finished;
   }

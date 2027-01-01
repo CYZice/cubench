@@ -6,7 +6,7 @@
   <path
       android:pathData="M4,19 H20 M7,19 V13 M12,19 V8 M17,19 V11"
       android:fillColor="#00000000"
-      android:strokeColor="#FFFFFFFF"
+      android:strokeColor="@color/surface_ink"
       android:strokeWidth="2"
       android:strokeLineCap="round"
       android:strokeLineJoin="round" />

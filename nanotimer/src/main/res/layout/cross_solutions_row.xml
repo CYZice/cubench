@@ -25,6 +25,6 @@
      android:layout_marginLeft="14dp"
      android:singleLine="true"
      android:ellipsize="end"
-     android:textColor="@color/gray200"
+     android:textColor="@color/surface_ink"
      android:textSize="17sp"/>
 </LinearLayout>

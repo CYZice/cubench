@@ -70,7 +70,7 @@ public class ReplayMovesStrip extends ViewGroup {
     // In sp like the text it holds, so a larger font setting never clips it.
     lineHeight = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LINE_SP,
         getResources().getDisplayMetrics()));
-    pendingColor = ContextCompat.getColor(context, R.color.white);
+    pendingColor = ContextCompat.getColor(context, R.color.surface_ink);
     markColor = ContextCompat.getColor(context, R.color.secondary_text);
     column = new LinearLayout(context);
     column.setOrientation(LinearLayout.VERTICAL);

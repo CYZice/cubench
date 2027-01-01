@@ -4,8 +4,8 @@
    android:shape="rectangle">
   <gradient
      android:angle="315"
-     android:endColor="#34444C"
-     android:startColor="#3F5560"/>
-  <stroke android:width="1dp" android:color="#406CCCEC"/>
+     android:endColor="@color/coach_offer_bottom"
+     android:startColor="@color/coach_offer_top"/>
+  <stroke android:width="1dp" android:color="@color/coach_offer_edge"/>
   <corners android:radius="16dp"/>
 </shape>

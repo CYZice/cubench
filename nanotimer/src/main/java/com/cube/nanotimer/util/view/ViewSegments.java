@@ -51,7 +51,7 @@ public class ViewSegments {
     if (selection != 0) {
       style(segment, chosen, selection, GUIUtils.themeColor(segment.getContext(),
           chosen ? R.attr.timerInk : R.attr.timerMutedInk,
-          chosen ? R.color.white : R.color.secondary_text));
+          chosen ? R.color.surface_ink : R.color.secondary_text));
       return;
     }
     if (chosen) {
@@ -60,7 +60,7 @@ public class ViewSegments {
       segment.setBackground(null);
     }
     segment.setTextColor(ContextCompat.getColor(segment.getContext(),
-        chosen ? R.color.white : R.color.secondary_text));
+        chosen ? R.color.surface_ink : R.color.secondary_text));
     GUIUtils.setWeight(segment, chosen ? Typeface.BOLD : Typeface.NORMAL);
   }
 }

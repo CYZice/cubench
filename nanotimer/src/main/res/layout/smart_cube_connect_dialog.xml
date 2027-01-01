@@ -91,7 +91,7 @@
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:gravity="center"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:textSize="17sp"
              android:textStyle="bold"/>
 
@@ -219,7 +219,7 @@
              android:layout_marginTop="6dp"
              android:gravity="center"
              android:text="@string/smart_cube_intro_title"
-             android:textColor="@color/white"
+             android:textColor="@color/surface_ink"
              android:textSize="24sp"
              android:textStyle="bold"/>
 
@@ -272,6 +272,7 @@
        android:layout_marginRight="6dp"
        android:layout_marginEnd="6dp"
        android:text="@string/smart_cube_disconnect"
+       android:textColor="@color/white"
        android:background="@drawable/dialog_action_button_danger"
        android:visibility="gone"
        style="@style/DialogActionButton"/>

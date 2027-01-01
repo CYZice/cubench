@@ -746,7 +746,7 @@ public class SolveTypesActivity extends NanoTimerActivity implements SelectionHa
       }
 
       SolveTypeAction action = getItem(position);
-      int color = ContextCompat.getColor(getContext(), action.danger ? R.color.danger_text : R.color.white);
+      int color = ContextCompat.getColor(getContext(), action.danger ? R.color.danger_text : R.color.surface_ink);
       ImageView icon = (ImageView) view.findViewById(R.id.imgIcon);
       icon.setImageResource(action.iconId);
       icon.setColorFilter(color);

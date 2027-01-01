@@ -28,7 +28,8 @@ public class FollowedScramble {
 
   public FollowedScramble(TextView textView, Runnable rerender, Palette palette) {
     this.textView = textView;
-    animator = new ScrambleFollowAnimator(textView);
+    animator = palette == null ? new ScrambleFollowAnimator(textView)
+        : new ScrambleFollowAnimator(textView, palette.next(), palette.muted());
     halfTurnHint = new HalfTurnHint(textView, rerender);
     this.palette = palette;
   }

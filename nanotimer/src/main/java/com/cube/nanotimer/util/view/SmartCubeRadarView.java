@@ -52,7 +52,7 @@ public class SmartCubeRadarView extends View {
     ringPaint.setStrokeWidth(dp(1.5f));
 
     trackPaint.setStyle(Paint.Style.STROKE);
-    trackPaint.setColor(ContextCompat.getColor(context, R.color.gray800));
+    trackPaint.setColor(ContextCompat.getColor(context, R.color.radar_track));
     trackPaint.setStrokeWidth(dp(4));
 
     arcPaint.setStyle(Paint.Style.STROKE);

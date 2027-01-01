@@ -39,7 +39,18 @@
     <item name="timerDivider">@color/white_wash_10</item>
   </style>
 
-  <style name="NanoTimerTimerLightTheme" parent="NanoTimerTimerTheme">
+  <style name="NanoTimerTimerLightTheme" parent="Theme.AppCompat.Light">
+    <item name="android:fontFamily">@font/roboto</item>
+    <item name="fontFamily">@font/roboto</item>
+    <item name="android:alertDialogTheme">@style/NanoTimerDialogTheme</item>
+    <item name="alertDialogTheme">@style/NanoTimerDialogTheme</item>
+    <item name="android:actionBarSize">@dimen/app_bar_height</item>
+    <item name="actionBarSize">@dimen/app_bar_height</item>
+    <item name="colorPrimary">?attr/timerPaper</item>
+    <item name="colorPrimaryDark">?attr/timerPaper</item>
+    <item name="android:colorAccent">?attr/timerAccentInk</item>
+    <item name="android:colorBackground">?attr/timerPaper</item>
+    <item name="android:textColorHint">?attr/timerMutedInk</item>
     <item name="timerPaper">#FAF8F3</item>
     <item name="timerPress">#ECE5D9</item>
     <item name="timerFocusPaper">#F7F3EB</item>
@@ -91,6 +102,13 @@
   </style>
 
   <style name="CubenchAnalysisFilterLightDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+    <item name="android:fontFamily">@font/roboto</item>
+    <item name="fontFamily">@font/roboto</item>
+    <item name="android:colorAccent">#9D4C33</item>
+    <item name="android:buttonBarStyle">@style/NanoTimerDialogButtonBar</item>
+    <item name="android:buttonBarPositiveButtonStyle">@style/NanoTimerDialogButton</item>
+    <item name="android:buttonBarNegativeButtonStyle">@style/NanoTimerDialogButton.Ghost</item>
+    <item name="android:buttonBarNeutralButtonStyle">@style/NanoTimerDialogButton.Ghost</item>
     <item name="android:windowBackground">@drawable/history_card_light</item>
     <item name="android:windowMinWidthMinor">92%</item>
     <item name="android:windowMinWidthMajor">70%</item>
@@ -194,4 +212,19 @@
     <item>#5D4A91</item>
     <item>#325B96</item>
   </array>
+  <color name="field_surface">@color/gray900</color>
+  <color name="coach_offer_top">#3F5560</color>
+  <color name="coach_offer_bottom">#34444C</color>
+  <color name="coach_offer_edge">#406CCCEC</color>
+  <color name="coach_panel">#2D3237</color>
+  <color name="coach_loop">#354750</color>
+  <color name="coach_placeholder">#4A525A</color>
+  <color name="pause_disc">@color/black</color>
+  <color name="learned_scrim">#E6080A0C</color>
+  <color name="set_learned_scrim">#F2080A0C</color>
+  <color name="feedback_idle">#3A454C</color>
+  <color name="feedback_yes">#3F5A45</color>
+  <color name="feedback_no">#5C4A2C</color>
+  <color name="feedback_marker">#FFD27A</color>
+  <color name="radar_track">@color/gray800</color>
 </resources>

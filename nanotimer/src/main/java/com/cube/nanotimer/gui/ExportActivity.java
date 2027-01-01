@@ -87,7 +87,6 @@ public class ExportActivity extends NanoTimerActivity {
   private static final float STROKE_DP = 1.5f;
   private static final int WASH_ALPHA = 0x2E;
   private static final int OUTLINE_ALPHA = 0x8A;
-  private static final int UNSELECTED_OUTLINE = 0x30FFFFFF;
   private static final int EMPTY_PUZZLE_ALPHA = 0x99;
 
   private final List<PuzzleGroup> groups = new ArrayList<PuzzleGroup>();
@@ -411,7 +410,7 @@ public class ExportActivity extends NanoTimerActivity {
       icon.setColorFilter(item.selected ? pillColor : ContextCompat.getColor(this, R.color.gray600),
         PorterDuff.Mode.SRC_IN);
       ((TextView) item.pill.findViewById(R.id.tvSolveTypeName)).setTextColor(ContextCompat.getColor(this,
-        item.selected ? R.color.white : R.color.secondary_text));
+        item.selected ? R.color.surface_ink : R.color.secondary_text));
       ((TextView) item.pill.findViewById(R.id.tvSolveTypeCount)).setTextColor(ContextCompat.getColor(this,
         item.selected ? R.color.secondary_text : R.color.gray600));
     }
@@ -545,7 +544,8 @@ public class ExportActivity extends NanoTimerActivity {
 
   private GradientDrawable pillShape(int color, boolean selected) {
     GradientDrawable pill = rounded(selected ? withAlpha(color, WASH_ALPHA) : Color.TRANSPARENT, PILL_RADIUS_DP);
-    pill.setStroke(strokePx(), selected ? withAlpha(color, OUTLINE_ALPHA) : UNSELECTED_OUTLINE);
+    pill.setStroke(strokePx(), selected ? withAlpha(color, OUTLINE_ALPHA)
+        : ContextCompat.getColor(this, R.color.white_wash_20));
     return pill;
   }
 

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A drill: the case stands on the screen's cube and the smart cube is only the input, so the
-     physical cube's own state never matters and there is nothing here to press to start or stop a
-     rep. The cube reports both ends of one. -->
+<!-- The physical cube follows the displayed scramble before recognition starts. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
    xmlns:app="http://schemas.android.com/apk/res-auto"
    android:fitsSystemWindows="true"
@@ -94,6 +92,7 @@
     <!-- Practice mode, or a learning drill's Show alg: the algorithm, in the scramble's face,
          beside the case drawn at the angle the algorithm starts from. -->
     <FrameLayout
+       android:id="@+id/drillAlgorithmStage"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="4dp"
@@ -154,17 +153,42 @@
        android:layout_width="match_parent"
        android:layout_height="wrap_content">
 
-    <TextView
-       android:id="@+id/tvDrillVirtualCaseHint"
+    <LinearLayout
+       android:id="@+id/drillScrambleStage"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_gravity="center"
        android:gravity="center"
-       android:paddingLeft="16dp"
-       android:paddingRight="16dp"
-       android:text="@string/drill_virtual_case_hint"
-       android:textColor="?attr/timerMutedInk"
-       android:textSize="14sp"
+       android:orientation="vertical"
+       android:paddingVertical="8dp"
+       android:visibility="gone">
+
+      <TextView
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:text="@string/drill_cross_physical"
+         android:textColor="?attr/timerMutedInk"
+         android:textSize="14sp"/>
+
+      <TextView
+         android:id="@+id/tvDrillScramble"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:layout_marginTop="6dp"
+         android:gravity="center"
+         android:textColor="?attr/timerInk"
+         android:textSize="18sp"/>
+    </LinearLayout>
+
+    <TextView
+       android:id="@+id/tvDrillReady"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_gravity="center"
+       android:gravity="center"
+       android:text="@string/drill_case_ready"
+       android:textColor="?attr/timerReadyInk"
+       android:textSize="16sp"
        android:visibility="gone"/>
 
     <LinearLayout

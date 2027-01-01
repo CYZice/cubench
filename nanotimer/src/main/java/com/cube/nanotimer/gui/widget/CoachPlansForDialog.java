@@ -166,7 +166,7 @@ public final class CoachPlansForDialog {
       row.setSelected(current);
       // Marked as the solve type picker marks the one in use.
       nameView.setTextColor(ContextCompat.getColor(activity,
-          current ? R.color.lightblue : R.color.white));
+          current ? R.color.lightblue : R.color.surface_ink));
       nameView.setTypeface(nameView.getTypeface(), current ? Typeface.BOLD : Typeface.NORMAL);
       row.setOnClickListener(new View.OnClickListener() {
         @Override

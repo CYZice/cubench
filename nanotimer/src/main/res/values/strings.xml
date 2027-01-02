@@ -521,7 +521,12 @@
 
   <string name="release_notes_features_html" formatted="false">
     <![CDATA[
-    <u><b>v2.2.9 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.10 <i>(New version)</i></b></u><br/>
+    <ul>
+      <li>Cross drills detect all six colours and can start from the current scramble. Consecutive reps do not require solving the cube between them.</li>
+      <li>Replay your cross and compare it with the shortest solution for the same colour. Full-solve history opens a read-only cross review.</li>
+    </ul>
+    <u><b>v2.2.9</b></u><br/>
     <ul>
       <li>Cross, F2L and last-layer drills now guide you from the current state of your smart cube to the target. Inspection starts at the target and the next turn starts the solve.</li>
       <li>Light mode now covers settings, the algorithm library, graphs, export, smart cube pairing, release notes and other dialogs.</li>

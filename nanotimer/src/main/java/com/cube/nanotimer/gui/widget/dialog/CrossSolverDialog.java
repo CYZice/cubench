@@ -72,7 +72,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   private CrossFace solveFace;
   private List<String> solveTurns;
   private int solveOptimal;
-  /** The shortest face of what is shown, which the drill opens on. */
+  /** The shortest face of what is shown, which the scramble viewer opens on. */
   private CrossFace shownFace;
 
   public static CrossSolverDialog newInstance(String scramble) {
@@ -149,7 +149,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
         .setNeutralButton(R.string.cross_view_on_cube, new DialogInterface.OnClickListener() {
           @Override
           public void onClick(DialogInterface d, int which) {
-            openDrill();
+            openReview();
           }
         })
         .create();
@@ -222,12 +222,13 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     }).start();
   }
 
-  /** The shown face's ways, stepped through on a cube, with the solve's turns on its own face. */
-  private void openDrill() {
-    List<String> turns = shownFace == solveFace ? solveTurns : null;
-    List<String> pairTurns = shownFace == solveFace
-        ? getArguments().getStringArrayList(ARG_PAIR_TURNS) : null;
-    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns, pairTurns));
+  private void openReview() {
+    if (solveFace != null) {
+      startActivity(CrossDrillActivity.solveReview(getActivity(), solveFace, scramble, solveTurns,
+          getArguments().getStringArrayList(ARG_PAIR_TURNS)));
+    } else {
+      startActivity(CrossDrillActivity.solveReview(getActivity(), shownFace, scramble, null, null));
+    }
   }
 
   private void render(CrossNeutrality mode, List<FaceSolutions> results) {

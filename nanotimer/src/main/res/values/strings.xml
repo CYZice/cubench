@@ -2186,4 +2186,5 @@
   <string name="drill_cross_one_move">1 move</string>
   <string name="drill_cross_neutral">Any colour</string>
   <string name="drill_cross_fixed_plan">Plan the highlighted cross, then turn</string>
+  <string name="cross_solve_review">Cross review</string>
 </resources>

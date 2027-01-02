@@ -73,6 +73,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private static final String EXTRA_RETRY_SCRAMBLE = "retryCrossScramble";
   private static final String EXTRA_REVIEW_PAIR = "reviewCrossPair";
   private static final String EXTRA_REVIEW_PAIR_TURNS = "reviewPairTurns";
+  private static final String EXTRA_SOLVE_REVIEW = "solveReview";
   private static final String EXTRA_MISSED = "missedCross";
   private static final String EXTRA_RETRY_RECORDING = "retryCrossRecording";
   /** A scramble to look at rather than drill: its shortest crosses walkable, and no rep dealt. */
@@ -206,6 +207,16 @@ public class CrossDrillActivity extends DrillScreenActivity {
     return intent;
   }
 
+  public static Intent solveReview(Context context, CrossFace face, String scramble,
+      List<String> crossTurns, List<String> pairTurns) {
+    return review(context, face, scramble, crossTurns, pairTurns)
+        .putExtra(EXTRA_SOLVE_REVIEW, true);
+  }
+
+  private boolean isSolveReview() {
+    return getIntent().getBooleanExtra(EXTRA_SOLVE_REVIEW, false);
+  }
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -277,7 +288,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     panel.setCrossFace(face);
     reviewScramble = getIntent().getStringExtra(EXTRA_REVIEW_SCRAMBLE);
     String specLabel = spec.getLabel();
-    label = reviewScramble != null ? getString(R.string.cross_solver)
+    label = reviewScramble != null ? getString(isSolveReview() ? R.string.cross_solve_review : R.string.cross_solver)
         : specLabel != null ? specLabel : getString(R.string.drill_cross_title);
     setTitle(label);
     initRecording(spec);
@@ -323,9 +334,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
     lastRepRow.setVisibility(View.GONE); // until the shortest is known to set the solve against
     panel.setYourMoves(reviewTurnList());
     setupReviewPicker();
-    btReview.setText(getText(R.string.drill_cross_retry));
-    btReview.setVisibility(View.VISIBLE);
-    btReview.setOnClickListener(v -> retryReview());
+    if (!isSolveReview()) {
+      btReview.setText(getText(R.string.drill_cross_retry));
+      btReview.setVisibility(View.VISIBLE);
+      btReview.setOnClickListener(v -> retryReview());
+    }
   }
 
   private void setupReviewPicker() {
@@ -348,7 +361,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     pairPicker.setAdapter(adapter);
     pairPicker.setVisibility(View.VISIBLE);
     int firstPair = getIntent().getIntExtra(EXTRA_REVIEW_PAIR, -1);
-    if (firstPair < 0 && reviewPairTurns != null) {
+    if (firstPair < 0 && reviewPairTurns != null && !isSolveReview()) {
       firstPair = finishedPair(face, reviewScramble, reviewPairTurns);
     }
     pairPicker.setSelection(firstPair + 1);

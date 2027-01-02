@@ -1973,4 +1973,5 @@
   <string name="drill_cross_one_move">1 步</string>
   <string name="drill_cross_neutral">六色自动识别</string>
   <string name="drill_cross_fixed_plan">规划高亮底色的十字，再开始转动</string>
+  <string name="cross_solve_review">十字复盘</string>
 </resources>

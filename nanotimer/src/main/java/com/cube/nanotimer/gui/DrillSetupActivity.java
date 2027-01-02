@@ -466,8 +466,7 @@ public class DrillSetupActivity extends NanoTimerActivity
     int ink;
     int[] stickers;
     if (cross) {
-      ink = ContextCompat.getColor(this,
-          Utils.getFaceColorRes(layerFace().opposite().name().charAt(0)));
+      ink = ContextCompat.getColor(this, R.color.secondary_text);
       stickers = new int[] {blank, ink, blank, ink, ink, ink, blank, ink, blank};
     } else {
       ink = ContextCompat.getColor(this, Utils.getFaceColorRes('F'));
@@ -475,7 +474,7 @@ public class DrillSetupActivity extends NanoTimerActivity
     }
     ((DrillFacePicture) findViewById(R.id.vDrillPicture)).setStickers(stickers);
     ((TextView) findViewById(R.id.tvDrillPictureLabel)).setText(cross
-        ? R.string.drill_practice_cross : R.string.drill_practice_f2l);
+        ? R.string.drill_cross_neutral : R.string.drill_practice_f2l);
     ((TextView) findViewById(R.id.tvDrillPictureTitle)).setText(cross
         ? R.string.drill_title_cross : R.string.drill_title_f2l);
   }
@@ -732,7 +731,7 @@ public class DrillSetupActivity extends NanoTimerActivity
   private void start() {
     Intent intent;
     if (chosenPractice() == PRACTICE_CROSS) {
-      CrossFace crossFace = layerFace().opposite(); // the cross is built under the last layer
+      CrossFace crossFace = layerFace().opposite(); // tie-break for simultaneous finishes
       int repCount = REP_COUNTS[reps.getSelection()];
       Goal goal = selectedCrossGoal();
       String id = goal == Goal.CROSS

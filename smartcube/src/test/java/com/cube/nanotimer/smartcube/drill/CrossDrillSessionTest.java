@@ -23,6 +23,30 @@ import org.junit.Test;
  */
 public class CrossDrillSessionTest {
 
+  @Test
+  public void neutralCrossScoresTheActualFaceAcrossConsecutiveReps() {
+    CrossDrillSession session = new CrossDrillSession(
+        DrillSpec.cross("neutral", "D", 6, 0, null), CrossDrillSession.Goal.CROSS, true);
+    for (int i = 0; i < FACES.length; i++) {
+      session.nextRep(OPPOSITES[i] + " " + FACES[i]);
+      assertFalse(CrossDrillSession.hasCross(session.getFacelets()));
+      session.markCaseShown(1000);
+      CrossDrillRep rep = session.onMove(new CubeMove(Face.valueOf(FACES[i]), true, 1200));
+      assertNotNull(rep);
+      assertEquals(FACES[i], rep.getFace());
+      assertEquals(1, rep.getMoveCount());
+    }
+  }
+
+  @Test
+  public void survivingCrossIsNotAFreeFinish() {
+    CrossDrillSession session = new CrossDrillSession(
+        DrillSpec.cross("neutral", "D", 1, 0, null), CrossDrillSession.Goal.CROSS, true);
+    session.nextRep("U");
+    session.markCaseShown(1000);
+    assertNull(session.onMove(new CubeMove(Face.U, false, 1200)));
+  }
+
   private static final long GAP_MS = 40;
 
   private static final String[] FACES = {"U", "D", "L", "R", "F", "B"};

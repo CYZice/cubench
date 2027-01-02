@@ -330,6 +330,27 @@ public class CrossSolutionPanel extends LinearLayout {
     }
   }
 
+  /** Walk the recorded route at reading speed; any manual navigation takes over. */
+  public void playRoute(String[] route, CharSequence label) {
+    showRouteAtStart(route, label);
+    String[] playing = display;
+    postDelayed(new Runnable() {
+      private int next;
+
+      @Override
+      public void run() {
+        if (!isShown() || display != playing || step != next || next >= route.length) {
+          return;
+        }
+        stepForward();
+        next++;
+        if (next < route.length) {
+          postDelayed(this, 550);
+        }
+      }
+    }, 450);
+  }
+
   private void stepForward() {
     if (display == null) {
       return;

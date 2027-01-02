@@ -105,6 +105,115 @@ public class PhysicalDrillTest {
   }
 
   @Test
+  public void replayUsesRecordedMovesAndRestoresShortestRoute() throws Exception {
+    Intent intent = CrossDrillActivity.review(context,
+        com.cube.nanotimer.scrambler.cross.CrossFace.U, "D U", List.of("R", "R'", "U'"));
+    try (ActivityScenario<CrossDrillActivity> scenario = ActivityScenario.launch(intent)) {
+      CubieCube expected = new CubieCube();
+      expected.applyMove(Face.D, false);
+      waitForReview(scenario, null);
+      scenario.onActivity(activity -> activity.findViewById(R.id.btCrossReviewWalk).performClick());
+      waitForReview(scenario, expected.toFaceCube());
+      if ("true".equals(InstrumentationRegistry.getArguments().getString("captureDrill"))) {
+        capture(context, "cross-own-replay.png");
+      }
+      scenario.onActivity(activity -> activity.findViewById(R.id.btCrossReviewWalk).performClick());
+      waitForReview(scenario, null);
+      scenario.onActivity(activity -> {
+        CrossDrillSession session = get(activity, "session");
+        assertFalse(expected.toFaceCube().equals(session.getFacelets()));
+        activity.findViewById(R.id.btCrossStepNext).performClick();
+        assertEquals(expected.toFaceCube(), session.getFacelets());
+        assertTrue(session.getReps().isEmpty());
+      });
+    }
+  }
+
+  private void waitForReview(ActivityScenario<CrossDrillActivity> scenario, String position) {
+    AtomicBoolean ready = new AtomicBoolean();
+    long end = SystemClock.uptimeMillis() + 20000;
+    while (!ready.get() && SystemClock.uptimeMillis() < end) {
+      scenario.onActivity(activity -> {
+        CrossDrillSession session = get(activity, "session");
+        ready.set(activity.cubeReady && activity.findViewById(R.id.btCrossReviewWalk).isShown()
+            && (position == null || position.equals(session.getFacelets())));
+      });
+      if (!ready.get()) SystemClock.sleep(50);
+    }
+    assertTrue(ready.get());
+  }
+
+  @Test
+  public void liveCrossAndPairContinueFromHandsAfterVirtualRewind() throws Exception {
+    for (CrossDrillSession.Goal goal : List.of(CrossDrillSession.Goal.CROSS,
+        CrossDrillSession.Goal.CROSS_PLUS_ONE)) {
+      hands.fromFacelet(CubieCube.SOLVED_FACELET);
+      hands.applyMove(Face.D, false);
+      hands.applyMove(Face.U, false);
+      set("currentState", new CubeState(hands.toFaceCube()));
+      Intent intent = new Intent(context, CrossDrillActivity.class)
+          .putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec.cross("test", "D", 2, 0, null).toJson())
+          .putExtra(CrossDrillActivity.EXTRA_GOAL, goal)
+          .putExtra(DrillScreenActivity.EXTRA_RECORDING, false);
+      try (ActivityScenario<CrossDrillActivity> scenario = ActivityScenario.launch(intent)) {
+        awaitReady(scenario, false);
+        time = System.currentTimeMillis();
+        scenario.onActivity(activity -> {
+          CrossDrillSession session = get(activity, "session");
+          assertFalse(activity.scrambling());
+          assertEquals(hands.toFaceCube(), session.getFacelets());
+          assertFalse(activity.findViewById(R.id.tvDrillCrossScramble).isShown());
+          turn(activity, "U'");
+          assertEquals("U", session.getReps().get(0).getFace());
+          assertFalse(hands.isSolved());
+        });
+        awaitReady(scenario, true);
+        if ("true".equals(InstrumentationRegistry.getArguments().getString("captureDrill"))) {
+          capture(context, "finish-" + goal + ".png");
+        }
+        scenario.onActivity(activity -> {
+          CrossDrillSession session = get(activity, "session");
+          assertTrue(activity.findViewById(R.id.btCrossReview).isShown());
+          if (goal == CrossDrillSession.Goal.CROSS) {
+            assertEquals(1, session.getReps().get(0).getOptimalLength());
+            activity.findViewById(R.id.btCrossStepStart).performClick();
+            assertFalse(hands.toFaceCube().equals(session.getFacelets()));
+          }
+          activity.findViewById(R.id.btDrillCrossDone).performClick();
+        });
+        awaitScramble(scenario, "continue-" + goal);
+        scenario.onActivity(activity -> {
+          TargetScrambleFollower follower = get(activity, "follower");
+          assertEquals(hands.toFaceCube(), follower.getFacelets());
+          CrossDrillSession session = get(activity, "session");
+          String target = session.getFacelets();
+          for (String move : follower.getScramble()) {
+            turn(activity, move);
+          }
+          assertEquals(target, hands.toFaceCube());
+          assertFalse(activity.scrambling());
+          assertEquals(0, session.getMoveCount());
+          assertEquals(1, session.getReps().size());
+        });
+      }
+    }
+  }
+
+  private void awaitReady(ActivityScenario<CrossDrillActivity> scenario, boolean finished) {
+    AtomicBoolean ready = new AtomicBoolean();
+    long end = SystemClock.uptimeMillis() + 45000;
+    while (!ready.get() && SystemClock.uptimeMillis() < end) {
+      scenario.onActivity(activity -> {
+        CrossDrillSession session = get(activity, "session");
+        ready.set(activity.cubeReady && !activity.scrambling() && (finished
+            ? activity.findViewById(R.id.btDrillCrossDone).isEnabled() : session.isRunning()));
+      });
+      if (!ready.get()) SystemClock.sleep(50);
+    }
+    assertTrue(ready.get());
+  }
+
+  @Test
   public void caseStartsFromUnsolvedCubeAndResetRequiresRealignment() {
     hands.applyMove(Face.L, false);
     set("currentState", new CubeState(hands.toFaceCube()));

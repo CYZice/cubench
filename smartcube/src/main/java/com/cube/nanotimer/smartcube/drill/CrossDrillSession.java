@@ -9,6 +9,8 @@ import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
 import com.cube.nanotimer.smartcube.step.FaceTurns;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -67,8 +69,19 @@ public final class CrossDrillSession {
 
   private final DrillSpec spec;
   private final Goal goal;
-  private final Face face;
-  private final int[] crossEdges;
+  private final boolean anyFace;
+  private Face face;
+  private final EnumSet<Face> eligible = EnumSet.noneOf(Face.class);
+  private final EnumMap<Face, Long> firstCross = new EnumMap<>(Face.class);
+
+  public static boolean hasCross(String facelets) {
+    for (Face candidate : Face.values()) {
+      if (CFOPStepDetector.isCrossDone(facelets, candidate)) {
+        return true;
+      }
+    }
+    return false;
+  }
   private final List<CrossDrillRep> reps = new ArrayList<CrossDrillRep>();
 
   private CubieCube cube = new CubieCube();
@@ -89,13 +102,17 @@ public final class CrossDrillSession {
   }
 
   public CrossDrillSession(DrillSpec spec, Goal goal) {
+    this(spec, goal, false);
+  }
+
+  public CrossDrillSession(DrillSpec spec, Goal goal, boolean anyFace) {
     if (spec.getType() != DrillSpec.Type.CROSS) {
       throw new IllegalArgumentException("Not a cross drill: " + spec.getType());
     }
     this.spec = spec;
     this.goal = goal;
     this.face = Face.valueOf(spec.getCrossFace());
-    this.crossEdges = CROSS_EDGES[FACE_ORDER.indexOf(spec.getCrossFace())];
+    this.anyFace = anyFace;
   }
 
   public DrillSpec getSpec() {
@@ -104,7 +121,7 @@ public final class CrossDrillSession {
 
   /** The face the cross goes on, as its letter. */
   public String getFace() {
-    return spec.getCrossFace();
+    return face.name();
   }
 
   /**
@@ -127,8 +144,19 @@ public final class CrossDrillSession {
 
   /** A reconnect or state correction repeats this target without losing its computed optimum. */
   public void restartScramble() {
+    face = Face.valueOf(spec.getCrossFace());
     cube = new CubieCube();
     FaceTurns.apply(cube, currentScramble);
+    if (anyFace) {
+      String start = cube.toFaceCube();
+      firstCross.clear();
+      eligible.clear();
+      for (Face candidate : Face.values()) {
+        if (!CFOPStepDetector.isCrossDone(start, candidate)) {
+          eligible.add(candidate);
+        }
+      }
+    }
     moves.clear();
     firstMoveMs = 0;
     lastMoveMs = 0;
@@ -207,6 +235,32 @@ public final class CrossDrillSession {
     moves.add(move);
     lastMoveMs = at;
     cube.applyMove(move.getFace(), move.isPrime());
+    if (anyFace) {
+      String position = cube.toFaceCube();
+      Face completed = null;
+      for (Face candidate : eligible) {
+        if (!CFOPStepDetector.isCrossDone(position, candidate)) {
+          continue;
+        }
+        if (!firstCross.containsKey(candidate)) {
+          firstCross.put(candidate, at);
+        }
+        if (goal.pairs > 0 && CFOPStepDetector.slotsDoneCount(position, candidate) < goal.pairs) {
+          continue;
+        }
+        // Break simultaneous finishes by the earliest cross, then the preferred grip.
+        if (completed == null || firstCross.get(candidate) < firstCross.get(completed)
+            || (candidate == face && firstCross.get(candidate).equals(firstCross.get(completed)))) {
+          completed = candidate;
+        }
+      }
+      if (completed == null) {
+        return null;
+      }
+      face = completed;
+      crossAtMs = firstCross.get(face);
+      return complete();
+    }
     boolean cross = isCrossBuilt();
     if (cross && crossAtMs == null) {
       crossAtMs = at;
@@ -254,17 +308,7 @@ public final class CrossDrillSession {
 
   /** Whether the four edges of the drilled face are home and the right way up. */
   public boolean isCrossBuilt() {
-    int[] cp = new int[8];
-    int[] co = new int[8];
-    int[] ep = new int[12];
-    int[] eo = new int[12];
-    cube.toPermutation(cp, co, ep, eo);
-    for (int slot : crossEdges) {
-      if (ep[slot] != slot || eo[slot] != 0) {
-        return false;
-      }
-    }
-    return true;
+    return (!anyFace || eligible.contains(face)) && CFOPStepDetector.isCrossDone(cube.toFaceCube(), face);
   }
 
   public boolean isGoalReached() {
@@ -286,7 +330,7 @@ public final class CrossDrillSession {
    * arbitrary edges, and only looks right on a solved cube, where the two readings agree.
    */
   public int[] getCrossEdges() {
-    return crossEdges.clone();
+    return CROSS_EDGES[FACE_ORDER.indexOf(getFace())].clone();
   }
 
   /** When the scramble went up, said in the clock the moves are stamped on. */

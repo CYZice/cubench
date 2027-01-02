@@ -1207,7 +1207,7 @@
   <string name="drill_practice_hint_pll">One PLL after another, from the cases you pick.</string>
   <string name="drill_practice_hint_oll">One OLL after another, from the cases you pick.</string>
   <string name="drill_practice_hint_cmll">One CMLL after another, from the cases you pick.</string>
-  <string name="drill_practice_hint_cross">A whole scramble, and the shortest cross you can find in it.</string>
+  <string name="drill_practice_hint_cross">Any colour · use the current scramble or follow the moves</string>
   <string name="drill_practice_f2l">F2L</string>
   <string name="drill_practice_hint_f2l">One F2L pair after another, the common cases more often.</string>
   <string name="drill_layer_colour_shared">Also used for Last layer, PLL and F2L scrambles</string>
@@ -1327,7 +1327,7 @@
   <string name="drill_cross_done">Done</string>
   <string name="drill_cross_next">Next</string>
   <string name="drill_cross_dealing">Dealing a scramble</string>
-  <string name="drill_cross_plan_it">Plan the cross, then turn</string>
+  <string name="drill_cross_plan_it">Plan any colour cross, then turn</string>
   <string name="drill_cross_planning_left">%d seconds to plan</string>
   <string name="drill_cross_planning_over">Time is up, build it from memory</string>
   <string name="drill_cross_moves">%d moves</string>
@@ -2176,4 +2176,14 @@
     <item quantity="one">%d solve</item>
     <item quantity="other">%d solves</item>
   </plurals>
+  <string name="drill_cross_replay">Replay &amp; compare</string>
+  <string name="drill_cross_summary_button">Summary</string>
+  <string name="drill_cross_give_up">Give up</string>
+  <string name="drill_cross_state_failed">Cannot read this position. Reconnect the cube and try again.</string>
+  <string name="drill_cross_reading">Reading cube…</string>
+  <string name="drill_cross_wait">Follow the scramble</string>
+  <string name="drill_cross_play">Play my solution</string>
+  <string name="drill_cross_one_move">1 move</string>
+  <string name="drill_cross_neutral">Any colour</string>
+  <string name="drill_cross_fixed_plan">Plan the highlighted cross, then turn</string>
 </resources>

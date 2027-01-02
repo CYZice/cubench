@@ -1120,7 +1120,7 @@
   <string name="drill_practice_hint_pll">PLL练习</string>
   <string name="drill_practice_hint_oll">OLL练习</string>
   <string name="drill_practice_hint_cmll">CMLL练习</string>
-  <string name="drill_practice_hint_cross">找出最短十字解</string>
+  <string name="drill_practice_hint_cross">六色自动识别 · 已打乱可直接练，已复原则跟随公式打乱</string>
   <string name="drill_practice_f2l">F2L</string>
   <string name="drill_practice_hint_f2l">逐个练习 F2L 棱角对，常见情况出现得更多。</string>
   <string name="drill_layer_colour_shared">同时用于顶层、PLL 和 F2L 打乱</string>
@@ -1224,7 +1224,7 @@
   <string name="drill_cross_done">完成</string>
   <string name="drill_cross_next">下一个</string>
   <string name="drill_cross_dealing">正在生成打乱</string>
-  <string name="drill_cross_plan_it">先规划十字，再开始转动</string>
+  <string name="drill_cross_plan_it">任选底色，规划好十字再转动</string>
   <string name="drill_cross_planning_left">还剩 %d 秒规划</string>
   <string name="drill_cross_planning_over">时间到，请凭记忆完成</string>
   <string name="drill_cross_moves">%d 步</string>
@@ -1963,4 +1963,14 @@
     <item quantity="one">%d 次实战</item>
     <item quantity="other">%d 次实战</item>
   </plurals>
+  <string name="drill_cross_replay">回放与对比</string>
+  <string name="drill_cross_summary_button">查看总结</string>
+  <string name="drill_cross_give_up">放弃本次</string>
+  <string name="drill_cross_state_failed">无法解析当前状态，请重新连接魔方后再试。</string>
+  <string name="drill_cross_reading">正在读取魔方…</string>
+  <string name="drill_cross_wait">按提示打乱</string>
+  <string name="drill_cross_play">播放我的走法</string>
+  <string name="drill_cross_one_move">1 步</string>
+  <string name="drill_cross_neutral">六色自动识别</string>
+  <string name="drill_cross_fixed_plan">规划高亮底色的十字，再开始转动</string>
 </resources>
